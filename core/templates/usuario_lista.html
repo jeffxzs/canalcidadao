@@ -5,9 +5,10 @@
 <p>Os perfis vinculados a contas são administrados em Contas e permissões.</p>
 {% if perms.core.add_usuario %}<p><a href="{% url 'usuario_cadastro' %}">Novo perfil sem login</a></p>{% endif %}
 
-<table border="1" cellpadding="6">
+<div class="tabela" tabindex="0" role="region" aria-label="Usuários">
+<table>
     <thead>
-        <tr><th>ID</th><th>Nome</th><th>E-mail</th><th>CPF</th><th>Tipo</th><th>Situação</th><th>Cadastro</th><th>Ações</th></tr>
+        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Cadastro</th><th scope="col">Ações</th></tr>
     </thead>
     <tbody>
     {% for obj in lista %}
@@ -15,7 +16,6 @@
             <td>{{ obj.pk }}</td>
             <td>{{ obj.nome }}</td>
             <td>{{ obj.email }}</td>
-            <td>{{ obj.cpf }}</td>
             <td>{{ obj.tipo_usuario }}</td>
             <td>{% if obj.ativo %}Ativo{% else %}Inativo{% endif %}</td>
             <td>{{ obj.data_cadastro|date:"d/m/Y" }}</td>
@@ -25,8 +25,10 @@
             </td>
         </tr>
     {% empty %}
-        <tr><td colspan="8">Nenhum usuário cadastrado ainda.</td></tr>
+        <tr><td colspan="7">Nenhum usuário cadastrado ainda.</td></tr>
     {% endfor %}
     </tbody>
 </table>
+</div>
+{% include 'paginacao.html' with pagina=lista titulo='Cadastros' %}
 {% endblock %}

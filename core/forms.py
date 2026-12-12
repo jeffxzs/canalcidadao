@@ -122,7 +122,7 @@ class RegistroDenunciaForm(forms.ModelForm):
 
     def clean_envio(self):
         try:
-            return UUID(signing.loads(self.cleaned_data['envio'], salt=self.salt_envio))
+            return UUID(signing.loads(self.cleaned_data['envio'], salt=self.salt_envio, max_age=7200))
         except (signing.BadSignature, ValueError) as erro:
             raise forms.ValidationError('Abra um novo formulário e tente novamente.') from erro
 

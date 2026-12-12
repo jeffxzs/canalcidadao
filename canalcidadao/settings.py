@@ -35,3 +35,6 @@ DATABASES = {
 MAILERS = {
     'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'},
 }
+
+# O desenvolvimento e os testes repetem envios na mesma origem.
+LIMITES_POST = {}

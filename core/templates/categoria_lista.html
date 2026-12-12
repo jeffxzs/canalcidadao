@@ -5,9 +5,10 @@
 <p>Lista contendo todas as categorias/tipos de denúncias</p>
 {% if perms.core.add_categoria %}<p><a href="{% url 'categoria_cadastro' %}">Nova categoria</a></p>{% endif %}
 
-<table border="1" cellpadding="6">
+<div class="tabela" tabindex="0" role="region" aria-label="Categorias">
+<table>
     <thead>
-        <tr><th>ID</th><th>Nome</th><th>Descrição</th><th>Ícone</th><th>Cor</th><th>Ações</th></tr>
+        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Ícone</th><th scope="col">Cor</th><th scope="col">Ações</th></tr>
     </thead>
     <tbody>
     {% for obj in lista %}
@@ -27,4 +28,6 @@
     {% endfor %}
     </tbody>
 </table>
+</div>
+{% include 'paginacao.html' with pagina=lista titulo='Cadastros' %}
 {% endblock %}

@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
@@ -31,6 +32,7 @@ class EntrarView(LoginView):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def cadastro(request):
     if request.user.is_authenticated:
         return redirect('inicial')
@@ -54,6 +56,7 @@ def cadastro(request):
     return render(request, 'cadastro.html', {'form': form})
 
 
+@never_cache
 def inicial(request):
     return render(request, 'index.html')
 
@@ -107,8 +110,8 @@ def minhas_denuncias(request):
     denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
     avisos = perfil.notificacoes.filter(denuncia__usuario=perfil, denuncia__anonima=False, lida=False)
     return render(request, 'minhas_denuncias.html', {
-        'denuncias': denuncias.order_by('-data_atualizacao', '-pk'),
-        'avisos': avisos.order_by('-data_envio'),
+        'denuncias': Paginator(denuncias.order_by('-data_atualizacao', '-pk'), 12).get_page(request.GET.get('pagina')),
+        'avisos': Paginator(avisos.order_by('-data_envio', '-pk'), 10).get_page(request.GET.get('avisos')),
     })
 
 
@@ -156,7 +159,9 @@ def denuncia_consulta(request):
 
 def somente_equipe(permissao):
     def decorar(view):
+        @never_cache
         @login_required
+        @sensitive_post_parameters()
         @wraps(view)
         def protegida(request, *args, **kwargs):
             if not request.user.is_staff or not request.user.has_perm(permissao):
@@ -168,7 +173,7 @@ def somente_equipe(permissao):
 
 @somente_equipe('core.view_categoria')
 def categoria_lista(request):
-    lista = Categoria.objects.all().order_by('nome')
+    lista = Paginator(Categoria.objects.all().order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'categoria_lista.html', {'lista': lista})
 
 
@@ -208,7 +213,7 @@ def categoria_remover(request, pk):
 
 @somente_equipe('core.view_bairro')
 def bairro_lista(request):
-    lista = Bairro.objects.all().order_by('nome')
+    lista = Paginator(Bairro.objects.all().order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'bairro_lista.html', {'lista': lista})
 
 
@@ -248,7 +253,7 @@ def bairro_remover(request, pk):
 
 @somente_equipe('core.view_usuario')
 def usuario_lista(request):
-    lista = Usuario.objects.all().order_by('nome')
+    lista = Paginator(Usuario.objects.defer('cpf', 'senha_hash').order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'usuario_lista.html', {'lista': lista})
 
 

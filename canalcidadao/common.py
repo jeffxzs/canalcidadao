@@ -17,6 +17,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'core.middleware.LimitePostMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -83,3 +84,8 @@ STATIC_URL = 'static/'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'inicial'
 LOGOUT_REDIRECT_URL = 'inicial'
+
+LIMITES_POST = {
+    'login': 15, 'admin:login': 15, 'cadastro': 5,
+    'denuncia_anonima': 10, 'denuncia_identificada': 10, 'denuncia_consulta': 30,
+}

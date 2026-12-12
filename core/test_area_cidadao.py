@@ -70,3 +70,20 @@ class AreaCidadaoTests(TestCase):
         self.assertNotContains(detalhe, 'Nota restrita')
         aviso.refresh_from_db()
         self.assertTrue(aviso.lida)
+
+    def test_paginacao_independente(self):
+        denuncia = self.registrar()
+        for i in range(12):
+            denuncia.pk = None
+            denuncia.protocolo = None
+            denuncia.save()
+            Notificacao.objects.create(usuario=self.ana, denuncia=denuncia, titulo=f'Aviso {i}')
+        url = reverse('minhas_denuncias')
+        resposta = self.client.get(url)
+        self.assertEqual(len(resposta.context['denuncias']), 12)
+        self.assertEqual(len(resposta.context['avisos']), 10)
+        self.assertContains(resposta, 'Notificações não lidas (12)')
+        pagina = self.client.get(url, {'pagina': 2, 'avisos': 2})
+        self.assertEqual(len(pagina.context['denuncias']), 1)
+        self.assertEqual(len(pagina.context['avisos']), 2)
+        self.assertContains(pagina, 'pagina=1&amp;avisos=2')

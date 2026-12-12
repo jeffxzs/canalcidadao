@@ -5,7 +5,7 @@
 <p><a href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a></p>
 {% if avisos %}
 <section>
-    <h2>Notificações não lidas ({{ avisos|length }})</h2>
+    <h2>Notificações não lidas ({{ avisos.paginator.count }})</h2>
     {% for aviso in avisos %}
         <form class="aviso" method="post" action="{% url 'ler_notificacao' aviso.pk %}">
             {% csrf_token %}
@@ -14,6 +14,7 @@
             <button type="submit">Ver denúncia e marcar como lida</button>
         </form>
     {% endfor %}
+    {% include 'paginacao.html' with pagina=avisos titulo='Notificações' notificacoes=True %}
 </section>
 {% endif %}
 <h2>Registros vinculados à conta</h2>
@@ -30,5 +31,6 @@
         <p>Você ainda não registrou denúncias com esta conta.</p>
     {% endfor %}
 </div>
+{% include 'paginacao.html' with pagina=denuncias titulo='Denúncias' %}
 <p>Enviou uma denúncia anônima? <a href="{% url 'denuncia_consulta' %}">Consulte pelo protocolo</a>.</p>
 {% endblock %}

@@ -111,6 +111,7 @@ class Denuncia(models.Model):
 
     class Meta:
         db_table = 'denuncia'
+        indexes = [models.Index(fields=['usuario', '-data_atualizacao', '-id_denuncia'], name='denuncia_conta_data')]
         verbose_name = 'denúncia'
         permissions = [
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
@@ -204,4 +205,5 @@ class Notificacao(models.Model):
 
     class Meta:
         db_table = 'notificacao'
+        indexes = [models.Index(fields=['usuario', '-data_envio', '-id_notificacao'], name='aviso_conta_data')]
 

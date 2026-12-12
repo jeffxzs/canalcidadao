@@ -33,7 +33,10 @@ admin.site.register(Notificacao)
 
 @admin.register(Usuario)
 class PerfilAdmin(admin.ModelAdmin):
-    exclude = ('senha_hash',)
+    def get_exclude(self, request, obj=None):
+        pode_editar = self.has_change_permission(request, obj) if obj else self.has_add_permission(request)
+        return ('senha_hash',) if pode_editar else ('senha_hash', 'cpf')
+
     list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
 
     def has_change_permission(self, request, obj=None):

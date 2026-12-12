@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{% static 'core/style.css' %}">
 </head>
 <body>
+    <a class="atalho" href="#conteudo">Ir para o conteúdo</a>
     <header>
         <nav aria-label="Navegação principal">
             <a href="{% url 'inicial' %}">Canal Cidadão</a>
@@ -27,9 +28,9 @@
         </nav>
         <hr>
     </header>
-    <main>
+    <main id="conteudo" tabindex="-1">
         {% if messages %}
-        <ul>
+        <ul role="status">
             {% for m in messages %}<li>{{ m }}</li>{% endfor %}
         </ul>
         {% endif %}

@@ -12,6 +12,7 @@
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
+    {% if form.envio.errors %}<p><a href="{{ request.path }}">Abrir novo formulário</a></p>{% endif %}
     <button type="submit">Enviar denúncia</button>
 </form>
 {% endblock %}
