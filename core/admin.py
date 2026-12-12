@@ -30,9 +30,22 @@ admin.site.index_title = 'Administração'
 
 admin.site.register(Categoria)
 admin.site.register(Bairro)
-admin.site.register(Usuario)
 admin.site.register(Anexo)
 admin.site.register(Notificacao)
+
+
+@admin.register(Usuario)
+class PerfilAdmin(admin.ModelAdmin):
+    exclude = ('senha_hash',)
+    list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and not (obj and obj.conta_id)
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and obj.conta_id)
+
+    actions = None
 
 
 @admin.register(Denuncia)

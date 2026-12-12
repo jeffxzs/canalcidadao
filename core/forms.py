@@ -2,7 +2,10 @@ from io import BytesIO
 from uuid import UUID, uuid4
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core import signing
+from django.db.models import Q
 from PIL import Image, ImageOps
 from .models import (
     Categoria,
@@ -13,6 +16,43 @@ from .models import (
     HistoricoStatus,
     Notificacao
 )
+
+
+class CadastroCidadaoForm(BaseUserCreationForm):
+    nome = forms.CharField(label='Nome completo', max_length=150, widget=forms.TextInput(
+        attrs={'autocomplete': 'name'},
+    ))
+    email = forms.EmailField(label='E-mail', max_length=150, widget=forms.EmailInput(
+        attrs={'autocomplete': 'email'},
+    ))
+
+    class Meta:
+        model = get_user_model()
+        fields = ('nome', 'email')
+
+    def clean_nome(self):
+        nome = self.cleaned_data['nome']
+        self.instance.first_name = nome
+        return nome
+
+    def clean_email(self):
+        email = self._meta.model.normalize_username(self.cleaned_data['email']).lower()
+        if self._meta.model.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
+            raise forms.ValidationError('Este e-mail já está cadastrado.')
+        self.instance.username = email
+        return email
+
+
+class EntrarForm(AuthenticationForm):
+    lembrar = forms.BooleanField(label='Manter minha sessão neste dispositivo', required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].label = 'E-mail ou usuário da equipe'
+
+    def clean_username(self):
+        identificador = self.cleaned_data['username']
+        return identificador.lower() if '@' in identificador else identificador
 
 
 class CategoriaForm(forms.ModelForm):

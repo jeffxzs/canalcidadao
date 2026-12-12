@@ -1,5 +1,7 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 class Categoria(models.Model):
     id_categoria = models.AutoField(primary_key=True)
@@ -28,6 +30,10 @@ class Bairro(models.Model):
 
 
 class Usuario(models.Model):
+    conta = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.CASCADE, related_name='perfil_cidadao', editable=False,
+    )
     id_usuario = models.AutoField(primary_key=True)
     nome = models.CharField(max_length=150)
     email = models.EmailField()
@@ -37,8 +43,25 @@ class Usuario(models.Model):
     ativo = models.BooleanField(default=True)
     data_cadastro = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return self.nome
+
     class Meta:
         db_table = 'usuario'
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def sincronizar_perfil(sender, instance, created, raw, using, update_fields, **kwargs):
+    if created or raw:
+        return
+    campos = {'first_name', 'last_name', 'email', 'is_active'}
+    if update_fields is not None and campos.isdisjoint(update_fields):
+        return
+    Usuario.objects.using(using).filter(conta_id=instance.pk).update(
+        nome=instance.get_full_name()[:150] or instance.username,
+        email=instance.email,
+        ativo=instance.is_active,
+    )
 
 
 class Denuncia(models.Model):

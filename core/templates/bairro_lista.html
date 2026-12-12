@@ -3,7 +3,7 @@
 {% block conteudo %}
 <h1>Bairros</h1>
 <p>Lista contendo todos os bairros cadastrados</p>
-<p><a href="{% url 'bairro_cadastro' %}">Novo bairro</a></p>
+{% if perms.core.add_bairro %}<p><a href="{% url 'bairro_cadastro' %}">Novo bairro</a></p>{% endif %}
 
 <table border="1" cellpadding="6">
     <thead>
@@ -16,8 +16,8 @@
             <td>{{ obj.nome }}</td>
             <td>{{ obj.descricao|truncatechars:80 }}</td>
             <td>
-                <a href="{% url 'bairro_editar' obj.pk %}">Editar</a> |
-                <a href="{% url 'bairro_remover' obj.pk %}">Remover</a>
+                {% if perms.core.change_bairro %}<a href="{% url 'bairro_editar' obj.pk %}">Editar</a>{% endif %}
+                {% if perms.core.delete_bairro %}<a href="{% url 'bairro_remover' obj.pk %}">Remover</a>{% endif %}
             </td>
         </tr>
     {% empty %}
