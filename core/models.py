@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 class Categoria(models.Model):
@@ -87,6 +88,11 @@ class Denuncia(models.Model):
 
     class Meta:
         db_table = 'denuncia'
+        verbose_name = 'denúncia'
+        permissions = [('atualizar_status', 'Pode atualizar o status de denúncias')]
+
+    def __str__(self):
+        return f'Denúncia #{self.pk}'
 
 
 class Anexo(models.Model):
@@ -122,9 +128,15 @@ class HistoricoStatus(models.Model):
 
     usuario_alteracao = models.ForeignKey(
         Usuario,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         db_column='id_usuario_alteracao',
         related_name='alteracoes_status'
+    )
+    operador = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='alteracoes_denuncias',
     )
 
     justificativa = models.TextField()

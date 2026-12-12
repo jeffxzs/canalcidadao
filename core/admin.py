@@ -1,15 +1,19 @@
 from io import BytesIO
 from uuid import UUID
 
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db import transaction
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils.html import format_html_join
 from django.utils.text import Truncator
 
+from .forms import AtualizacaoStatusForm
 from .models import (
     Categoria,
     Bairro,
@@ -28,12 +32,62 @@ admin.site.register(Categoria)
 admin.site.register(Bairro)
 admin.site.register(Usuario)
 admin.site.register(Anexo)
-admin.site.register(HistoricoStatus)
 admin.site.register(Notificacao)
 
 
 @admin.register(Denuncia)
 class DenunciaAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return (*self.readonly_fields, 'status')
+        return self.readonly_fields
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            # Uma edição de outros campos não pode sobrescrever uma transição concorrente.
+            obj.save(update_fields=[*form.changed_data, 'data_atualizacao'])
+        else:
+            super().save_model(request, obj, form, change)
+
+    def pode_atualizar(self, request, obj):
+        return self.has_view_permission(request, obj) and (
+            self.has_change_permission(request, obj) or request.user.has_perm('core.atualizar_status')
+        )
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        if obj and change:
+            context['eventos'] = obj.historicos.select_related(
+                'operador', 'usuario_alteracao',
+            ).order_by('-data_alteracao', '-pk')
+            if self.pode_atualizar(request, obj):
+                context.setdefault('form_status', AtualizacaoStatusForm(initial={'anterior': obj.status}))
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def atualizar_status(self, request, denuncia_id):
+        denuncia = get_object_or_404(self.get_queryset(request), pk=denuncia_id)
+        if not self.pode_atualizar(request, denuncia):
+            raise PermissionDenied
+        form = AtualizacaoStatusForm(request.POST)
+        if form.is_valid():
+            dados = form.cleaned_data
+            with transaction.atomic():
+                alteradas = Denuncia.objects.filter(
+                    pk=denuncia.pk, status=dados['anterior'],
+                ).update(status=dados['status'], data_atualizacao=timezone.now())
+                if alteradas:
+                    denuncia.historicos.create(
+                        operador=request.user, status_antigo=dados['anterior'],
+                        status_novo=dados['status'], justificativa=dados['justificativa'],
+                    )
+            if alteradas:
+                messages.success(request, 'Status atualizado e registrado no histórico.')
+            else:
+                messages.warning(request, 'O status já mudou. Confira o histórico antes de atualizar.')
+        else:
+            for erros in form.errors.values():
+                messages.error(request, ' '.join(erros))
+        return redirect('admin:core_denuncia_change', denuncia.pk)
+
     list_display = (
         'identificador', 'resumo', 'categoria', 'bairro', 'status', 'prioridade', 'data_criacao',
     )
@@ -80,6 +134,11 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         return [
+            path(
+                '<int:denuncia_id>/status/',
+                self.admin_site.admin_view(require_POST(self.atualizar_status)),
+                name='core_denuncia_status',
+            ),
             path(
                 '<int:denuncia_id>/foto/<int:anexo_id>/',
                 self.admin_site.admin_view(self.baixar_foto),

@@ -191,3 +191,37 @@ class PainelDenunciasTests(TestCase):
         vazio = self.client.get(self.lista, {'q': 'poste', 'prioridade': 'Normal'})
         self.assertEqual(vazio.context['cl'].result_count, 0)
         self.assertContains(vazio, 'Nenhuma denúncia encontrada')
+
+    def test_atendimento_registra_transicao_e_preserva_sigilo(self):
+        self.client.force_login(self.equipe)
+        url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
+        dados = {'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Triagem interna'}
+        self.assertEqual(self.client.post(url, dados).status_code, 403)
+        self.equipe.user_permissions.add(Permission.objects.get(
+            content_type__app_label='core', codename='atualizar_status',
+        ))
+        self.assertContains(self.client.get(self.detalhe), 'Atualizar status')
+        self.assertRedirects(self.client.post(url, dados), self.detalhe)
+        evento = self.denuncia.historicos.get()
+        self.assertEqual(evento.operador, self.equipe)
+        self.assertEqual(evento.status_antigo, 'Recebida')
+        self.assertEqual(evento.status_novo, 'Em análise')
+        self.assertContains(self.client.get(self.detalhe), 'Triagem interna')
+        self.client.post(url, {**dados, 'status': 'Resolvida'})
+        self.assertEqual(self.denuncia.historicos.count(), 1)
+        self.client.logout()
+        consulta = self.client.post(reverse('denuncia_consulta'), {'protocolo': self.denuncia.protocolo})
+        self.assertContains(consulta, 'Em análise')
+        self.assertNotContains(consulta, 'Triagem interna')
+
+    def test_status_invalido_ou_sem_motivo_nao_altera_registro(self):
+        self.equipe.user_permissions.add(Permission.objects.get(
+            content_type__app_label='core', codename='change_denuncia',
+        ))
+        self.client.force_login(self.equipe)
+        url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
+        for status, motivo in [('Outra', 'Teste'), ('Recebida', 'Teste'), ('Resolvida', '  ')]:
+            self.client.post(url, {'anterior': 'Recebida', 'status': status, 'justificativa': motivo})
+        self.denuncia.refresh_from_db()
+        self.assertEqual(self.denuncia.status, 'Recebida')
+        self.assertFalse(self.denuncia.historicos.exists())

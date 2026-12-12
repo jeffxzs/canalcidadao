@@ -137,6 +137,28 @@ class AnexoForm(forms.ModelForm):
         ]
 
 
+class AtualizacaoStatusForm(forms.Form):
+    anterior = forms.CharField(widget=forms.HiddenInput, max_length=50)
+    status = forms.ChoiceField(label='Novo status', choices=[
+        ('', 'Selecione uma etapa'),
+        ('Recebida', 'Recebida'),
+        ('Em análise', 'Em análise'),
+        ('Em atendimento', 'Em atendimento'),
+        ('Resolvida', 'Resolvida'),
+        ('Arquivada', 'Arquivada'),
+    ])
+    justificativa = forms.CharField(
+        label='Justificativa interna', max_length=1000,
+        widget=forms.Textarea(attrs={'rows': 3, 'placeholder': 'O que motivou a mudança?'}),
+    )
+
+    def clean_status(self):
+        status = self.cleaned_data['status']
+        if status == self.cleaned_data.get('anterior'):
+            raise forms.ValidationError('Escolha uma etapa diferente da atual.')
+        return status
+
+
 class HistoricoStatusForm(forms.ModelForm):
     class Meta:
         model = HistoricoStatus
