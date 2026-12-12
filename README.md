@@ -10,8 +10,8 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 
 ## Como executar
 
-1. Instale o Python e o Django.
-2. Abra o terminal na pasta do projeto.
+1. Ative um ambiente virtual com Python 3.12 ou superior.
+2. Na pasta do projeto, rode `python -m pip install -r requirements.txt`.
 3. Crie as tabelas do banco de dados:
 
    ```powershell
@@ -25,3 +25,96 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
    ```
 
 5. Acesse `http://127.0.0.1:8000/` no navegador.
+
+
+## Ambientes do Django
+
+O comando `manage.py` usa `canalcidadao.settings` no desenvolvimento. O banco fica em
+`db.sqlite3`, os e-mails aparecem no console e uma chave aleatória é criada em
+`.django-local-key` no primeiro uso. Mantenha esse arquivo privado. A troca da chave
+invalida sessões assinadas e formulários abertos. Em um diretório somente leitura,
+forneça `DJANGO_LOCAL_SECRET_KEY` no ambiente.
+
+Os pontos de entrada WSGI e ASGI usam `canalcidadao.production` por padrão.
+Para os comandos administrativos no servidor, defina também
+`DJANGO_SETTINGS_MODULE=canalcidadao.production`. Configure as seguintes variáveis
+no ambiente do serviço. O projeto não carrega arquivos .env automaticamente.
+
+| Variável | Valor esperado |
+| --- | --- |
+| DJANGO_SECRET_KEY | Chave aleatória exclusiva e persistente, com pelo menos 50 caracteres. Gere uma vez com `python -c "import secrets; print(secrets.token_urlsafe(64))"` e guarde no gerenciador de segredos. |
+| DJANGO_ALLOWED_HOSTS | Domínios separados por vírgulas, sem protocolo, porta ou curinga. |
+| DJANGO_DB_PATH | Caminho absoluto para o SQLite persistente fora do repositório, em diretório privado gravável pelo serviço. |
+| DEFAULT_FROM_EMAIL | Endereço de remetente autorizado pelo provedor. |
+| SMTP_HOST | Servidor SMTP com STARTTLS. A porta padrão é 587, ajustável por SMTP_PORT. |
+| SMTP_USER e SMTP_PASSWORD | Forneça ambos quando o provedor exigir autenticação. |
+| DJANGO_TRUST_PROXY | Opcional. Use 1 somente quando o proxy controlado pela equipe substituir X-Forwarded-Proto e impedir acesso direto ao aplicativo. |
+
+Antes de liberar tráfego, confirme o destino do banco, faça backup e valide a restauração.
+Execute `python manage.py check --deploy`, `python manage.py migrate` e
+`python manage.py collectstatic --noinput` com o perfil de produção. Sirva a pasta
+`staticfiles/` em `/static/`. Verifique o certificado, o redirecionamento HTTPS,
+os cookies e a entrega de e-mail no ambiente de homologação.
+
+O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
+Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
+política de longo prazo para pré-carregamento. As notificações do CidadaOn
+continuam dentro do site.
+
+## Privacidade e permissões das denúncias
+
+O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta pública por protocolo retorna apenas o status de denúncias anônimas.
+
+Para contas de equipe com acesso ao admin, configure os grupos conforme a função.
+
+| Acesso | Permissões |
+| --- | --- |
+| Consultar a ocorrência, datas e mudanças de status | `core.view_denuncia` |
+| Atualizar status e ver operadores e justificativas | Consulta e `core.atualizar_status`, ou `core.change_denuncia` |
+| Baixar a foto pelo detalhe da ocorrência | Consulta ou edição, mais `core.baixar_foto` |
+
+A migração 0006 não concede acesso a fotos a nenhum grupo. Superusuários têm todas as permissões. Os anexos deixam de ter tela administrativa independente.
+
+A descrição, a localização e a imagem podem identificar pessoas. Antes do piloto com dados reais, revise os acessos ao banco, a retenção de arquivos e os registros de requisições do servidor e do proxy.
+
+## Verificação e operação
+
+Com o ambiente virtual ativo, instale as versões utilizadas com
+`python -m pip install -r requirements.lock -r requirements.txt` e execute
+`bash scripts/verificar.sh`. O script usa configurações locais para os testes e
+uma base temporária para ensaiar a configuração de implantação. O workflow
+em `.github/workflows/qualidade.yml` executa esse roteiro em push e pull request.
+
+Em produção, cada processo contabiliza POSTs por origem direta e rota a cada minuto
+em cache local. Os valores iniciais em `canalcidadao/common.py` são 15 por login,
+5 cadastros, 10 por tipo de envio e 30 consultas. O retorno 429 inclui Retry-After.
+No desenvolvimento os limites ficam desativados. O identificador do formulário
+vale duas horas. O protocolo de acompanhamento não usa esse prazo.
+
+Antes de usar proxy, valide que o servidor de aplicação fornece o IP correto em
+REMOTE_ADDR. Se todos compartilharem o IP do proxy, compartilharão a cota.
+O middleware ignora X-Forwarded-For. Aplique também limites de corpo, tempo e
+taxa na borda, incluindo múltiplos processos. Dimensione para redes compartilhadas.
+Teste com a foto máxima de 5 MiB mais os campos e o envelope multipart.
+
+### Cópia e recuperação do SQLite
+
+Use um diretório privado, criptografado e externo ao Git. Cada destino precisa ser
+novo em sistema de arquivos com suporte a hard links. As cópias contêm dados
+pessoais, sessões e fotos. Exemplo com variáveis definidas pelo operador.
+
+```bash
+python scripts/copia_sqlite.py "$DJANGO_DB_PATH" "$COPIA"
+python scripts/copia_sqlite.py "$COPIA" "$RESTAURADO"
+DJANGO_SETTINGS_MODULE=canalcidadao.production DJANGO_DB_PATH="$RESTAURADO" python manage.py migrate --check
+```
+
+Confira versão da aplicação, contagens por tabela, histórico e anexos no ambiente
+isolado. Em incidente, interrompa escritas, preserve o banco atual e compare as
+alterações posteriores à cópia. Só altere o caminho do serviço para a base
+restaurada após conciliação e aprovação. Reinicie, confira login, consulta e
+permissões. Em caso de erro, mantenha as escritas suspensas e retorne ao caminho
+anterior se íntegro. O utilitário rejeita sobrescrita e testa integridade e chaves
+estrangeiras. Agendamento, armazenamento externo e expurgo cabem à operação.
+
+Consulte o [relatório técnico e a matriz de controles](docs/auditoria-engenharia.md).

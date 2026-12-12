@@ -5,6 +5,9 @@
 <p>O Canal Cidadão é um site que ajuda a organizar denúncias e informações dos bairros, oferecendo maior voz e participação para a 
     população.</p>
 <ul>
+    {% if user.perfil_cidadao %}
+        <li><a href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a></li>
+    {% endif %}
     <li><a href="{% url 'denuncia_anonima' %}">Registrar denúncia anônima</a></li>
     <li><a href="{% url 'denuncia_consulta' %}">Acompanhar pelo protocolo</a></li>
 </ul>

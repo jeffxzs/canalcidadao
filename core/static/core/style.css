@@ -98,3 +98,65 @@ header nav {
 .errorlist {
   color: #a41d29;
 }
+
+.registros {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.registros article, .aviso {
+  background: white;
+  border-radius: 10px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  border-left: 4px solid #12685f;
+}
+
+.aviso {
+  margin-bottom: 12px;
+  border-color: #1d4e89;
+}
+
+main p, main code {
+  overflow-wrap: anywhere;
+}
+
+.atalho:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+:focus-visible {
+  outline: 3px solid #12685f;
+  outline-offset: 3px;
+}
+
+main a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.tabela {
+  overflow-x: auto;
+}
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.paginacao a {
+  padding-block: 0.65rem;
+}
+
+input, textarea, select, button {
+  font: inherit;
+}
+
+header nav, main {
+  overflow-wrap: anywhere;
+}

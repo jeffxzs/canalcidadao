@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block titulo %}Minhas denúncias | Canal Cidadão{% endblock %}
+{% block conteudo %}
+<h1>Minhas denúncias</h1>
+<p><a href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a></p>
+{% if avisos %}
+<section>
+    <h2>Notificações não lidas ({{ avisos.paginator.count }})</h2>
+    {% for aviso in avisos %}
+        <form class="aviso" method="post" action="{% url 'ler_notificacao' aviso.pk %}">
+            {% csrf_token %}
+            <strong>{{ aviso.titulo }}</strong> · {{ aviso.data_envio|date:"d/m/Y H:i" }}
+            <p>{{ aviso.mensagem }}</p>
+            <button type="submit">Ver denúncia e marcar como lida</button>
+        </form>
+    {% endfor %}
+    {% include 'paginacao.html' with pagina=avisos titulo='Notificações' notificacoes=True %}
+</section>
+{% endif %}
+<h2>Registros vinculados à conta</h2>
+<div class="registros">
+    {% for denuncia in denuncias %}
+        <article>
+            <strong>{{ denuncia.status }}</strong>
+            <h3><a href="{% url 'minha_denuncia' denuncia.pk %}">#{{ denuncia.pk }} · {{ denuncia.categoria }}</a></h3>
+            <p>{{ denuncia.descricao|truncatechars:120 }}</p>
+            <p>{{ denuncia.bairro }} · Atualizada em {{ denuncia.data_atualizacao|date:"d/m/Y H:i" }}</p>
+            {% if denuncia.protocolo %}<code>{{ denuncia.protocolo }}</code>{% endif %}
+        </article>
+    {% empty %}
+        <p>Você ainda não registrou denúncias com esta conta.</p>
+    {% endfor %}
+</div>
+{% include 'paginacao.html' with pagina=denuncias titulo='Denúncias' %}
+<p>Enviou uma denúncia anônima? <a href="{% url 'denuncia_consulta' %}">Consulte pelo protocolo</a>.</p>
+{% endblock %}

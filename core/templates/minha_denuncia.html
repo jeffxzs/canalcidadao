@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block titulo %}Denúncia #{{ denuncia.pk }} | Canal Cidadão{% endblock %}
+{% block conteudo %}
+<h1>Denúncia #{{ denuncia.pk }} · {{ denuncia.categoria }}</h1>
+<p>Status atual: <strong>{{ denuncia.status }}</strong></p>
+{% if denuncia.protocolo %}<p>Protocolo: <code>{{ denuncia.protocolo }}</code></p>{% endif %}
+<p>{{ denuncia.endereco }} · {{ denuncia.bairro }}</p>
+<p>{{ denuncia.descricao|linebreaksbr }}</p>
+<h2>Histórico de atendimento</h2>
+<ol>
+    {% for etapa in etapas %}
+        <li>{{ etapa.data_alteracao|date:"d/m/Y H:i" }} · {{ etapa.status_antigo }} → {{ etapa.status_novo }}</li>
+    {% endfor %}
+    <li>{{ denuncia.data_criacao|date:"d/m/Y H:i" }} · Denúncia registrada</li>
+</ol>
+<a href="{% url 'minhas_denuncias' %}">Voltar às minhas denúncias</a>
+{% endblock %}

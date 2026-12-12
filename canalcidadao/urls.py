@@ -10,6 +10,10 @@ urlpatterns = [
     path('sair/', LogoutView.as_view(), name='logout'),
 
     path('', views.inicial, name='inicial'),
+    path('minhas-denuncias/', views.minhas_denuncias, name='minhas_denuncias'),
+    path('minhas-denuncias/nova/', views.denuncia_identificada, name='denuncia_identificada'),
+    path('minhas-denuncias/<int:pk>/', views.minha_denuncia, name='minha_denuncia'),
+    path('notificacoes/<int:pk>/ler/', views.ler_notificacao, name='ler_notificacao'),
     path('denuncias/anonima/', views.denuncia_anonima, name='denuncia_anonima'),
     path('denuncias/consultar/', views.denuncia_consulta, name='denuncia_consulta'),
 

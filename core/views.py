@@ -4,18 +4,20 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
-    DenunciaAnonimaForm, EntrarForm, UsuarioForm,
+    EntrarForm, RegistroDenunciaForm, UsuarioForm,
 )
-from .models import Bairro, Categoria, Denuncia, Usuario
+from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
 
 class EntrarView(LoginView):
@@ -30,6 +32,7 @@ class EntrarView(LoginView):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def cadastro(request):
     if request.user.is_authenticated:
         return redirect('inicial')
@@ -53,15 +56,29 @@ def cadastro(request):
     return render(request, 'cadastro.html', {'form': form})
 
 
+@never_cache
 def inicial(request):
     return render(request, 'index.html')
 
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def denuncia_anonima(request):
+    return registrar_denuncia(request, perfil=None)
+
+
+@never_cache
+@login_required
+@require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
+def denuncia_identificada(request):
+    return registrar_denuncia(request, perfil=get_object_or_404(Usuario, conta=request.user))
+
+
+def registrar_denuncia(request, perfil):
     if request.method == 'POST':
-        form = DenunciaAnonimaForm(request.POST, request.FILES)
+        form = RegistroDenunciaForm(request.POST, request.FILES, perfil=perfil)
         if form.is_valid():
             dados = form.cleaned_data.copy()
             protocolo = dados.pop('envio')
@@ -69,26 +86,71 @@ def denuncia_anonima(request):
             with transaction.atomic():
                 denuncia, criada = Denuncia.objects.get_or_create(
                     protocolo=protocolo,
-                    defaults={**dados, 'anonima': True, 'status': 'Recebida', 'prioridade': 'Normal'},
+                    usuario=perfil,
+                    anonima=perfil is None,
+                    defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
                 )
                 if criada and foto:
                     denuncia.anexos.create(**foto)
-            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo})
+            if perfil:
+                if criada:
+                    messages.success(request, 'Denúncia registrada. Acompanhe as atualizações nesta página.')
+                return redirect('minha_denuncia', pk=denuncia.pk)
+            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo, 'modo_anonimo': True})
     else:
-        form = DenunciaAnonimaForm(initial={'envio': DenunciaAnonimaForm.novo_envio()})
+        form = RegistroDenunciaForm(perfil=perfil)
 
-    return render(request, 'denuncia_form.html', {'form': form})
+    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None})
+
+
+@never_cache
+@login_required
+def minhas_denuncias(request):
+    perfil = get_object_or_404(Usuario, conta=request.user)
+    denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
+    avisos = perfil.notificacoes.filter(denuncia__usuario=perfil, denuncia__anonima=False, lida=False)
+    return render(request, 'minhas_denuncias.html', {
+        'denuncias': Paginator(denuncias.order_by('-data_atualizacao', '-pk'), 12).get_page(request.GET.get('pagina')),
+        'avisos': Paginator(avisos.order_by('-data_envio', '-pk'), 10).get_page(request.GET.get('avisos')),
+    })
+
+
+@never_cache
+@login_required
+def minha_denuncia(request, pk):
+    denuncia = get_object_or_404(
+        Denuncia.objects.select_related('categoria', 'bairro'),
+        pk=pk, usuario__conta=request.user, anonima=False,
+    )
+    etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
+        'status_antigo', 'status_novo', 'data_alteracao',
+    )
+    return render(request, 'minha_denuncia.html', {'denuncia': denuncia, 'etapas': etapas})
+
+
+@login_required
+@require_http_methods(['POST'])
+def ler_notificacao(request, pk):
+    aviso = get_object_or_404(
+        Notificacao, pk=pk, usuario__conta=request.user,
+        denuncia__usuario__conta=request.user, denuncia__anonima=False,
+    )
+    aviso.lida = True
+    aviso.save(update_fields=['lida'])
+    return redirect('minha_denuncia', pk=aviso.denuncia_id)
 
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def denuncia_consulta(request):
     form = ConsultaProtocoloForm(request.POST if request.method == 'POST' else None)
-    contexto = {'form': form}
+    contexto = {'form': form, 'modo_anonimo': True}
     if form.is_valid():
+        contexto['form'] = ConsultaProtocoloForm()
         contexto['andamento'] = Denuncia.objects.filter(
             protocolo=form.cleaned_data['protocolo'],
-            anonima=True,
+            anonima=True, usuario__isnull=True,
         ).values('status').first()
         contexto['consultado'] = True
 
@@ -97,7 +159,9 @@ def denuncia_consulta(request):
 
 def somente_equipe(permissao):
     def decorar(view):
+        @never_cache
         @login_required
+        @sensitive_post_parameters()
         @wraps(view)
         def protegida(request, *args, **kwargs):
             if not request.user.is_staff or not request.user.has_perm(permissao):
@@ -109,7 +173,7 @@ def somente_equipe(permissao):
 
 @somente_equipe('core.view_categoria')
 def categoria_lista(request):
-    lista = Categoria.objects.all().order_by('nome')
+    lista = Paginator(Categoria.objects.all().order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'categoria_lista.html', {'lista': lista})
 
 
@@ -149,7 +213,7 @@ def categoria_remover(request, pk):
 
 @somente_equipe('core.view_bairro')
 def bairro_lista(request):
-    lista = Bairro.objects.all().order_by('nome')
+    lista = Paginator(Bairro.objects.all().order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'bairro_lista.html', {'lista': lista})
 
 
@@ -189,7 +253,7 @@ def bairro_remover(request, pk):
 
 @somente_equipe('core.view_usuario')
 def usuario_lista(request):
-    lista = Usuario.objects.all().order_by('nome')
+    lista = Paginator(Usuario.objects.defer('cpf', 'senha_hash').order_by('nome', 'pk'), 25).get_page(request.GET.get('pagina'))
     return render(request, 'usuario_lista.html', {'lista': lista})
 
 

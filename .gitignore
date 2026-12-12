@@ -264,3 +264,13 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,django
+# Chave de assinatura gerada apenas no ambiente local
+.django-local-key*
+/staticfiles/
+
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+.env.*
+!.env.example

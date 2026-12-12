@@ -29,8 +29,8 @@
                 {% for evento in eventos %}
                 <li>
                     <strong>{{ evento.status_antigo }} → {{ evento.status_novo }}</strong>
-                    <small>{{ evento.data_alteracao|date:"d/m/Y · H:i" }} · {% firstof evento.operador.get_username evento.usuario_alteracao.nome "Equipe" %}</small>
-                    <p>{{ evento.justificativa|linebreaksbr }}</p>
+                    <small>{{ evento.data_alteracao|date:"d/m/Y · H:i" }}{% if form_status %} · {% firstof evento.operador.get_username evento.usuario_alteracao.nome "Equipe" %}{% endif %}</small>
+                    {% if form_status %}<p>{{ evento.justificativa|linebreaksbr }}</p>{% endif %}
                 </li>
                 {% endfor %}
                 <li><strong>Denúncia registrada</strong><small>{{ original.data_criacao|date:"d/m/Y · H:i" }}</small></li>
