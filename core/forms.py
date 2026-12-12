@@ -1,7 +1,9 @@
+from io import BytesIO
 from uuid import UUID, uuid4
 
 from django import forms
 from django.core import signing
+from PIL import Image, ImageOps
 from .models import (
     Categoria,
     Bairro,
@@ -57,7 +59,15 @@ class DenunciaForm(forms.ModelForm):
 
 class DenunciaAnonimaForm(forms.ModelForm):
     envio = forms.CharField(widget=forms.HiddenInput, max_length=150)
+    foto = forms.FileField(
+        label='Foto da ocorrência (opcional)',
+        required=False,
+        help_text='JPEG ou PNG, até 5 MB e 16 megapixels.',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png'}),
+    )
     SALT_ENVIO = 'core.denuncia-anonima'
+    LIMITE_FOTO_BYTES = 5 * 1024 * 1024
+    LIMITE_FOTO_PIXELS = 16_000_000
 
     class Meta:
         model = Denuncia
@@ -73,6 +83,38 @@ class DenunciaAnonimaForm(forms.ModelForm):
             return UUID(signing.loads(self.cleaned_data['envio'], salt=self.SALT_ENVIO))
         except (signing.BadSignature, ValueError) as erro:
             raise forms.ValidationError('Abra um novo formulário e tente novamente.') from erro
+
+    def clean_foto(self):
+        arquivo = self.cleaned_data['foto']
+        if arquivo is None:
+            return None
+        if arquivo.size > self.LIMITE_FOTO_BYTES:
+            raise forms.ValidationError('A foto deve ter até 5 MB.')
+
+        try:
+            with Image.open(arquivo, formats=('JPEG', 'PNG')) as imagem:
+                if imagem.width * imagem.height > self.LIMITE_FOTO_PIXELS:
+                    raise forms.ValidationError('A foto deve ter até 16 megapixels.')
+                if getattr(imagem, 'is_animated', False):
+                    raise forms.ValidationError('Selecione uma foto estática.')
+
+                formato = imagem.format
+                orientada = ImageOps.exif_transpose(imagem)
+                modo = 'RGB' if formato == 'JPEG' else 'RGBA'
+                limpa = Image.new(modo, orientada.size)
+                limpa.paste(orientada.convert(modo))
+                with BytesIO() as saida:
+                    limpa.save(saida, format=formato, optimize=True)
+                    conteudo = saida.getvalue()
+        except Image.DecompressionBombError as erro:
+            raise forms.ValidationError('A foto deve ter até 16 megapixels.') from erro
+        except (OSError, ValueError, SyntaxError) as erro:
+            raise forms.ValidationError('Selecione uma foto JPEG ou PNG válida.') from erro
+
+        if len(conteudo) > self.LIMITE_FOTO_BYTES:
+            raise forms.ValidationError('Selecione uma foto menor para enviar.')
+        extensao = 'jpg' if formato == 'JPEG' else 'png'
+        return {'nome_arquivo': f'foto-da-ocorrencia.{extensao}', 'conteudo': conteudo}
 
 
 class ConsultaProtocoloForm(forms.Form):

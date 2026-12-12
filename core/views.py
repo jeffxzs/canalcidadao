@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
@@ -16,14 +17,18 @@ def inicial(request):
 @require_http_methods(['GET', 'POST'])
 def denuncia_anonima(request):
     if request.method == 'POST':
-        form = DenunciaAnonimaForm(request.POST)
+        form = DenunciaAnonimaForm(request.POST, request.FILES)
         if form.is_valid():
             dados = form.cleaned_data.copy()
             protocolo = dados.pop('envio')
-            denuncia, _ = Denuncia.objects.get_or_create(
-                protocolo=protocolo,
-                defaults={**dados, 'anonima': True, 'status': 'Recebida', 'prioridade': 'Normal'},
-            )
+            foto = dados.pop('foto')
+            with transaction.atomic():
+                denuncia, criada = Denuncia.objects.get_or_create(
+                    protocolo=protocolo,
+                    defaults={**dados, 'anonima': True, 'status': 'Recebida', 'prioridade': 'Normal'},
+                )
+                if criada and foto:
+                    denuncia.anexos.create(**foto)
             return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo})
     else:
         form = DenunciaAnonimaForm(initial={'envio': DenunciaAnonimaForm.novo_envio()})

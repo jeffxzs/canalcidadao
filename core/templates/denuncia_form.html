@@ -3,7 +3,7 @@
 {% block conteudo %}
 <h1>Registrar denúncia anônima</h1>
 <p>Descreva a ocorrência e indique onde aconteceu. Evite incluir seu nome ou outros dados pessoais na descrição.</p>
-<form method="post">
+<form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Enviar denúncia</button>

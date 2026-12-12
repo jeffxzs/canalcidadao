@@ -100,7 +100,8 @@ class Anexo(models.Model):
     )
 
     nome_arquivo = models.CharField(max_length=255)
-    caminho_arquivo = models.CharField(max_length=500)
+    caminho_arquivo = models.CharField(max_length=500, blank=True)
+    conteudo = models.BinaryField(null=True)
 
     class Meta:
         db_table = 'anexo'
