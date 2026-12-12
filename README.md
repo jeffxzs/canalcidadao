@@ -10,8 +10,8 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 
 ## Como executar
 
-1. Instale o Python e o Django.
-2. Abra o terminal na pasta do projeto.
+1. Ative um ambiente virtual com Python 3.12 ou superior.
+2. Na pasta do projeto, rode `python -m pip install -r requirements.txt`.
 3. Crie as tabelas do banco de dados:
 
    ```powershell
@@ -25,3 +25,38 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
    ```
 
 5. Acesse `http://127.0.0.1:8000/` no navegador.
+
+
+## Ambientes do Django
+
+O comando `manage.py` usa `canalcidadao.settings` no desenvolvimento. O banco fica em
+`db.sqlite3`, os e-mails aparecem no console e uma chave aleatória é criada em
+`.django-local-key` no primeiro uso. Mantenha esse arquivo privado. A troca da chave
+invalida sessões assinadas e formulários abertos. Em um diretório somente leitura,
+forneça `DJANGO_LOCAL_SECRET_KEY` no ambiente.
+
+Os pontos de entrada WSGI e ASGI usam `canalcidadao.production` por padrão.
+Para os comandos administrativos no servidor, defina também
+`DJANGO_SETTINGS_MODULE=canalcidadao.production`. Configure as seguintes variáveis
+no ambiente do serviço. O projeto não carrega arquivos .env automaticamente.
+
+| Variável | Valor esperado |
+| --- | --- |
+| DJANGO_SECRET_KEY | Chave aleatória exclusiva e persistente, com pelo menos 50 caracteres. Gere uma vez com `python -c "import secrets; print(secrets.token_urlsafe(64))"` e guarde no gerenciador de segredos. |
+| DJANGO_ALLOWED_HOSTS | Domínios separados por vírgulas, sem protocolo, porta ou curinga. |
+| DJANGO_DB_PATH | Caminho absoluto para o SQLite persistente fora do repositório, em diretório privado gravável pelo serviço. |
+| DEFAULT_FROM_EMAIL | Endereço de remetente autorizado pelo provedor. |
+| SMTP_HOST | Servidor SMTP com STARTTLS. A porta padrão é 587, ajustável por SMTP_PORT. |
+| SMTP_USER e SMTP_PASSWORD | Forneça ambos quando o provedor exigir autenticação. |
+| DJANGO_TRUST_PROXY | Opcional. Use 1 somente quando o proxy controlado pela equipe substituir X-Forwarded-Proto e impedir acesso direto ao aplicativo. |
+
+Antes de liberar tráfego, confirme o destino do banco, faça backup e valide a restauração.
+Execute `python manage.py check --deploy`, `python manage.py migrate` e
+`python manage.py collectstatic --noinput` com o perfil de produção. Sirva a pasta
+`staticfiles/` em `/static/`. Verifique o certificado, o redirecionamento HTTPS,
+os cookies e a entrega de e-mail no ambiente de homologação.
+
+O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
+Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
+política de longo prazo para pré-carregamento. As notificações do CidadaOn
+continuam dentro do site.
