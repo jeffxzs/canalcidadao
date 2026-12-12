@@ -127,3 +127,67 @@ class DenunciaAnonimaTests(TestCase):
         self.assertIn('attachment;', resposta['Content-Disposition'])
         self.assertIn('no-store', resposta['Cache-Control'])
         self.assertEqual(b''.join(resposta.streaming_content), anexo.conteudo)
+
+
+class PainelDenunciasTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.lista = reverse('admin:core_denuncia_changelist')
+        cls.equipe = get_user_model().objects.create_user(username='consulta', is_staff=True)
+        cls.equipe.user_permissions.add(Permission.objects.get(
+            content_type__app_label='core', codename='view_denuncia',
+        ))
+        cls.categoria = Categoria.objects.create(nome='Iluminação')
+        cls.bairro = Bairro.objects.create(nome='Centro')
+        cls.denuncia = Denuncia.objects.create(
+            protocolo='6489b88a-ef91-422e-92aa-9b4fbee89089', anonima=True,
+            descricao='Poste apagado', endereco='Rua das Flores', status='Recebida',
+            prioridade='Alta', bairro=cls.bairro, categoria=cls.categoria,
+        )
+        cls.antiga = Denuncia.objects.create(
+            descricao='Buraco na pista', endereco='Praça Central', status='Em análise',
+            prioridade='Normal', bairro=Bairro.objects.create(nome='Norte'),
+            categoria=Categoria.objects.create(nome='Pavimentação'),
+        )
+        cls.detalhe = reverse('admin:core_denuncia_change', args=[cls.denuncia.pk])
+
+    def test_painel_restrito(self):
+        for url in [self.lista, self.detalhe]:
+            self.assertRedirects(self.client.get(url), reverse('admin:login') + '?next=' + url)
+        self.client.force_login(get_user_model().objects.create_user(username='sem-acesso', is_staff=True))
+        for url in [self.lista, self.detalhe]:
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_resumo_e_detalhes_somente_leitura(self):
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(reverse('inicial')), self.lista)
+        painel = self.client.get(self.lista)
+        self.assertEqual(painel.context['totais_status'], [
+            {'status': 'Em análise', 'total': 1}, {'status': 'Recebida', 'total': 1},
+        ])
+        self.assertContains(painel, self.detalhe)
+        self.assertContains(painel, self.denuncia.protocolo)
+        self.assertContains(painel, f'#{self.antiga.pk}')
+        detalhe = self.client.get(self.detalhe)
+        self.assertContains(detalhe, self.denuncia.protocolo)
+        self.assertContains(detalhe, 'Rua das Flores')
+        self.assertEqual(self.client.post(self.detalhe, {'status': 'Resolvida'}).status_code, 403)
+
+    def test_busca_e_filtros(self):
+        self.client.force_login(self.equipe)
+        for parametros in (
+            {'q': self.denuncia.protocolo.upper()},
+            {'q': 'poste'},
+            {'q': 'Flores'},
+            {'status': 'Recebida'},
+            {'bairro__id_bairro__exact': self.bairro.pk},
+            {'categoria__id_categoria__exact': self.categoria.pk},
+            {'prioridade': 'Alta'},
+        ):
+            with self.subTest(parametros=parametros):
+                painel = self.client.get(self.lista, parametros)
+                self.assertEqual(list(painel.context['cl'].result_list), [self.denuncia])
+                self.assertEqual(painel.context['totais_status'], [{'status': 'Recebida', 'total': 1}])
+        vazio = self.client.get(self.lista, {'q': 'poste', 'prioridade': 'Normal'})
+        self.assertEqual(vazio.context['cl'].result_count, 0)
+        self.assertContains(vazio, 'Nenhuma denúncia encontrada')

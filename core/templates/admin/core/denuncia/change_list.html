@@ -1,0 +1,26 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
+{% endblock %}
+
+{% block search %}
+    {{ block.super }}
+    <section class="resumo-denuncias" aria-label="Denúncias por status">
+        {% if totais_status %}
+            <dl>
+                <div><dt>Total da consulta</dt><dd>{{ cl.result_count }}</dd></div>
+                {% for item in totais_status %}
+                    <div><dt>{{ item.status|default:"Sem status" }}</dt><dd>{{ item.total }}</dd></div>
+                {% endfor %}
+            </dl>
+        {% else %}
+            <p>Nenhuma denúncia encontrada.</p>
+        {% endif %}
+        {% if cl.has_active_filters or cl.query %}
+            <a href="{% url 'admin:core_denuncia_changelist' %}">Limpar busca e filtros</a>
+        {% endif %}
+    </section>
+{% endblock %}
