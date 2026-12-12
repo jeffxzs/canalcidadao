@@ -76,3 +76,45 @@ Para contas de equipe com acesso ao admin, configure os grupos conforme a funç�
 A migração 0006 não concede acesso a fotos a nenhum grupo. Superusuários têm todas as permissões. Os anexos deixam de ter tela administrativa independente.
 
 A descrição, a localização e a imagem podem identificar pessoas. Antes do piloto com dados reais, revise os acessos ao banco, a retenção de arquivos e os registros de requisições do servidor e do proxy.
+
+## Verificação e operação
+
+Com o ambiente virtual ativo, instale as versões utilizadas com
+`python -m pip install -r requirements.lock -r requirements.txt` e execute
+`bash scripts/verificar.sh`. O script usa configurações locais para os testes e
+uma base temporária para ensaiar a configuração de implantação. O workflow
+em `.github/workflows/qualidade.yml` executa esse roteiro em push e pull request.
+
+Em produção, cada processo contabiliza POSTs por origem direta e rota a cada minuto
+em cache local. Os valores iniciais em `canalcidadao/common.py` são 15 por login,
+5 cadastros, 10 por tipo de envio e 30 consultas. O retorno 429 inclui Retry-After.
+No desenvolvimento os limites ficam desativados. O identificador do formulário
+vale duas horas. O protocolo de acompanhamento não usa esse prazo.
+
+Antes de usar proxy, valide que o servidor de aplicação fornece o IP correto em
+REMOTE_ADDR. Se todos compartilharem o IP do proxy, compartilharão a cota.
+O middleware ignora X-Forwarded-For. Aplique também limites de corpo, tempo e
+taxa na borda, incluindo múltiplos processos. Dimensione para redes compartilhadas.
+Teste com a foto máxima de 5 MiB mais os campos e o envelope multipart.
+
+### Cópia e recuperação do SQLite
+
+Use um diretório privado, criptografado e externo ao Git. Cada destino precisa ser
+novo em sistema de arquivos com suporte a hard links. As cópias contêm dados
+pessoais, sessões e fotos. Exemplo com variáveis definidas pelo operador.
+
+```bash
+python scripts/copia_sqlite.py "$DJANGO_DB_PATH" "$COPIA"
+python scripts/copia_sqlite.py "$COPIA" "$RESTAURADO"
+DJANGO_SETTINGS_MODULE=canalcidadao.production DJANGO_DB_PATH="$RESTAURADO" python manage.py migrate --check
+```
+
+Confira versão da aplicação, contagens por tabela, histórico e anexos no ambiente
+isolado. Em incidente, interrompa escritas, preserve o banco atual e compare as
+alterações posteriores à cópia. Só altere o caminho do serviço para a base
+restaurada após conciliação e aprovação. Reinicie, confira login, consulta e
+permissões. Em caso de erro, mantenha as escritas suspensas e retorne ao caminho
+anterior se íntegro. O utilitário rejeita sobrescrita e testa integridade e chaves
+estrangeiras. Agendamento, armazenamento externo e expurgo cabem à operação.
+
+Consulte o [relatório técnico e a matriz de controles](docs/auditoria-engenharia.md).

@@ -267,3 +267,10 @@ pyrightconfig.json
 # Chave de assinatura gerada apenas no ambiente local
 .django-local-key*
 /staticfiles/
+
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+.env.*
+!.env.example
