@@ -42,12 +42,15 @@ class Usuario(models.Model):
 
 class Denuncia(models.Model):
     id_denuncia = models.AutoField(primary_key=True)
+    protocolo = models.UUIDField(unique=True, null=True, editable=False)
 
     usuario = models.ForeignKey(
         Usuario,
         on_delete=models.PROTECT,
         db_column='id_usuario',
-        related_name='denuncias'
+        related_name='denuncias',
+        null=True,
+        blank=True,
     )
 
     anonima = models.BooleanField(default=False)

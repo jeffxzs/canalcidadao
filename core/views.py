@@ -1,13 +1,49 @@
 from django.contrib import messages
 from django.db.models import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
-from .forms import CategoriaForm, BairroForm, UsuarioForm
-from .models import Categoria, Bairro, Usuario
+from .forms import BairroForm, CategoriaForm, ConsultaProtocoloForm, DenunciaAnonimaForm, UsuarioForm
+from .models import Bairro, Categoria, Denuncia, Usuario
 
 
 def inicial(request):
     return render(request, 'index.html')
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def denuncia_anonima(request):
+    if request.method == 'POST':
+        form = DenunciaAnonimaForm(request.POST)
+        if form.is_valid():
+            dados = form.cleaned_data.copy()
+            protocolo = dados.pop('envio')
+            denuncia, _ = Denuncia.objects.get_or_create(
+                protocolo=protocolo,
+                defaults={**dados, 'anonima': True, 'status': 'Recebida', 'prioridade': 'Normal'},
+            )
+            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo})
+    else:
+        form = DenunciaAnonimaForm(initial={'envio': DenunciaAnonimaForm.novo_envio()})
+
+    return render(request, 'denuncia_form.html', {'form': form})
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def denuncia_consulta(request):
+    form = ConsultaProtocoloForm(request.POST if request.method == 'POST' else None)
+    contexto = {'form': form}
+    if form.is_valid():
+        contexto['andamento'] = Denuncia.objects.filter(
+            protocolo=form.cleaned_data['protocolo'],
+            anonima=True,
+        ).values('status').first()
+        contexto['consultado'] = True
+
+    return render(request, 'denuncia_consulta.html', contexto)
 
 
 def categoria_lista(request):

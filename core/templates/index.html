@@ -1,10 +1,14 @@
 {% extends 'base.html' %}
 {% block titulo %}Início | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>Painel de cadastros</h1>
+<h1>Canal Cidadão</h1>
 <p>O Canal Cidadão é um site que ajuda a organizar denúncias e informações dos bairros, oferecendo maior voz e participação para a 
     população.</p>
-<p>Escolha o que você quer gerenciar:</p>
+<ul>
+    <li><a href="{% url 'denuncia_anonima' %}">Registrar denúncia anônima</a></li>
+    <li><a href="{% url 'denuncia_consulta' %}">Acompanhar pelo protocolo</a></li>
+</ul>
+<h2>Painel de cadastros</h2>
 <ul>
     <li><a href="{% url 'categoria_lista' %}">Categorias</a></li>
     <li><a href="{% url 'bairro_lista' %}">Bairros</a></li>

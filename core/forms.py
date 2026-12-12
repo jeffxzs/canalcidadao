@@ -1,4 +1,7 @@
+from uuid import UUID, uuid4
+
 from django import forms
+from django.core import signing
 from .models import (
     Categoria,
     Bairro,
@@ -50,6 +53,36 @@ class DenunciaForm(forms.ModelForm):
             'bairro',
             'avaliacao'
         ]
+
+
+class DenunciaAnonimaForm(forms.ModelForm):
+    envio = forms.CharField(widget=forms.HiddenInput, max_length=150)
+    SALT_ENVIO = 'core.denuncia-anonima'
+
+    class Meta:
+        model = Denuncia
+        fields = ['descricao', 'endereco', 'bairro', 'categoria']
+        labels = {'descricao': 'Descrição da ocorrência', 'endereco': 'Endereço da ocorrência'}
+
+    @classmethod
+    def novo_envio(cls):
+        return signing.dumps(uuid4().hex, salt=cls.SALT_ENVIO)
+
+    def clean_envio(self):
+        try:
+            return UUID(signing.loads(self.cleaned_data['envio'], salt=self.SALT_ENVIO))
+        except (signing.BadSignature, ValueError) as erro:
+            raise forms.ValidationError('Abra um novo formulário e tente novamente.') from erro
+
+
+class ConsultaProtocoloForm(forms.Form):
+    protocolo = forms.UUIDField(
+        label='Protocolo',
+        widget=forms.TextInput(attrs={
+            'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': 'false',
+        }),
+        error_messages={'invalid': 'Informe um protocolo válido.'},
+    )
 
 
 class AnexoForm(forms.ModelForm):

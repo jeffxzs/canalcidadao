@@ -6,6 +6,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('', views.inicial, name='inicial'),
+    path('denuncias/anonima/', views.denuncia_anonima, name='denuncia_anonima'),
+    path('denuncias/consultar/', views.denuncia_consulta, name='denuncia_consulta'),
 
     path('categorias/', views.categoria_lista, name='categoria_lista'),
     path('categorias/cadastro/', views.categoria_cadastro, name='categoria_cadastro'),
