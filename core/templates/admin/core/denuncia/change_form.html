@@ -1,5 +1,6 @@
 {% extends "admin/change_form.html" %}
 {% load static %}
+{% block nav-sidebar %}{% endblock %}
 {% block extrastyle %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'core/painel.css' %}">
@@ -10,6 +11,7 @@
     {% else %}{{ block.super }}{% endif %}
 {% endblock %}
 {% block content_subtitle %}{% endblock %}
+{% block object-tools %}{% endblock %}
 {% block content %}
     {% if original %}
     <div class="atendimento">

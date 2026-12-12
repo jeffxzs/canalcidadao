@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
-from django.utils.html import format_html_join
+from django.utils.html import format_html, format_html_join
 from django.utils.text import Truncator
 
 from .forms import AtualizacaoStatusForm
@@ -89,7 +89,7 @@ class DenunciaAdmin(admin.ModelAdmin):
         return redirect('admin:core_denuncia_change', denuncia.pk)
 
     list_display = (
-        'identificador', 'resumo', 'categoria', 'bairro', 'status', 'prioridade', 'data_criacao',
+        'identificador', 'resumo', 'categoria', 'bairro', 'etapa', 'prioridade', 'data_criacao',
     )
     list_display_links = ('identificador', 'resumo')
     list_select_related = ('categoria', 'bairro')
@@ -109,6 +109,12 @@ class DenunciaAdmin(admin.ModelAdmin):
     @admin.display(description='Protocolo', ordering='protocolo')
     def identificador(self, denuncia):
         return denuncia.protocolo or f'#{denuncia.pk}'
+
+    @admin.display(description='Status', ordering='status')
+    def etapa(self, denuncia):
+        return format_html(
+            '<span class="etapa" data-status="{}">{}</span>', denuncia.status, denuncia.status,
+        )
 
     @admin.display(description='Ocorrência')
     def resumo(self, denuncia):

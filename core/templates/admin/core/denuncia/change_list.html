@@ -1,5 +1,6 @@
 {% extends "admin/change_list.html" %}
 {% load static %}
+{% block nav-sidebar %}{% endblock %}
 
 {% block extrastyle %}
     {{ block.super }}
@@ -13,7 +14,7 @@
             <dl>
                 <div><dt>Total da consulta</dt><dd>{{ cl.result_count }}</dd></div>
                 {% for item in totais_status %}
-                    <div><dt>{{ item.status|default:"Sem status" }}</dt><dd>{{ item.total }}</dd></div>
+                    <div data-status="{{ item.status }}"><dt>{{ item.status|default:"Sem status" }}</dt><dd>{{ item.total }}</dd></div>
                 {% endfor %}
             </dl>
         {% else %}
