@@ -19,8 +19,6 @@ from .models import (
     Bairro,
     Usuario,
     Denuncia,
-    Anexo,
-    HistoricoStatus,
     Notificacao
 )
 
@@ -30,7 +28,6 @@ admin.site.index_title = 'Administração'
 
 admin.site.register(Categoria)
 admin.site.register(Bairro)
-admin.site.register(Anexo)
 admin.site.register(Notificacao)
 
 
@@ -52,7 +49,7 @@ class PerfilAdmin(admin.ModelAdmin):
 class DenunciaAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         if obj:
-            return (*self.readonly_fields, 'status')
+            return (*self.readonly_fields, 'status', 'anonima', 'usuario')
         return self.readonly_fields
 
     def save_model(self, request, obj, form, change):
@@ -62,6 +59,15 @@ class DenunciaAdmin(admin.ModelAdmin):
         else:
             super().save_model(request, obj, form, change)
 
+    def pode_baixar_foto(self, request, obj):
+        return self.has_view_permission(request, obj) and request.user.has_perm('core.baixar_foto')
+
+    def get_fieldsets(self, request, obj=None):
+        campos = super().get_fieldsets(request, obj)
+        if obj and self.pode_baixar_foto(request, obj):
+            return (*campos, ('Anexos', {'fields': ('fotos',)}))
+        return campos
+
     def pode_atualizar(self, request, obj):
         return self.has_view_permission(request, obj) and (
             self.has_change_permission(request, obj) or request.user.has_perm('core.atualizar_status')
@@ -69,11 +75,12 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if obj and change:
-            context['eventos'] = obj.historicos.select_related(
-                'operador', 'usuario_alteracao',
-            ).order_by('-data_alteracao', '-pk')
+            eventos = obj.historicos.order_by('-data_alteracao', '-pk')
             if self.pode_atualizar(request, obj):
+                context['eventos'] = eventos.select_related('operador', 'usuario_alteracao')
                 context.setdefault('form_status', AtualizacaoStatusForm(initial={'anterior': obj.status}))
+            else:
+                context['eventos'] = eventos.values('status_antigo', 'status_novo', 'data_alteracao')
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def atualizar_status(self, request, denuncia_id):
@@ -121,7 +128,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     readonly_fields = ('protocolo', 'data_criacao', 'data_atualizacao', 'fotos')
     fieldsets = (
         ('Atendimento', {'fields': ('protocolo', 'status', 'prioridade', 'data_criacao', 'data_atualizacao')}),
-        ('Ocorrência', {'fields': ('categoria', 'descricao', 'fotos')}),
+        ('Ocorrência', {'fields': ('categoria', 'descricao')}),
         ('Localização', {'fields': ('bairro', 'endereco', ('latitude', 'longitude'))}),
         ('Registro', {'fields': ('anonima', 'usuario', 'avaliacao')}),
     )
@@ -192,7 +199,7 @@ class DenunciaAdmin(admin.ModelAdmin):
         denuncia = self.get_object(request, str(denuncia_id))
         if denuncia is None:
             raise Http404
-        if not self.has_view_permission(request, denuncia):
+        if not self.pode_baixar_foto(request, denuncia):
             raise PermissionDenied
         foto = get_object_or_404(denuncia.anexos, pk=anexo_id, conteudo__isnull=False)
         return FileResponse(

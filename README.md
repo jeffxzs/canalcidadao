@@ -60,3 +60,19 @@ O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
 Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
 política de longo prazo para pré-carregamento. As notificações do CidadaOn
 continuam dentro do site.
+
+## Privacidade e permissões das denúncias
+
+O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta pública por protocolo retorna apenas o status de denúncias anônimas.
+
+Para contas de equipe com acesso ao admin, configure os grupos conforme a função.
+
+| Acesso | Permissões |
+| --- | --- |
+| Consultar a ocorrência, datas e mudanças de status | `core.view_denuncia` |
+| Atualizar status e ver operadores e justificativas | Consulta e `core.atualizar_status`, ou `core.change_denuncia` |
+| Baixar a foto pelo detalhe da ocorrência | Consulta ou edição, mais `core.baixar_foto` |
+
+A migração 0006 não concede acesso a fotos a nenhum grupo. Superusuários têm todas as permissões. Os anexos deixam de ter tela administrativa independente.
+
+A descrição, a localização e a imagem podem identificar pessoas. Antes do piloto com dados reais, revise os acessos ao banco, a retenção de arquivos e os registros de requisições do servidor e do proxy.

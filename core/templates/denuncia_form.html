@@ -8,6 +8,7 @@
 <h1>Registrar denúncia anônima</h1>
 <p>Descreva a ocorrência e indique onde aconteceu. Evite incluir seu nome ou outros dados pessoais na descrição.</p>
 {% endif %}
+<p>A foto é opcional. Evite mostrar rostos, placas, documentos ou detalhes que possam identificar você ou outras pessoas.</p>
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}

@@ -112,7 +112,17 @@ class Denuncia(models.Model):
     class Meta:
         db_table = 'denuncia'
         verbose_name = 'denúncia'
-        permissions = [('atualizar_status', 'Pode atualizar o status de denúncias')]
+        permissions = [
+            ('atualizar_status', 'Pode atualizar o status de denúncias'),
+            ('baixar_foto', 'Pode baixar fotos de denúncias'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(anonima=False) | models.Q(usuario__isnull=True),
+                name='denuncia_anonima_sem_usuario',
+                violation_error_message='Uma denúncia anônima não pode ter usuário vinculado.',
+            ),
+        ]
 
     def __str__(self):
         return f'Denúncia #{self.pk}'

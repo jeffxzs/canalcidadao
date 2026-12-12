@@ -4,13 +4,13 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from .models import Anexo, Bairro, Categoria, Denuncia
+from .models import Anexo, Bairro, Categoria, Denuncia, Usuario
 
 
 class DenunciaAnonimaTests(TestCase):
@@ -121,12 +121,22 @@ class DenunciaAnonimaTests(TestCase):
             content_type__app_label='core', codename='view_denuncia',
         ))
         painel = self.client.get(reverse('admin:core_denuncia_change', args=[anexo.denuncia_id]))
+        self.assertNotContains(painel, download)
+        self.assertEqual(self.client.get(download).status_code, 403)
+        equipe.user_permissions.add(Permission.objects.get(
+            content_type__app_label='core', codename='baixar_foto',
+        ))
+        painel = self.client.get(reverse('admin:core_denuncia_change', args=[anexo.denuncia_id]))
         self.assertContains(painel, download)
         resposta = self.client.get(download)
         self.assertEqual(resposta.status_code, 200)
         self.assertIn('attachment;', resposta['Content-Disposition'])
         self.assertIn('no-store', resposta['Cache-Control'])
         self.assertEqual(b''.join(resposta.streaming_content), anexo.conteudo)
+        equipe.user_permissions.remove(Permission.objects.get(
+            content_type__app_label='core', codename='view_denuncia',
+        ))
+        self.assertEqual(self.client.get(download).status_code, 403)
 
 
 class PainelDenunciasTests(TestCase):
@@ -192,6 +202,11 @@ class PainelDenunciasTests(TestCase):
         self.assertEqual(vazio.context['cl'].result_count, 0)
         self.assertContains(vazio, 'Nenhuma denúncia encontrada')
 
+    def test_banco_recusa_vinculo_em_denuncia_anonima(self):
+        perfil = Usuario.objects.create(nome='Teste')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Denuncia.objects.filter(pk=self.denuncia.pk).update(usuario=perfil)
+
     def test_atendimento_registra_transicao_e_preserva_sigilo(self):
         self.client.force_login(self.equipe)
         url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
@@ -209,10 +224,17 @@ class PainelDenunciasTests(TestCase):
         self.assertContains(self.client.get(self.detalhe), 'Triagem interna')
         self.client.post(url, {**dados, 'status': 'Resolvida'})
         self.assertEqual(self.denuncia.historicos.count(), 1)
+        self.equipe.user_permissions.remove(Permission.objects.get(
+            content_type__app_label='core', codename='atualizar_status',
+        ))
+        leitura = self.client.get(self.detalhe)
+        self.assertContains(leitura, 'Recebida → Em análise')
+        self.assertNotContains(leitura, 'Triagem interna')
         self.client.logout()
         consulta = self.client.post(reverse('denuncia_consulta'), {'protocolo': self.denuncia.protocolo})
         self.assertContains(consulta, 'Em análise')
         self.assertNotContains(consulta, 'Triagem interna')
+        self.assertNotContains(consulta, str(self.denuncia.protocolo))
 
     def test_status_invalido_ou_sem_motivo_nao_altera_registro(self):
         self.equipe.user_permissions.add(Permission.objects.get(

@@ -15,7 +15,7 @@
                 {% if user.perfil_cidadao %}
                     <a href="{% url 'minhas_denuncias' %}">Minhas denúncias</a>
                 {% endif %}
-                <span>Olá, {{ user.get_full_name|default:user.username }}</span>
+                {% if not modo_anonimo %}<span>Olá, {{ user.get_full_name|default:user.username }}</span>{% endif %}
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}
                     <button type="submit">Sair</button>

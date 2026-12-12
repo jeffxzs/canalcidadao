@@ -38,8 +38,10 @@ class ContasTests(TestCase):
     def test_denuncia_anonima_nao_vincula_conta_conectada(self):
         self.client.post(reverse('cadastro'), self.dados)
         url = reverse('denuncia_anonima')
-        formulario = self.client.get(url).context['form']
-        self.client.post(url, {
+        pagina = self.client.get(url)
+        self.assertNotContains(pagina, self.dados['nome'])
+        formulario = pagina.context['form']
+        recibo = self.client.post(url, {
             'envio': formulario['envio'].value(),
             'usuario': Usuario.objects.get().pk,
             'bairro': Bairro.objects.create(nome='Centro').pk,
@@ -47,6 +49,7 @@ class ContasTests(TestCase):
             'descricao': 'Lixeira cheia', 'endereco': 'Rua Central',
         })
         denuncia = Denuncia.objects.get()
+        self.assertNotContains(recibo, self.dados['nome'])
         self.assertTrue(denuncia.anonima)
         self.assertIsNone(denuncia.usuario_id)
 

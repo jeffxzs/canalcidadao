@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
@@ -59,6 +60,7 @@ def inicial(request):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def denuncia_anonima(request):
     return registrar_denuncia(request, perfil=None)
 
@@ -66,6 +68,7 @@ def denuncia_anonima(request):
 @never_cache
 @login_required
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def denuncia_identificada(request):
     return registrar_denuncia(request, perfil=get_object_or_404(Usuario, conta=request.user))
 
@@ -90,11 +93,11 @@ def registrar_denuncia(request, perfil):
                 if criada:
                     messages.success(request, 'Denúncia registrada. Acompanhe as atualizações nesta página.')
                 return redirect('minha_denuncia', pk=denuncia.pk)
-            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo})
+            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo, 'modo_anonimo': True})
     else:
         form = RegistroDenunciaForm(perfil=perfil)
 
-    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil})
+    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None})
 
 
 @never_cache
@@ -136,13 +139,15 @@ def ler_notificacao(request, pk):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def denuncia_consulta(request):
     form = ConsultaProtocoloForm(request.POST if request.method == 'POST' else None)
-    contexto = {'form': form}
+    contexto = {'form': form, 'modo_anonimo': True}
     if form.is_valid():
+        contexto['form'] = ConsultaProtocoloForm()
         contexto['andamento'] = Denuncia.objects.filter(
             protocolo=form.cleaned_data['protocolo'],
-            anonima=True,
+            anonima=True, usuario__isnull=True,
         ).values('status').first()
         contexto['consultado'] = True
 
