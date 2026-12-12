@@ -98,3 +98,26 @@ header nav {
 .errorlist {
   color: #a41d29;
 }
+
+.registros {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.registros article, .aviso {
+  background: white;
+  border-radius: 10px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  border-left: 4px solid #12685f;
+}
+
+.aviso {
+  margin-bottom: 12px;
+  border-color: #1d4e89;
+}
+
+main p, main code {
+  overflow-wrap: anywhere;
+}

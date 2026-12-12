@@ -92,6 +92,13 @@ class DenunciaAdmin(admin.ModelAdmin):
                         operador=request.user, status_antigo=dados['anterior'],
                         status_novo=dados['status'], justificativa=dados['justificativa'],
                     )
+                    denuncia.refresh_from_db(fields=['usuario', 'anonima'])
+                    if denuncia.usuario_id and not denuncia.anonima:
+                        Notificacao.objects.create(
+                            denuncia=denuncia, usuario_id=denuncia.usuario_id, tipo='status',
+                            titulo=f'Denúncia #{denuncia.pk}',
+                            mensagem=f"Status atualizado para {dados['status']}.",
+                        )
             if alteradas:
                 messages.success(request, 'Status atualizado e registrado no histórico.')
             else:

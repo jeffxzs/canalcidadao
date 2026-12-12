@@ -13,9 +13,9 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
-    DenunciaAnonimaForm, EntrarForm, UsuarioForm,
+    EntrarForm, RegistroDenunciaForm, UsuarioForm,
 )
-from .models import Bairro, Categoria, Denuncia, Usuario
+from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
 
 class EntrarView(LoginView):
@@ -60,8 +60,19 @@ def inicial(request):
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def denuncia_anonima(request):
+    return registrar_denuncia(request, perfil=None)
+
+
+@never_cache
+@login_required
+@require_http_methods(['GET', 'POST'])
+def denuncia_identificada(request):
+    return registrar_denuncia(request, perfil=get_object_or_404(Usuario, conta=request.user))
+
+
+def registrar_denuncia(request, perfil):
     if request.method == 'POST':
-        form = DenunciaAnonimaForm(request.POST, request.FILES)
+        form = RegistroDenunciaForm(request.POST, request.FILES, perfil=perfil)
         if form.is_valid():
             dados = form.cleaned_data.copy()
             protocolo = dados.pop('envio')
@@ -69,15 +80,58 @@ def denuncia_anonima(request):
             with transaction.atomic():
                 denuncia, criada = Denuncia.objects.get_or_create(
                     protocolo=protocolo,
-                    defaults={**dados, 'anonima': True, 'status': 'Recebida', 'prioridade': 'Normal'},
+                    usuario=perfil,
+                    anonima=perfil is None,
+                    defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
                 )
                 if criada and foto:
                     denuncia.anexos.create(**foto)
+            if perfil:
+                if criada:
+                    messages.success(request, 'Denúncia registrada. Acompanhe as atualizações nesta página.')
+                return redirect('minha_denuncia', pk=denuncia.pk)
             return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo})
     else:
-        form = DenunciaAnonimaForm(initial={'envio': DenunciaAnonimaForm.novo_envio()})
+        form = RegistroDenunciaForm(perfil=perfil)
 
-    return render(request, 'denuncia_form.html', {'form': form})
+    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil})
+
+
+@never_cache
+@login_required
+def minhas_denuncias(request):
+    perfil = get_object_or_404(Usuario, conta=request.user)
+    denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
+    avisos = perfil.notificacoes.filter(denuncia__usuario=perfil, denuncia__anonima=False, lida=False)
+    return render(request, 'minhas_denuncias.html', {
+        'denuncias': denuncias.order_by('-data_atualizacao', '-pk'),
+        'avisos': avisos.order_by('-data_envio'),
+    })
+
+
+@never_cache
+@login_required
+def minha_denuncia(request, pk):
+    denuncia = get_object_or_404(
+        Denuncia.objects.select_related('categoria', 'bairro'),
+        pk=pk, usuario__conta=request.user, anonima=False,
+    )
+    etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
+        'status_antigo', 'status_novo', 'data_alteracao',
+    )
+    return render(request, 'minha_denuncia.html', {'denuncia': denuncia, 'etapas': etapas})
+
+
+@login_required
+@require_http_methods(['POST'])
+def ler_notificacao(request, pk):
+    aviso = get_object_or_404(
+        Notificacao, pk=pk, usuario__conta=request.user,
+        denuncia__usuario__conta=request.user, denuncia__anonima=False,
+    )
+    aviso.lida = True
+    aviso.save(update_fields=['lida'])
+    return redirect('minha_denuncia', pk=aviso.denuncia_id)
 
 
 @never_cache

@@ -1,0 +1,72 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
+
+
+class AreaCidadaoTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana, cls.bia = [
+            Usuario.objects.create(
+                nome=nome, conta=get_user_model().objects.create_user(nome), tipo_usuario='Cidadão',
+            )
+            for nome in ('Ana', 'Bia')
+        ]
+        cls.equipe = get_user_model().objects.create_user('equipe', is_staff=True)
+        cls.equipe.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='core', codename__in=['view_denuncia', 'atualizar_status'],
+        ))
+        cls.dados = {
+            'bairro': Bairro.objects.create(nome='Centro').pk,
+            'categoria': Categoria.objects.create(nome='Limpeza').pk,
+            'endereco': 'Rua Central', 'descricao': 'Lixeira quebrada',
+        }
+
+    def registrar(self):
+        self.client.force_login(self.ana.conta)
+        url = reverse('denuncia_identificada')
+        envio = self.client.get(url).context['form']['envio'].value()
+        dados = {**self.dados, 'envio': envio, 'usuario': self.bia.pk, 'anonima': 'on'}
+        for _ in range(2):
+            self.client.post(url, dados)
+        return Denuncia.objects.get()
+
+    def test_acesso_e_isolamento(self):
+        for nome in ['minhas_denuncias', 'denuncia_identificada']:
+            self.assertEqual(self.client.get(reverse(nome)).status_code, 302)
+        denuncia = self.registrar()
+        self.assertEqual(denuncia.usuario, self.ana)
+        self.assertFalse(denuncia.anonima)
+        detalhe = reverse('minha_denuncia', args=[denuncia.pk])
+        self.assertContains(self.client.get(detalhe), 'Rua Central')
+        self.client.force_login(self.bia.conta)
+        self.assertEqual(self.client.get(detalhe).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('minhas_denuncias')), denuncia.protocolo)
+        self.assertContains(self.client.post(reverse('denuncia_consulta'), {
+            'protocolo': denuncia.protocolo,
+        }), 'Protocolo não encontrado.')
+
+    def test_notificacao_privada_e_historico(self):
+        denuncia = self.registrar()
+        self.client.force_login(self.equipe)
+        url = reverse('admin:core_denuncia_status', args=[denuncia.pk])
+        for _ in range(2):
+            self.client.post(url, {
+                'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Nota restrita',
+            })
+        aviso = Notificacao.objects.get()
+        self.assertEqual(aviso.usuario, self.ana)
+        self.client.force_login(self.bia.conta)
+        leitura = reverse('ler_notificacao', args=[aviso.pk])
+        self.assertEqual(self.client.post(leitura).status_code, 404)
+        self.client.force_login(self.ana.conta)
+        self.assertContains(self.client.get(reverse('minhas_denuncias')), 'Em análise')
+        self.assertEqual(self.client.get(leitura).status_code, 405)
+        detalhe = self.client.post(leitura, follow=True)
+        self.assertContains(detalhe, 'Recebida → Em análise')
+        self.assertNotContains(detalhe, 'Nota restrita')
+        aviso.refresh_from_db()
+        self.assertTrue(aviso.lida)

@@ -97,7 +97,7 @@ class DenunciaForm(forms.ModelForm):
         ]
 
 
-class DenunciaAnonimaForm(forms.ModelForm):
+class RegistroDenunciaForm(forms.ModelForm):
     envio = forms.CharField(widget=forms.HiddenInput, max_length=150)
     foto = forms.FileField(
         label='Foto da ocorrência (opcional)',
@@ -114,13 +114,15 @@ class DenunciaAnonimaForm(forms.ModelForm):
         fields = ['descricao', 'endereco', 'bairro', 'categoria']
         labels = {'descricao': 'Descrição da ocorrência', 'endereco': 'Endereço da ocorrência'}
 
-    @classmethod
-    def novo_envio(cls):
-        return signing.dumps(uuid4().hex, salt=cls.SALT_ENVIO)
+    def __init__(self, *args, perfil=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.salt_envio = self.SALT_ENVIO if perfil is None else f'core.denuncia-conta.{perfil.pk}'
+        if not self.is_bound:
+            self.initial['envio'] = signing.dumps(uuid4().hex, salt=self.salt_envio)
 
     def clean_envio(self):
         try:
-            return UUID(signing.loads(self.cleaned_data['envio'], salt=self.SALT_ENVIO))
+            return UUID(signing.loads(self.cleaned_data['envio'], salt=self.salt_envio))
         except (signing.BadSignature, ValueError) as erro:
             raise forms.ValidationError('Abra um novo formulário e tente novamente.') from erro
 
