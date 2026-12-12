@@ -1,4 +1,7 @@
+from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 class Categoria(models.Model):
     id_categoria = models.AutoField(primary_key=True)
@@ -27,6 +30,10 @@ class Bairro(models.Model):
 
 
 class Usuario(models.Model):
+    conta = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.CASCADE, related_name='perfil_cidadao', editable=False,
+    )
     id_usuario = models.AutoField(primary_key=True)
     nome = models.CharField(max_length=150)
     email = models.EmailField()
@@ -36,18 +43,38 @@ class Usuario(models.Model):
     ativo = models.BooleanField(default=True)
     data_cadastro = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return self.nome
+
     class Meta:
         db_table = 'usuario'
 
 
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def sincronizar_perfil(sender, instance, created, raw, using, update_fields, **kwargs):
+    if created or raw:
+        return
+    campos = {'first_name', 'last_name', 'email', 'is_active'}
+    if update_fields is not None and campos.isdisjoint(update_fields):
+        return
+    Usuario.objects.using(using).filter(conta_id=instance.pk).update(
+        nome=instance.get_full_name()[:150] or instance.username,
+        email=instance.email,
+        ativo=instance.is_active,
+    )
+
+
 class Denuncia(models.Model):
     id_denuncia = models.AutoField(primary_key=True)
+    protocolo = models.UUIDField(unique=True, null=True, editable=False)
 
     usuario = models.ForeignKey(
         Usuario,
         on_delete=models.PROTECT,
         db_column='id_usuario',
-        related_name='denuncias'
+        related_name='denuncias',
+        null=True,
+        blank=True,
     )
 
     anonima = models.BooleanField(default=False)
@@ -84,6 +111,11 @@ class Denuncia(models.Model):
 
     class Meta:
         db_table = 'denuncia'
+        verbose_name = 'denúncia'
+        permissions = [('atualizar_status', 'Pode atualizar o status de denúncias')]
+
+    def __str__(self):
+        return f'Denúncia #{self.pk}'
 
 
 class Anexo(models.Model):
@@ -97,7 +129,8 @@ class Anexo(models.Model):
     )
 
     nome_arquivo = models.CharField(max_length=255)
-    caminho_arquivo = models.CharField(max_length=500)
+    caminho_arquivo = models.CharField(max_length=500, blank=True)
+    conteudo = models.BinaryField(null=True)
 
     class Meta:
         db_table = 'anexo'
@@ -118,9 +151,15 @@ class HistoricoStatus(models.Model):
 
     usuario_alteracao = models.ForeignKey(
         Usuario,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         db_column='id_usuario_alteracao',
         related_name='alteracoes_status'
+    )
+    operador = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='alteracoes_denuncias',
     )
 
     justificativa = models.TextField()

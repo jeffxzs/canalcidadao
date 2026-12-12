@@ -2,8 +2,8 @@
 {% block titulo %}Usuários | Denúncias{% endblock %}
 {% block conteudo %}
 <h1>Usuários</h1>
-<p>Lista contendo todos os usuários já cadastrados em nosso site</p>
-<p><a href="{% url 'usuario_cadastro' %}">Novo usuário</a></p>
+<p>Os perfis vinculados a contas são administrados em Contas e permissões.</p>
+{% if perms.core.add_usuario %}<p><a href="{% url 'usuario_cadastro' %}">Novo perfil sem login</a></p>{% endif %}
 
 <table border="1" cellpadding="6">
     <thead>
@@ -20,8 +20,8 @@
             <td>{% if obj.ativo %}Ativo{% else %}Inativo{% endif %}</td>
             <td>{{ obj.data_cadastro|date:"d/m/Y" }}</td>
             <td>
-                <a href="{% url 'usuario_editar' obj.pk %}">Editar</a> |
-                <a href="{% url 'usuario_remover' obj.pk %}">Remover</a>
+                {% if perms.core.change_usuario and not obj.conta_id %}<a href="{% url 'usuario_editar' obj.pk %}">Editar</a>{% endif %}
+                {% if perms.core.delete_usuario and not obj.conta_id %}<a href="{% url 'usuario_remover' obj.pk %}">Remover</a>{% endif %}
             </td>
         </tr>
     {% empty %}

@@ -9,10 +9,19 @@
 </head>
 <body>
     <header>
-        <a href="{% url 'inicial' %}">Canal Cidadão</a> |
-        <a href="{% url 'categoria_lista' %}">Categorias</a> |
-        <a href="{% url 'bairro_lista' %}">Bairros</a> |
-        <a href="{% url 'usuario_lista' %}">Usuários</a>
+        <nav aria-label="Navegação principal">
+            <a href="{% url 'inicial' %}">Canal Cidadão</a>
+            {% if user.is_authenticated %}
+                <span>Olá, {{ user.get_full_name|default:user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sair</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Entrar</a>
+                <a href="{% url 'cadastro' %}">Criar conta</a>
+            {% endif %}
+        </nav>
         <hr>
     </header>
     <main>

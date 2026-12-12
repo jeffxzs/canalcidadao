@@ -1,4 +1,19 @@
-from django.contrib import admin
+from io import BytesIO
+from uuid import UUID
+
+from django.contrib import admin, messages
+from django.db import transaction
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path, reverse
+from django.utils.html import format_html, format_html_join
+from django.utils.text import Truncator
+
+from .forms import AtualizacaoStatusForm
 from .models import (
     Categoria,
     Bairro,
@@ -9,12 +24,174 @@ from .models import (
     Notificacao
 )
 
+admin.site.site_header = 'Canal Cidadão'
+admin.site.site_title = 'Canal Cidadão'
+admin.site.index_title = 'Administração'
+
 admin.site.register(Categoria)
 admin.site.register(Bairro)
-admin.site.register(Usuario)
-admin.site.register(Denuncia)
 admin.site.register(Anexo)
-admin.site.register(HistoricoStatus)
 admin.site.register(Notificacao)
 
-# Register your models here.
+
+@admin.register(Usuario)
+class PerfilAdmin(admin.ModelAdmin):
+    exclude = ('senha_hash',)
+    list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and not (obj and obj.conta_id)
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and obj.conta_id)
+
+    actions = None
+
+
+@admin.register(Denuncia)
+class DenunciaAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return (*self.readonly_fields, 'status')
+        return self.readonly_fields
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            # Uma edição de outros campos não pode sobrescrever uma transição concorrente.
+            obj.save(update_fields=[*form.changed_data, 'data_atualizacao'])
+        else:
+            super().save_model(request, obj, form, change)
+
+    def pode_atualizar(self, request, obj):
+        return self.has_view_permission(request, obj) and (
+            self.has_change_permission(request, obj) or request.user.has_perm('core.atualizar_status')
+        )
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        if obj and change:
+            context['eventos'] = obj.historicos.select_related(
+                'operador', 'usuario_alteracao',
+            ).order_by('-data_alteracao', '-pk')
+            if self.pode_atualizar(request, obj):
+                context.setdefault('form_status', AtualizacaoStatusForm(initial={'anterior': obj.status}))
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def atualizar_status(self, request, denuncia_id):
+        denuncia = get_object_or_404(self.get_queryset(request), pk=denuncia_id)
+        if not self.pode_atualizar(request, denuncia):
+            raise PermissionDenied
+        form = AtualizacaoStatusForm(request.POST)
+        if form.is_valid():
+            dados = form.cleaned_data
+            with transaction.atomic():
+                alteradas = Denuncia.objects.filter(
+                    pk=denuncia.pk, status=dados['anterior'],
+                ).update(status=dados['status'], data_atualizacao=timezone.now())
+                if alteradas:
+                    denuncia.historicos.create(
+                        operador=request.user, status_antigo=dados['anterior'],
+                        status_novo=dados['status'], justificativa=dados['justificativa'],
+                    )
+            if alteradas:
+                messages.success(request, 'Status atualizado e registrado no histórico.')
+            else:
+                messages.warning(request, 'O status já mudou. Confira o histórico antes de atualizar.')
+        else:
+            for erros in form.errors.values():
+                messages.error(request, ' '.join(erros))
+        return redirect('admin:core_denuncia_change', denuncia.pk)
+
+    list_display = (
+        'identificador', 'resumo', 'categoria', 'bairro', 'etapa', 'prioridade', 'data_criacao',
+    )
+    list_display_links = ('identificador', 'resumo')
+    list_select_related = ('categoria', 'bairro')
+    list_filter = ('status', 'prioridade', 'categoria', 'bairro', 'data_criacao')
+    ordering = ('-data_criacao', '-pk')
+    list_per_page = 25
+    search_fields = ('descricao', 'endereco')
+    search_help_text = 'Pesquise pelo protocolo completo, pela descrição ou pelo endereço.'
+    readonly_fields = ('protocolo', 'data_criacao', 'data_atualizacao', 'fotos')
+    fieldsets = (
+        ('Atendimento', {'fields': ('protocolo', 'status', 'prioridade', 'data_criacao', 'data_atualizacao')}),
+        ('Ocorrência', {'fields': ('categoria', 'descricao', 'fotos')}),
+        ('Localização', {'fields': ('bairro', 'endereco', ('latitude', 'longitude'))}),
+        ('Registro', {'fields': ('anonima', 'usuario', 'avaliacao')}),
+    )
+
+    @admin.display(description='Protocolo', ordering='protocolo')
+    def identificador(self, denuncia):
+        return denuncia.protocolo or f'#{denuncia.pk}'
+
+    @admin.display(description='Status', ordering='status')
+    def etapa(self, denuncia):
+        return format_html(
+            '<span class="etapa" data-status="{}">{}</span>', denuncia.status, denuncia.status,
+        )
+
+    @admin.display(description='Ocorrência')
+    def resumo(self, denuncia):
+        return Truncator(denuncia.descricao).chars(80)
+
+    def get_search_results(self, request, queryset, search_term):
+        try:
+            protocolo = UUID(search_term.strip())
+        except ValueError:
+            return super().get_search_results(request, queryset, search_term)
+        return queryset.filter(protocolo=protocolo), False
+
+    def changelist_view(self, request, extra_context=None):
+        resposta = super().changelist_view(request, extra_context)
+        contexto = getattr(resposta, 'context_data', None)
+        if contexto and 'cl' in contexto:
+            resultados = contexto['cl'].queryset
+            contexto['title'] = 'Painel de denúncias'
+            contexto['totais_status'] = list(
+                resultados.values('status').annotate(total=Count('pk')).order_by('status')
+            )
+        return resposta
+
+    def get_urls(self):
+        return [
+            path(
+                '<int:denuncia_id>/status/',
+                self.admin_site.admin_view(require_POST(self.atualizar_status)),
+                name='core_denuncia_status',
+            ),
+            path(
+                '<int:denuncia_id>/foto/<int:anexo_id>/',
+                self.admin_site.admin_view(self.baixar_foto),
+                name='core_denuncia_baixar_foto',
+            ),
+        ] + super().get_urls()
+
+    @admin.display(description='Fotos da ocorrência')
+    def fotos(self, denuncia):
+        if denuncia is None or denuncia.pk is None:
+            return '—'
+        fotos = denuncia.anexos.filter(conteudo__isnull=False).values_list('pk', 'nome_arquivo')
+        return format_html_join(
+            ', ',
+            '<a href="{}">{}</a>',
+            (
+                (reverse('admin:core_denuncia_baixar_foto', args=[denuncia.pk, pk]), nome)
+                for pk, nome in fotos
+            ),
+        ) or '—'
+
+    def baixar_foto(self, request, denuncia_id, anexo_id):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        denuncia = self.get_object(request, str(denuncia_id))
+        if denuncia is None:
+            raise Http404
+        if not self.has_view_permission(request, denuncia):
+            raise PermissionDenied
+        foto = get_object_or_404(denuncia.anexos, pk=anexo_id, conteudo__isnull=False)
+        return FileResponse(
+            BytesIO(foto.conteudo),
+            filename=foto.nome_arquivo,
+            as_attachment=True,
+            content_type='application/octet-stream',
+            headers={'X-Content-Type-Options': 'nosniff'},
+        )

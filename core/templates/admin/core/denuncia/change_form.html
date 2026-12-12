@@ -1,0 +1,42 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% block nav-sidebar %}{% endblock %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
+{% endblock %}
+{% block content_title %}
+    {% if original %}
+        <h1>Denúncia #{{ original.pk }} <span class="etapa" data-status="{{ original.status }}">{{ original.status }}</span></h1>
+    {% else %}{{ block.super }}{% endif %}
+{% endblock %}
+{% block content_subtitle %}{% endblock %}
+{% block object-tools %}{% endblock %}
+{% block content %}
+    {% if original %}
+    <div class="atendimento">
+        {% if form_status %}
+        <form class="transicao" method="post" action="{% url 'admin:core_denuncia_status' original.pk %}">
+            {% csrf_token %}
+            <h2>Atualizar status</h2>
+            {{ form_status.as_div }}
+            <button type="submit" class="button">Registrar mudança</button>
+        </form>
+        {% endif %}
+        <section class="linha-tempo">
+            <h2>Histórico de atendimento</h2>
+            <ol>
+                {% for evento in eventos %}
+                <li>
+                    <strong>{{ evento.status_antigo }} → {{ evento.status_novo }}</strong>
+                    <small>{{ evento.data_alteracao|date:"d/m/Y · H:i" }} · {% firstof evento.operador.get_username evento.usuario_alteracao.nome "Equipe" %}</small>
+                    <p>{{ evento.justificativa|linebreaksbr }}</p>
+                </li>
+                {% endfor %}
+                <li><strong>Denúncia registrada</strong><small>{{ original.data_criacao|date:"d/m/Y · H:i" }}</small></li>
+            </ol>
+        </section>
+    </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
