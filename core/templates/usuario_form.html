@@ -1,12 +1,20 @@
 {% extends 'base.html' %}
 {% block titulo %}{% if editando %}Editar usuário{% else %}Novo usuário{% endif %} | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>{% if editando %}Editar usuário{% else %}Novo usuário{% endif %}</h1>
-<p>Este perfil é um registro interno. O acesso ao sistema depende de uma conta.</p>
-<form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Salvar</button>
-    <a href="{% url 'usuario_lista' %}">Cancelar</a>
-</form>
+<div class="estreito pilha">
+    <div class="cabecalho__texto">
+        <h1>{% if editando %}Editar usuário{% else %}Novo usuário{% endif %}</h1>
+        <p>Este perfil é um registro interno. O acesso ao sistema depende de uma conta.</p>
+    </div>
+
+    {# Form card with actions at the bottom #}
+    <form class="cartao formulario" method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="acoes">
+            <button class="botao botao--primario" type="submit">Salvar</button>
+            <a class="botao botao--secundario" href="{% url 'usuario_lista' %}">Cancelar</a>
+        </div>
+    </form>
+</div>
 {% endblock %}

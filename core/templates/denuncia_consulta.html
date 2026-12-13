@@ -1,17 +1,29 @@
 {% extends 'base.html' %}
 {% block titulo %}Acompanhar denúncia | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<h1>Acompanhar denúncia</h1>
-<p>Informe o protocolo recebido no envio da denúncia.</p>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Consultar andamento</button>
-</form>
-{% if andamento %}
-    <h2>Andamento</h2>
-    <p>Status atual: <strong>{{ andamento.status }}</strong></p>
-{% elif consultado %}
-    <p>Protocolo não encontrado.</p>
-{% endif %}
+<div class="estreito pilha">
+    <div class="cabecalho__texto">
+        <h1>Acompanhar denúncia</h1>
+        <p>Informe o protocolo recebido no envio da denúncia.</p>
+    </div>
+
+    {# Lookup form #}
+    <form class="cartao formulario" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="acoes">
+            <button class="botao botao--primario" type="submit">Consultar andamento</button>
+        </div>
+    </form>
+
+    {# Result: current status badge, or not-found notice #}
+    {% if andamento %}
+        <section class="cartao">
+            <h2>Andamento</h2>
+            <p>Status atual: <span class="status" data-status="{{ andamento.status|slugify }}">{{ andamento.status }}</span></p>
+        </section>
+    {% elif consultado %}
+        <p class="vazio" role="status">Protocolo não encontrado.</p>
+    {% endif %}
+</div>
 {% endblock %}

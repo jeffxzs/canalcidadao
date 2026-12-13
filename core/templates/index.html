@@ -1,28 +1,63 @@
 {% extends 'base.html' %}
 {% block titulo %}Início | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>Canal Cidadão</h1>
-<p>O Canal Cidadão é um site que ajuda a organizar denúncias e informações dos bairros, oferecendo maior voz e participação para a 
-    população.</p>
-<ul>
+{# Page intro #}
+<div class="cabecalho">
+    <div class="cabecalho__texto">
+        <h1>Canal Cidadão</h1>
+        <p>O Canal Cidadão é um site que ajuda a organizar denúncias e informações dos bairros, oferecendo maior voz e participação para a 
+            população.</p>
+    </div>
+</div>
+
+{# Main citizen actions as large cards #}
+<ul class="acoes-inicio">
     {% if user.perfil_cidadao %}
-        <li><a href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a></li>
+        <li>
+            <a class="acao acao--principal" href="{% url 'denuncia_identificada' %}">
+                <span class="acao__icone" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </span>
+                <span class="acao__titulo">Registrar denúncia com minha conta</span>
+                <span class="acao__texto">Acompanhe o andamento e receba avisos a cada mudança.</span>
+            </a>
+        </li>
     {% endif %}
-    <li><a href="{% url 'denuncia_anonima' %}">Registrar denúncia anônima</a></li>
-    <li><a href="{% url 'denuncia_consulta' %}">Acompanhar pelo protocolo</a></li>
+    <li>
+        <a class="acao{% if not user.perfil_cidadao %} acao--principal{% endif %}" href="{% url 'denuncia_anonima' %}">
+            <span class="acao__icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>
+            </span>
+            <span class="acao__titulo">Registrar denúncia anônima</span>
+            <span class="acao__texto">Sem se identificar. Você recebe um protocolo para acompanhar.</span>
+        </a>
+    </li>
+    <li>
+        <a class="acao" href="{% url 'denuncia_consulta' %}">
+            <span class="acao__icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </span>
+            <span class="acao__titulo">Acompanhar pelo protocolo</span>
+            <span class="acao__texto">Use o número recebido no envio da denúncia.</span>
+        </a>
+    </li>
 </ul>
+
 {% if user.is_staff %}
-    <h2>Área da equipe</h2>
-    <ul>
-        {% if perms.core.view_denuncia or perms.core.change_denuncia %}
-            <li><a href="{% url 'admin:core_denuncia_changelist' %}">Painel de denúncias da equipe</a></li>
-        {% endif %}
-        {% if perms.core.view_categoria %}<li><a href="{% url 'categoria_lista' %}">Categorias</a></li>{% endif %}
-        {% if perms.core.view_bairro %}<li><a href="{% url 'bairro_lista' %}">Bairros</a></li>{% endif %}
-        {% if perms.core.view_usuario %}<li><a href="{% url 'usuario_lista' %}">Perfis de usuários</a></li>{% endif %}
-        {% if perms.auth.view_user %}<li><a href="{% url 'admin:auth_user_changelist' %}">Contas e permissões</a></li>{% endif %}
-    </ul>
+    {# Staff shortcuts, filtered by permission #}
+    <section class="cartao equipe">
+        <h2>Área da equipe</h2>
+        <ul class="lista-links">
+            {% if perms.core.view_denuncia or perms.core.change_denuncia %}
+                <li><a href="{% url 'admin:core_denuncia_changelist' %}">Painel de denúncias da equipe</a></li>
+            {% endif %}
+            {% if perms.core.view_categoria %}<li><a href="{% url 'categoria_lista' %}">Categorias</a></li>{% endif %}
+            {% if perms.core.view_bairro %}<li><a href="{% url 'bairro_lista' %}">Bairros</a></li>{% endif %}
+            {% if perms.core.view_usuario %}<li><a href="{% url 'usuario_lista' %}">Perfis de usuários</a></li>{% endif %}
+            {% if perms.auth.view_user %}<li><a href="{% url 'admin:auth_user_changelist' %}">Contas e permissões</a></li>{% endif %}
+        </ul>
+    </section>
 {% elif not user.is_authenticated %}
-    <a href="{% url 'admin:login' %}">Acesso da equipe</a>
+    <p class="rodape-equipe"><a href="{% url 'admin:login' %}">Acesso da equipe</a></p>
 {% endif %}
 {% endblock %}

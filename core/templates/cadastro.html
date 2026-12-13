@@ -1,11 +1,23 @@
 {% extends 'base.html' %}
 {% block titulo %}Criar conta | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<h1>Criar conta de cidadão</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Criar conta</button>
-</form>
-<p>Já tem uma conta? <a href="{% url 'login' %}">Entrar</a></p>
+<div class="auth">
+    {# Left panel: why create an account #}
+    <aside class="auth__painel">
+        <h2>Por que criar uma conta?</h2>
+        <p>Com a conta, suas denúncias ficam reunidas num só lugar e você recebe um aviso sempre que o status mudar.</p>
+        <p>Se preferir não se identificar, ainda dá para enviar denúncias anônimas.</p>
+    </aside>
+
+    {# Right panel: sign-up form #}
+    <div class="auth__form">
+        <h1>Criar conta de cidadão</h1>
+        <form class="formulario" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="botao botao--primario botao--largo" type="submit">Criar conta</button>
+        </form>
+        <p class="auth__rodape">Já tem uma conta? <a href="{% url 'login' %}">Entrar</a></p>
+    </div>
+</div>
 {% endblock %}

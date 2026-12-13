@@ -1,31 +1,37 @@
 {% extends 'base.html' %}
 {% block titulo %}Usuários | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>Usuários</h1>
-<p>Os perfis vinculados a contas são administrados em Contas e permissões.</p>
-{% if perms.core.add_usuario %}<p><a href="{% url 'usuario_cadastro' %}">Novo perfil sem login</a></p>{% endif %}
+{# Page title with "new" action on the right #}
+<div class="cabecalho">
+    <div class="cabecalho__texto">
+        <h1>Usuários</h1>
+        <p>Os perfis vinculados a contas são administrados em Contas e permissões.</p>
+    </div>
+    {% if perms.core.add_usuario %}<a class="botao botao--primario" href="{% url 'usuario_cadastro' %}">Novo perfil sem login</a>{% endif %}
+</div>
 
 <div class="tabela" tabindex="0" role="region" aria-label="Usuários">
 <table>
     <thead>
-        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Cadastro</th><th scope="col">Ações</th></tr>
+        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Cadastro</th><th scope="col" class="tabela__acoes">Ações</th></tr>
     </thead>
     <tbody>
     {% for obj in lista %}
         <tr>
-            <td>{{ obj.pk }}</td>
-            <td>{{ obj.nome }}</td>
+            <td class="num">{{ obj.pk }}</td>
+            <td><strong>{{ obj.nome }}</strong></td>
             <td>{{ obj.email }}</td>
             <td>{{ obj.tipo_usuario }}</td>
-            <td>{% if obj.ativo %}Ativo{% else %}Inativo{% endif %}</td>
-            <td>{{ obj.data_cadastro|date:"d/m/Y" }}</td>
-            <td>
+            {# Active/inactive as a badge #}
+            <td>{% if obj.ativo %}<span class="selo selo--ok">Ativo</span>{% else %}<span class="selo">Inativo</span>{% endif %}</td>
+            <td class="num">{{ obj.data_cadastro|date:"d/m/Y" }}</td>
+            <td class="tabela__acoes">
                 {% if perms.core.change_usuario and not obj.conta_id %}<a href="{% url 'usuario_editar' obj.pk %}">Editar</a>{% endif %}
-                {% if perms.core.delete_usuario and not obj.conta_id %}<a href="{% url 'usuario_remover' obj.pk %}">Remover</a>{% endif %}
+                {% if perms.core.delete_usuario and not obj.conta_id %}<a class="link-perigo" href="{% url 'usuario_remover' obj.pk %}">Remover</a>{% endif %}
             </td>
         </tr>
     {% empty %}
-        <tr><td colspan="7">Nenhum usuário cadastrado ainda.</td></tr>
+        <tr><td class="tabela__vazio" colspan="7">Nenhum usuário cadastrado ainda.</td></tr>
     {% endfor %}
     </tbody>
 </table>

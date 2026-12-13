@@ -1,18 +1,31 @@
 {% extends 'base.html' %}
 {% block titulo %}Registrar denúncia | Canal Cidadão{% endblock %}
 {% block conteudo %}
-{% if perfil %}
-<h1>Registrar denúncia com minha conta</h1>
-<p>Esta denúncia ficará vinculada à sua conta. Se preferir, <a href="{% url 'denuncia_anonima' %}">envie de forma anônima</a>.</p>
-{% else %}
-<h1>Registrar denúncia anônima</h1>
-<p>Descreva a ocorrência e indique onde aconteceu. Evite incluir seu nome ou outros dados pessoais na descrição.</p>
-{% endif %}
-<p>A foto é opcional. Evite mostrar rostos, placas, documentos ou detalhes que possam identificar você ou outras pessoas.</p>
-<form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    {% if form.envio.errors %}<p><a href="{{ request.path }}">Abrir novo formulário</a></p>{% endif %}
-    <button type="submit">Enviar denúncia</button>
-</form>
+<div class="estreito pilha">
+    {# Title changes for signed-in vs anonymous reports #}
+    <div class="cabecalho__texto">
+        {% if perfil %}
+        <h1>Registrar denúncia com minha conta</h1>
+        <p>Esta denúncia ficará vinculada à sua conta. Se preferir, <a href="{% url 'denuncia_anonima' %}">envie de forma anônima</a>.</p>
+        {% else %}
+        <h1>Registrar denúncia anônima</h1>
+        <p>Descreva a ocorrência e indique onde aconteceu. Evite incluir seu nome ou outros dados pessoais na descrição.</p>
+        {% endif %}
+    </div>
+
+    {# Privacy reminder about photos #}
+    <p class="nota nota--alerta">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+        <span>A foto é opcional. Evite mostrar rostos, placas, documentos ou detalhes que possam identificar você ou outras pessoas.</span>
+    </p>
+
+    <form class="cartao formulario" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% if form.envio.errors %}<p><a href="{{ request.path }}">Abrir novo formulário</a></p>{% endif %}
+        <div class="acoes">
+            <button class="botao botao--primario" type="submit">Enviar denúncia</button>
+        </div>
+    </form>
+</div>
 {% endblock %}

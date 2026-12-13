@@ -1,11 +1,12 @@
+{# Shared pagination: Previous / "Página X de Y" / Next #}
 {% if pagina.has_other_pages %}
 <nav class="paginacao" aria-label="{{ titulo }}">
     {% if pagina.has_previous %}
-        <a href="{% if notificacoes %}{% querystring avisos=pagina.previous_page_number %}{% else %}{% querystring pagina=pagina.previous_page_number %}{% endif %}">Anterior</a>
+        <a class="botao botao--secundario botao--pequeno" href="{% if notificacoes %}{% querystring avisos=pagina.previous_page_number %}{% else %}{% querystring pagina=pagina.previous_page_number %}{% endif %}">← Anterior</a>
     {% endif %}
     <span aria-current="page">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
     {% if pagina.has_next %}
-        <a href="{% if notificacoes %}{% querystring avisos=pagina.next_page_number %}{% else %}{% querystring pagina=pagina.next_page_number %}{% endif %}">Próxima</a>
+        <a class="botao botao--secundario botao--pequeno" href="{% if notificacoes %}{% querystring avisos=pagina.next_page_number %}{% else %}{% querystring pagina=pagina.next_page_number %}{% endif %}">Próxima →</a>
     {% endif %}
 </nav>
 {% endif %}

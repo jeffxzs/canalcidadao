@@ -1,13 +1,20 @@
 {% extends 'base.html' %}
 {% block titulo %}{% if editando %}Editar bairro{% else %}Novo bairro{% endif %} | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>{% if editando %}Editar bairro{% else %}Novo bairro{% endif %}</h1>
-<p>Área de cadastro de bairro</p>
+<div class="estreito pilha">
+    <div class="cabecalho__texto">
+        <h1>{% if editando %}Editar bairro{% else %}Novo bairro{% endif %}</h1>
+        <p>Área de cadastro de bairro</p>
+    </div>
 
-<form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Salvar</button>
-    <a href="{% url 'bairro_lista' %}">Cancelar</a>
-</form>
+    {# Form card with actions at the bottom #}
+    <form class="cartao formulario" method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="acoes">
+            <button class="botao botao--primario" type="submit">Salvar</button>
+            <a class="botao botao--secundario" href="{% url 'bairro_lista' %}">Cancelar</a>
+        </div>
+    </form>
+</div>
 {% endblock %}

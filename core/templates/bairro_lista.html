@@ -1,28 +1,33 @@
 {% extends 'base.html' %}
 {% block titulo %}Bairros | Denúncias{% endblock %}
 {% block conteudo %}
-<h1>Bairros</h1>
-<p>Lista contendo todos os bairros cadastrados</p>
-{% if perms.core.add_bairro %}<p><a href="{% url 'bairro_cadastro' %}">Novo bairro</a></p>{% endif %}
+{# Page title with "new" action on the right #}
+<div class="cabecalho">
+    <div class="cabecalho__texto">
+        <h1>Bairros</h1>
+        <p>Lista contendo todos os bairros cadastrados</p>
+    </div>
+    {% if perms.core.add_bairro %}<a class="botao botao--primario" href="{% url 'bairro_cadastro' %}">Novo bairro</a>{% endif %}
+</div>
 
 <div class="tabela" tabindex="0" role="region" aria-label="Bairros">
 <table>
     <thead>
-        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Ações</th></tr>
+        <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col" class="tabela__acoes">Ações</th></tr>
     </thead>
     <tbody>
     {% for obj in lista %}
         <tr>
-            <td>{{ obj.pk }}</td>
-            <td>{{ obj.nome }}</td>
+            <td class="num">{{ obj.pk }}</td>
+            <td><strong>{{ obj.nome }}</strong></td>
             <td>{{ obj.descricao|truncatechars:80 }}</td>
-            <td>
+            <td class="tabela__acoes">
                 {% if perms.core.change_bairro %}<a href="{% url 'bairro_editar' obj.pk %}">Editar</a>{% endif %}
-                {% if perms.core.delete_bairro %}<a href="{% url 'bairro_remover' obj.pk %}">Remover</a>{% endif %}
+                {% if perms.core.delete_bairro %}<a class="link-perigo" href="{% url 'bairro_remover' obj.pk %}">Remover</a>{% endif %}
             </td>
         </tr>
     {% empty %}
-        <tr><td colspan="4">Nenhum bairro cadastrado ainda.</td></tr>
+        <tr><td class="tabela__vazio" colspan="4">Nenhum bairro cadastrado ainda.</td></tr>
     {% endfor %}
     </tbody>
 </table>
