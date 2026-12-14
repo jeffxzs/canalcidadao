@@ -97,3 +97,6 @@ LIMITES_POST = {
 }
 
 PASSWORD_RESET_TIMEOUT = 30 * 60
+
+# Evita disputa na promoção de leitura para escrita em envios concorrentes.
+SQLITE_OPTIONS = {'transaction_mode': 'IMMEDIATE'}

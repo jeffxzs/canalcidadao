@@ -97,6 +97,10 @@ O middleware ignora X-Forwarded-For. Aplique também limites de corpo, tempo e
 taxa na borda, incluindo múltiplos processos. Dimensione para redes compartilhadas.
 Teste com a foto máxima de 5 MiB mais os campos e o envelope multipart.
 
+### Concorrência no SQLite
+
+Em desenvolvimento, produção e testes de navegador, as transações explícitas usam `IMMEDIATE`. Assim, dois envios concorrentes aguardam a reserva de escrita antes de consultar o protocolo. O SQLite continua com um escritor por vez. Mantenha transações curtas, inclusive a leitura consistente dos indicadores. A geração de PDF e CSV ocorre fora da transação. Sob carga, monitore a latência e erros de bloqueio antes de ampliar o uso.
+
 ### Cópia e recuperação do SQLite
 
 Use um diretório privado, criptografado e externo ao Git. Cada destino precisa ser

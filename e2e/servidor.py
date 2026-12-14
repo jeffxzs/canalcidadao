@@ -28,6 +28,7 @@ def main():
             }},
             DATABASES={'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
+                'OPTIONS': common.SQLITE_OPTIONS,
                 'NAME': Path(pasta) / 'teste.sqlite3',
             }},
         )
