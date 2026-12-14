@@ -297,3 +297,13 @@ Os testes de navegador usam uma sessão de equipe descartável e simulam
 GPS, CEP, falhas de rede e blocos de cartografia. Não precisam de chaves
 externas. Testes com dispositivos físicos e validação municipal das localidades
 ficam para a homologação.
+
+## Inteligência territorial
+
+Após instalar as dependências atualizadas e executar `python manage.py migrate`, acesse **Administração → Denúncias → Inteligência territorial** em `/admin/core/denuncia/territorio/`. A equipe utiliza a autenticação de dois fatores do painel e precisa poder consultar denúncias. A permissão `core.ver_mapa` libera o mapa e `core.exportar_relatorio` libera os downloads CSV (UTF-8 com BOM, separado por ponto e vírgula) e PDF. A migração não concede permissões a grupos. Consultas e exportações geram eventos administrativos.
+
+- Selecione município, categoria e datas de cadastro inclusivas e clique em **Aplicar filtros**. As exportações recalculam o recorte aplicado no instante do download. Mudanças posteriores ao carregamento podem alterar os totais.
+- A taxa divide as resolvidas pelo total, incluindo arquivadas. Em aberto exclui ambas. O tempo médio em horas considera apenas resolvidas com registro de resolução desde o cadastro e usa o último evento. O painel mostra o tamanho da amostra.
+- A evolução mostra os últimos 12 meses do intervalo, até o mês atual quando não há data final. Os demais indicadores cobrem todo o período. A lista de localidades mostra as dez mais frequentes. Registros antigos sem município permanecem nos totais.
+- O mapa usa os limites locais do IBGE e Leaflet.heat 1.0.1 (licença em `core/static/vendor/leaflet-heat/`). Somente pontos cadastrados alimentam a concentração relativa, agrupada em células de 0,01 grau. A intensidade depende do recorte e do zoom, sem ajuste por população ou gravidade. O OpenStreetMap recebe solicitações das imagens da região ao abrir o mapa.
+- Os relatórios contêm agregados, sem coordenadas, relatos ou dados de contato. Mantenha o uso interno, pois filtros muito específicos podem formar grupos pequenos.

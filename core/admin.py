@@ -6,7 +6,9 @@ from django.db import transaction
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
+from django.template.response import TemplateResponse
+from django.http import HttpResponseBadRequest
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
@@ -16,6 +18,8 @@ from django.utils.text import Truncator
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .geografia import MALHA, ponto
+from .territorio import Filtros, densidade, indicadores
+from .relatorios import exportar
 from .atividades import Acao, registrar
 from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
@@ -202,8 +206,39 @@ class DenunciaAdmin(admin.ModelAdmin):
             )
         return resposta
 
+    def territorio(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        formato = request.GET.get('formato', '')
+        pode_exportar = request.user.has_perm('core.exportar_relatorio')
+        if formato and not pode_exportar:
+            raise PermissionDenied
+        filtros = Filtros(request.GET)
+        if formato not in ('', 'pdf', 'csv') or (formato and not filtros.is_valid()):
+            return HttpResponseBadRequest('Filtros ou formato inválidos.')
+        contexto = {
+            **self.admin_site.each_context(request), 'opts': self.model._meta,
+            'title': 'Inteligência territorial', 'filtros': filtros,
+            'pode_exportar': pode_exportar, 'pode_mapear': request.user.has_perm('core.ver_mapa'),
+        }
+        if filtros.is_valid():
+            registros = filtros.aplicar(self.get_queryset(request))
+            with transaction.atomic():
+                dados = indicadores(registros, filtros.cleaned_data)
+                if not formato and contexto['pode_mapear']:
+                    contexto.update(calor=densidade(registros), malha=MALHA)
+            if formato:
+                resposta = exportar(formato, dados, filtros.cleaned_data)
+                registrar(request.user.pk, Acao.EXPORTAR, 'core.territorio.' + formato)
+                return resposta
+            contexto['dados'] = dados
+            registrar(request.user.pk, Acao.CONSULTAR, 'core.territorio')
+        return TemplateResponse(request, 'admin/core/denuncia/territorio.html', contexto)
+
     def get_urls(self):
         return [
+            path('territorio/', self.admin_site.admin_view(require_GET(self.territorio)),
+                 name='core_denuncia_territorio'),
             path(
                 '<int:denuncia_id>/status/',
                 self.admin_site.admin_view(require_POST(self.atualizar_status)),

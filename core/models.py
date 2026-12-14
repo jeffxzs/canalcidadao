@@ -133,6 +133,7 @@ class Denuncia(models.Model):
         permissions = [
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
             ('ver_mapa', 'Pode consultar coordenadas e mapas das denúncias'),
+            ('exportar_relatorio', 'Pode exportar relatórios territoriais agregados'),
             ('baixar_foto', 'Pode baixar fotos de denúncias'),
         ]
         constraints = [
@@ -241,6 +242,7 @@ class Atividade(models.Model):
         SAIR = 'sair', 'Saiu'
         NEGADO = 'negado', 'Acesso negado'
         CONSULTAR = 'consultar', 'Consultou denúncia'
+        EXPORTAR = 'exportar', 'Exportou relatório territorial'
         FOTO = 'foto', 'Download autorizado'
         STATUS = 'status', 'Mudou o status'
         CRIAR = 'criar', 'Criou'

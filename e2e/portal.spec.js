@@ -169,3 +169,26 @@ test('equipe abre o mapa filtrado e navega até o registro', async ({ context, p
   await page.getByRole('button', { name: 'Abrir mapa' }).click();
   await expect(page.locator('.geo-ponto')).toBeVisible();
 });
+
+test('inteligência territorial filtra, exibe calor e exporta', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/core/denuncia/territorio/');
+  await verificar(page);
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await verificar(page);
+  await page.locator('#id_municipio').selectOption('Canguaretama');
+  await page.getByText('Aplicar filtros').click();
+  await expect(page.locator('.territorio tbody tr')).toHaveCount(1);
+  await page.locator('#abrir-calor').click();
+  await expect(page.locator('#territorio-mapa canvas')).toBeVisible();
+  await expect.poll(() => page.locator("#territorio-mapa canvas").evaluate(c =>
+    c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true);
+  await expect(page.locator('#aviso-mapa')).toContainText('incompleta');
+  for (const formato of ['csv', 'pdf']) {
+    const download = page.waitForEvent('download');
+    await page.getByText('Baixar ' + formato.toUpperCase()).click();
+    expect((await download).suggestedFilename()).toMatch(new RegExp('\\.' + formato + '$'));
+  }
+});
