@@ -150,3 +150,22 @@ Fonts. Assim, a tipografia usada nos testes pode diferir da visualização norma
 
 A suíte não atesta conformidade integral. Continuam necessárias verificações
 manuais com leitores de tela, dispositivos físicos e outros navegadores.
+
+## Senhas dos cidadãos
+
+Em **Entrar → Esqueci minha senha**, informe o e-mail de cadastro. A tela de
+confirmação é a mesma para qualquer endereço válido. Apenas perfis ativos com
+conta ativa e senha utilizável recebem a mensagem. Equipe e superusuários não
+utilizam esse fluxo. O link expira em 30 minutos e deixa de funcionar após
+redefinir a senha. Depois da redefinição é preciso entrar novamente.
+
+Em **Minhas denúncias → Alterar senha**, a senha atual é obrigatória. A sessão
+que fez a troca continua ativa e as demais perdem acesso no próximo pedido.
+
+O desenvolvimento imprime a mensagem no console do servidor. Use somente
+contas fictícias. Em testes a mensagem fica em memória. Em produção configure
+SMTP e HTTPS, valide a entrega em homologação e omita caminhos de redefinição
+dos logs HTTP, inclusive no proxy. O envio é síncrono e pode causar diferenças
+de tempo de resposta. A confirmação exibida não comprova entrega de e-mail.
+As cotas por minuto em produção são 5 pedidos de recuperação, 10 confirmações
+e 10 alterações por origem e processo.

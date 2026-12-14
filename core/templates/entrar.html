@@ -25,6 +25,7 @@
             <input type="hidden" name="next" value="{{ next }}">
             <button class="botao botao--primario botao--largo" type="submit">Entrar</button>
         </form>
+        <p class="auth__rodape"><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>
         <p class="auth__rodape">Primeiro acesso? <a href="{% url 'cadastro' %}">Crie sua conta</a></p>
         <a class="botao botao--secundario botao--largo" href="{% url 'denuncia_anonima' %}">Registrar denúncia anônima sem entrar</a>
     </div>

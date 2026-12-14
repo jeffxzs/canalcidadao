@@ -56,7 +56,7 @@ test('atalho de teclado leva o foco ao conteúdo', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('cadastro, área privada e saída', async ({ page }, info) => {
+test('cadastro, área privada, troca de senha e saída', async ({ page }, info) => {
   await page.goto('/cadastro/');
   await page.getByLabel('Nome completo').fill('Pessoa de Teste');
   await page.getByLabel('E-mail').fill(`pessoa-${info.project.name}@example.test`);
@@ -67,7 +67,31 @@ test('cadastro, área privada e saída', async ({ page }, info) => {
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
   await verificar(page);
+  await page.getByRole('link', { name: 'Alterar senha' }).click();
+  await verificar(page);
+  const nova = require('node:crypto').randomUUID();
+  await page.locator('#id_old_password').fill(senha);
+  await page.locator('#id_new_password1').fill(nova);
+  await page.locator('#id_new_password2').fill(nova);
+  await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+  await expect(page.getByRole('heading', { name: 'Senha alterada' })).toBeVisible();
+  await verificar(page);
   await page.getByRole('button', { name: 'Sair' }).click();
   await page.goto('/minhas-denuncias/');
   await expect(page).toHaveURL(/\/entrar\/\?next=/);
+});
+
+test('recuperação pelo login e link inválido', async ({ page }) => {
+  await page.goto('/entrar/');
+  await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  await verificar(page);
+  await page.locator('#id_email').fill('exemplo@example.test');
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
+  await verificar(page);
+  await page.goto('/senha/redefinir/invalido/expirado/');
+  await expect(page.getByRole('heading', { name: 'Link inválido ou expirado' })).toBeVisible();
+  await verificar(page);
+  await page.getByRole('link', { name: 'Solicitar novo link' }).click();
+  await expect(page).toHaveURL(/\/senha\/recuperar\/$/);
 });
