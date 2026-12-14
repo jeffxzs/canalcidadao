@@ -30,3 +30,16 @@ class CopiaTests(TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 copiar(origem, Path(pasta, 'copia'))
             self.assertFalse(origem.exists())
+
+    def test_nao_publica_copia_com_referencia_quebrada(self):
+        with TemporaryDirectory() as pasta:
+            origem, destino = Path(pasta, 'origem'), Path(pasta, 'copia')
+            with sqlite3.connect(origem) as db:
+                db.execute('PRAGMA foreign_keys = OFF')
+                db.execute('CREATE TABLE denuncia (id INTEGER PRIMARY KEY)')
+                db.execute('CREATE TABLE anexo (registro INTEGER REFERENCES denuncia(id))')
+                db.execute('INSERT INTO anexo VALUES (99)')
+            db.close()
+            with self.assertRaisesRegex(ValueError, 'Referências inválidas'):
+                copiar(origem, destino)
+            self.assertFalse(destino.exists())

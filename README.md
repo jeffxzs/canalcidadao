@@ -169,3 +169,19 @@ dos logs HTTP, inclusive no proxy. O envio é síncrono e pode causar diferença
 de tempo de resposta. A confirmação exibida não comprova entrega de e-mail.
 As cotas por minuto em produção são 5 pedidos de recuperação, 10 confirmações
 e 10 alterações por origem e processo.
+
+## Disponibilidade
+
+O monitor pode consultar por GET ou HEAD, sem autenticação e sem cache:
+
+- `/saude/` confirma que o processo responde sem consultar o banco.
+- `/saude/prontidao/` faz uma leitura mínima na tabela de denúncias, sem
+  retornar registros. HTTP 503 indica falha de acesso. Uma tabela vazia é válida.
+
+Em produção use HTTPS. Em caso de 503 persistente, suspenda o encaminhamento
+para a instância afetada, verifique montagem, permissões e migrações do banco.
+Evite reiniciar a aplicação em loop quando apenas o banco estiver indisponível.
+Essas sondas não verificam escrita, envio de e-mail ou integridade completa.
+O roteiro de CI verifica as duas rotas com o cliente Django na base restaurada.
+O teste de restauração com dados fictícios também compara protocolo, ausência
+de identificação, status, histórico e conteúdo binário de anexo.
