@@ -102,3 +102,15 @@ PASSWORD_RESET_TIMEOUT = 30 * 60
 
 # Evita disputa na promoção de leitura para escrita em envios concorrentes.
 SQLITE_OPTIONS = {'transaction_mode': 'IMMEDIATE'}
+
+# Mensagens padrão dessas categorias podem carregar tokens, buscas e endereços.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'operacao': {'()': 'canalcidadao.logs.RegistroOperacional'}},
+    'handlers': {'operacao': {'class': 'logging.StreamHandler', 'formatter': 'operacao'}},
+    'loggers': {
+        nome: {'handlers': ['operacao'], 'level': 'INFO', 'propagate': False}
+        for nome in ('django.server', 'django.request', 'django.security', 'django.contrib.auth')
+    },
+}
