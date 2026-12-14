@@ -12,6 +12,7 @@
     {# Right panel: sign-up form #}
     <div class="auth__form">
         <h1>Criar conta de cidadão</h1>
+        <p>Para concluir o cadastro, confirme o código que enviaremos por e-mail.</p>
         <form class="formulario" method="post">
             {% csrf_token %}
             {{ form.as_p }}

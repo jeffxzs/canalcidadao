@@ -1,3 +1,5 @@
+import re
+from django.core import mail
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -12,11 +14,16 @@ class ContasTests(TestCase):
         'password1': 'Vento-de-abril!946', 'password2': 'Vento-de-abril!946',
     }
 
+    def confirmar(self):
+        codigo = re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
+        return self.client.post(reverse('confirmar_cadastro'), {'codigo': codigo})
+
     def test_cadastro_login_e_saida(self):
         resposta = self.client.post(reverse('cadastro'), {
             **self.dados, 'is_staff': 'on', 'is_superuser': 'on', 'tipo_usuario': 'Administrador',
         })
-        self.assertRedirects(resposta, reverse('inicial'))
+        self.assertRedirects(resposta, reverse('confirmar_cadastro'))
+        self.assertRedirects(self.confirmar(), reverse('inicial'))
         conta = get_user_model().objects.get()
         perfil = Usuario.objects.get(conta=conta)
         self.assertEqual(perfil.tipo_usuario, 'Cidadão')
@@ -37,6 +44,7 @@ class ContasTests(TestCase):
 
     def test_denuncia_anonima_nao_vincula_conta_conectada(self):
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         url = reverse('denuncia_anonima')
         pagina = self.client.get(url)
         self.assertNotContains(pagina, self.dados['nome'])
@@ -55,6 +63,7 @@ class ContasTests(TestCase):
 
     def test_desativar_conta_atualiza_perfil_e_bloqueia_sessao(self):
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         conta = get_user_model().objects.get()
         conta.is_active = False
         conta.first_name = 'Ana Souza'
@@ -69,6 +78,7 @@ class ContasTests(TestCase):
             self.client.post(reverse('cadastro'), {**self.dados, 'password1': senha, 'password2': senha})
         self.assertFalse(get_user_model().objects.exists())
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         self.client.logout()
         resposta = self.client.post(reverse('cadastro'), {**self.dados, 'email': 'ana@example.com'})
         self.assertTrue(resposta.context['form'].has_error('email'))

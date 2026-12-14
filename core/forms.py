@@ -224,3 +224,11 @@ class NotificacaoForm(forms.ModelForm):
             'tipo',
             'lida'
         ]
+
+
+class ConfirmarCadastroForm(forms.Form):
+    codigo = forms.RegexField(
+        label='Código de confirmação', regex=r'^[0-9]{8}$', max_length=8,
+        widget=forms.TextInput(attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code'}),
+        error_messages={'invalid': 'Informe os oito números recebidos.'},
+    )

@@ -2,7 +2,7 @@
   "name": "cidadaon-e2e",
   "private": true,
   "scripts": {
-    "test": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
+    "test": "bash scripts/navegador.sh",
     "browser": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install --only-shell chromium"
   },
   "devDependencies": {

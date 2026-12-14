@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
 
@@ -64,6 +65,14 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   await page.locator('#id_password1').fill(senha);
   await page.locator('#id_password2').fill(senha);
   await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  await verificar(page);
+  const pasta = process.env.CIDADAON_TEST_MAIL;
+  const mensagem = fs.readdirSync(pasta).map(nome => fs.readFileSync(pasta + '/' + nome, 'utf8'))
+    .find(texto => texto.includes(`To: pessoa-${info.project.name}@example.test`));
+  const codigo = mensagem.split(/\r?\n\r?\n/)[1].match(/: (\d{8})/)[1];
+  await page.getByLabel('Código de confirmação').fill(codigo);
+  await page.getByRole('button', { name: 'Confirmar cadastro' }).click();
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
   await verificar(page);

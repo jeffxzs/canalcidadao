@@ -87,7 +87,7 @@ LOGOUT_REDIRECT_URL = 'inicial'
 
 LIMITES_POST = {
     'password_reset': 5, 'password_reset_confirm': 10, 'password_change': 10,
-    'login': 15, 'admin:login': 15, 'cadastro': 5,
+    'login': 15, 'admin:login': 15, 'cadastro': 5, 'confirmar_cadastro': 10,
     'denuncia_anonima': 10, 'denuncia_identificada': 10, 'denuncia_consulta': 30,
 }
 

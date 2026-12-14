@@ -1,4 +1,10 @@
 from functools import wraps
+from secrets import randbelow
+from smtplib import SMTPException
+from time import time
+
+from django.core.mail import send_mail
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
@@ -15,7 +21,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
-    EntrarForm, RegistroDenunciaForm, UsuarioForm,
+    ConfirmarCadastroForm, EntrarForm, RegistroDenunciaForm, UsuarioForm,
 )
 from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
@@ -38,22 +44,73 @@ def cadastro(request):
         return redirect('inicial')
     form = CadastroCidadaoForm(request.POST if request.method == 'POST' else None)
     if form.is_valid():
+        conta = form.save(commit=False)
+        codigo = f'{randbelow(10**8):08d}'
+        request.session.pop('cadastro_pendente', None)
         try:
-            with transaction.atomic():
-                conta = form.save()
-                Usuario.objects.create(
-                    conta=conta, nome=conta.first_name, email=conta.email, tipo_usuario='Cidadão',
-                )
-        except IntegrityError:
-            if not get_user_model().objects.filter(username=form.cleaned_data['email']).exists():
-                raise
-            form.add_error('email', 'Este e-mail já está cadastrado.')
+            enviado = send_mail(
+                'Confirme seu cadastro no Canal Cidadão',
+                f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
+                'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.',
+                None, [conta.email],
+            )
+        except (OSError, SMTPException):
+            enviado = False
+        if enviado:
+            request.session.cycle_key()
+            request.session['cadastro_pendente'] = {
+                'nome': conta.first_name, 'email': conta.email, 'senha': conta.password,
+                'assinatura': salted_hmac('cadastro', codigo).hexdigest(),
+                'expira': time() + 600, 'tentativas': 5,
+            }
+            request.session.set_expiry(600)
+            return redirect('confirmar_cadastro')
+        form.add_error(None, 'Não foi possível enviar o código. Tente novamente mais tarde.')
+    return render(request, 'cadastro.html', {'form': form})
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
+def confirmar_cadastro(request):
+    if request.user.is_authenticated:
+        return redirect('inicial')
+    pendente = request.session.get('cadastro_pendente')
+    if not pendente or time() >= pendente['expira']:
+        request.session.pop('cadastro_pendente', None)
+        messages.error(request, 'Confirmação expirada. Faça o cadastro novamente.')
+        return redirect('cadastro')
+    form = ConfirmarCadastroForm(request.POST if request.method == 'POST' else None)
+    if form.is_valid():
+        assinatura = salted_hmac('cadastro', form.cleaned_data['codigo']).hexdigest()
+        if not constant_time_compare(assinatura, pendente['assinatura']):
+            pendente['tentativas'] -= 1
+            if not pendente['tentativas']:
+                del request.session['cadastro_pendente']
+                messages.error(request, 'Limite de tentativas atingido. Faça o cadastro novamente.')
+                return redirect('cadastro')
+            request.session.modified = True
+            form.add_error('codigo', 'Código incorreto. Confira o e-mail.')
         else:
+            del request.session['cadastro_pendente']
+            email = pendente['email']
+            contas = get_user_model().objects
+            try:
+                with transaction.atomic():
+                    conta = contas.create(username=email, email=email, first_name=pendente['nome'],
+                                          password=pendente['senha'])
+                    Usuario.objects.create(conta=conta, nome=conta.first_name, email=email,
+                                           tipo_usuario='Cidadão')
+            except IntegrityError:
+                if not contas.filter(username=email).exists():
+                    raise
+                messages.info(request, 'Conta já cadastrada. Entre para continuar.')
+                return redirect('login')
             login(request, conta)
             request.session.set_expiry(0)
-            messages.success(request, 'Conta criada com sucesso.')
+            messages.success(request, 'E-mail confirmado e conta criada.')
             return redirect('inicial')
-    return render(request, 'cadastro.html', {'form': form})
+    return render(request, 'confirmar_cadastro.html', {'form': form})
 
 
 @never_cache

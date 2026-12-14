@@ -1,4 +1,5 @@
 """Servidor exclusivo do Playwright, independente das configurações do operador."""
+import os
 import signal
 import sys
 from pathlib import Path
@@ -18,7 +19,10 @@ def main():
         configuracao.update(
             DEBUG=True, ALLOWED_HOSTS=['127.0.0.1'], SECRET_KEY=get_random_secret_key(),
             LIMITES_POST={},
-            MAILERS={'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}},
+            MAILERS={'default': {
+                'BACKEND': 'django.core.mail.backends.filebased.EmailBackend',
+                'OPTIONS': {'file_path': os.environ['CIDADAON_TEST_MAIL']},
+            }},
             DATABASES={'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
                 'NAME': Path(pasta) / 'teste.sqlite3',
