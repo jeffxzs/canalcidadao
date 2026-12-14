@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 {% block titulo %}Início | Denúncias{% endblock %}
 {% block conteudo %}
-{# Page intro #}
-<div class="cabecalho">
-    <div class="cabecalho__texto">
-        <h1>Canal Cidadão</h1>
-        <p>O Canal Cidadão é um site que ajuda a organizar denúncias e informações dos bairros, oferecendo maior voz e participação para a 
-            população.</p>
+<section class="inicio" aria-labelledby="titulo-inicio">
+    <div>
+        <p class="inicio__cidades">{{ municipios|join:" · " }} / RN</p>
+        <h1 id="titulo-inicio">O que precisa de atenção no seu bairro?</h1>
+        <p>Informe o problema e acompanhe a resposta da equipe responsável.</p>
     </div>
-</div>
+    {% include 'paisagem_rn.html' %}
+</section>
 
 {# Main citizen actions as large cards #}
 <ul class="acoes-inicio">
@@ -29,7 +29,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>
             </span>
             <span class="acao__titulo">Registrar denúncia anônima</span>
-            <span class="acao__texto">Sem se identificar. Você recebe um protocolo para acompanhar.</span>
+            <span class="acao__texto">Sem cadastro. Guarde o protocolo para consultar a resposta.</span>
         </a>
     </li>
     <li>
@@ -38,12 +38,17 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             </span>
             <span class="acao__titulo">Acompanhar pelo protocolo</span>
-            <span class="acao__texto">Use o número recebido no envio da denúncia.</span>
+            <span class="acao__texto">Consulte a situação da denúncia e avalie a solução.</span>
         </a>
     </li>
 </ul>
 
-<p class="rodape-equipe"><a href="{% url 'transparencia' %}">Transparência por município</a></p>
+<div class="inicio__links">
+    <a href="{% url 'transparencia' %}">Transparência por município</a>
+    {% if not user.is_authenticated %}
+        <a href="{% url 'admin:login' %}">Acesso da equipe</a>
+    {% endif %}
+</div>
 {% if user.is_staff %}
     {# Staff shortcuts, filtered by permission #}
     <section class="cartao equipe">
@@ -60,7 +65,5 @@
             {% endif %}
         </ul>
     </section>
-{% elif not user.is_authenticated %}
-    <p class="rodape-equipe"><a href="{% url 'admin:login' %}">Acesso da equipe</a></p>
 {% endif %}
 {% endblock %}

@@ -22,7 +22,7 @@ from django.views.decorators.http import require_http_methods
 from .encaminhamento import triar_nova
 from .retorno import contexto_retorno
 from .escopo import global_autorizado
-from .geografia import MALHA, ponto
+from .geografia import MALHA, MUNICIPIOS, ponto
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
     ConfirmarCadastroForm, EntrarForm, RegistroDenunciaForm, UsuarioForm,
@@ -119,7 +119,7 @@ def confirmar_cadastro(request):
 
 @never_cache
 def inicial(request):
-    return render(request, 'index.html')
+    return render(request, 'index.html', {'municipios': [nome for _, nome in MUNICIPIOS]})
 
 
 @never_cache
