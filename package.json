@@ -1,0 +1,12 @@
+{
+  "name": "cidadaon-e2e",
+  "private": true,
+  "scripts": {
+    "test": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
+    "browser": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install --only-shell chromium"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0"
+  }
+}

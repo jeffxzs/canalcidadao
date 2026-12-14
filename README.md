@@ -118,3 +118,35 @@ anterior se íntegro. O utilitário rejeita sobrescrita e testa integridade e ch
 estrangeiras. Agendamento, armazenamento externo e expurgo cabem à operação.
 
 Consulte o [relatório técnico e a matriz de controles](docs/auditoria-engenharia.md).
+
+## Testes de navegador e acessibilidade
+
+Com o ambiente virtual Python ativo, as dependências Django instaladas e Node.js 22
+com npm em Linux, execute na raiz do projeto:
+
+```bash
+npm ci --ignore-scripts
+npm run browser
+npm test
+```
+
+O Chromium sem interface gráfica fica em `node_modules`. Repita a instalação do
+navegador após cada `npm ci`. No GitHub Actions, o passo de instalação também
+solicita as bibliotecas do sistema com `--with-deps`.
+
+O Playwright sobe um servidor próprio em 127.0.0.1:8765, sem reaproveitar
+processos. Deixe a porta livre. O servidor cria uma chave e uma base SQLite
+temporárias com bairro e categoria fictícios. As cotas de POST ficam desativadas
+somente nesse servidor. O navegador bloqueia recursos externos, inclusive Google
+Fonts. Assim, a tipografia usada nos testes pode diferir da visualização normal.
+
+- Desktop 1366 × 768 e celular emulado 375 × 812 com toque, ambos no Chromium.
+- Início, login, cadastro, envio anônimo e consulta nos temas claro e escuro.
+- Persistência do tema, atalho por teclado, envio sem foto, recibo e consulta,
+  cadastro com sessão automática, área pessoal e bloqueio depois da saída.
+- axe-core com regras marcadas WCAG A e AA até 2.2. O teste falha quando encontra
+  violações e informa regra e seletor. Para reproduzir só no celular, use
+  `npm test -- --project=celular`.
+
+A suíte não atesta conformidade integral. Continuam necessárias verificações
+manuais com leitores de tela, dispositivos físicos e outros navegadores.
