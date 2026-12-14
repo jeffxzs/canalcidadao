@@ -382,3 +382,17 @@ class Atividade(models.Model):
 
     def __str__(self):
         return f'{self.get_acao_display()} · {self.recurso} #{self.alvo or "—"}'
+
+
+class ResumoPrazo(models.Model):
+    """Reserva diária sem endereço, conteúdo ou identificadores de denúncias."""
+
+    conta = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    dia = models.DateField()
+    reservado_em = models.DateTimeField(auto_now_add=True)
+    aceito_em = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['conta', 'dia'], name='resumo_unico_por_conta_dia'),
+        ]
