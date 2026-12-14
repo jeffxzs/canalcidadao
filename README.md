@@ -327,3 +327,16 @@ Aplique a migração 0012 com `python manage.py migrate`. Em **Administração �
 Em **Inteligência territorial → Prazos por secretaria**, o período seleciona a data de cadastro. A tabela usa a secretaria atual de cada denúncia e ordena os destinos pela quantidade de pendências vencidas, seguida das que vencem em até 24 horas. Abertas sem destino aparecem separadamente. Os mesmos indicadores estão no PDF e nas cinco colunas adicionais do CSV.
 
 A taxa de cumprimento divide as resolvidas até o vencimento (inclusive) pelas resolvidas com prazo e histórico válido. Em caso de reabertura, vale a última resolução registrada a partir do cadastro. Arquivadas e casos sem base de cálculo não entram na taxa. O painel indica “Sem base” quando não há casos avaliáveis.
+
+### Triagem automática e servidores responsáveis
+
+Após `python manage.py migrate`, em **Administração → Regras de triagem**, selecione município, categoria e uma secretaria do mesmo município. Marque **Ativa** para habilitar o encaminhamento. Existe uma regra por par de município e categoria. A migração não instala regras nem distribui registros antigos.
+
+O portal e o cadastro pelo painel aplicam a regra na criação de uma denúncia aberta. Se não houver regra válida ou a secretaria estiver inativa, a denúncia permanece disponível para triagem manual. O reenvio do mesmo protocolo não cria novo encaminhamento. Edições posteriores de categoria e regras não alteram o destino. O histórico identifica a triagem automática e o prazo começa no encaminhamento. Importações diretas pelo ORM ou por SQL não executam essa etapa.
+
+1. Em **Secretarias**, vincule as contas ativas da equipe no campo **Servidores**. O vínculo não concede acesso ao painel ou às denúncias.
+2. Para definir ou remover um responsável, o operador precisa consultar a denúncia e possuir `core.atribuir_denuncia`. Abra a ocorrência encaminhada, selecione um servidor com acesso de leitura ou a opção **Sem responsável** e salve. A alteração fica no histórico interno.
+3. Transferir a denúncia remove a atribuição e mantém o prazo. O novo setor escolhe seu responsável. O cidadão identificado recebe somente o aviso de destino.
+4. Em **Denúncias → Atribuição**, filtre por **Minhas em aberto**, **Encaminhadas sem responsável** ou **Revisar vínculo da equipe**. A última fila sinaliza denúncias abertas cujo responsável perdeu o vínculo, deixou de ser da equipe ou foi desativado, ou cuja secretaria foi desativada. A revisão é manual.
+
+Esses filtros organizam o trabalho e não restringem a visibilidade por secretaria. Antes de cadastrar equipes de órgãos independentes, revise o escopo de leitura de cada conta.

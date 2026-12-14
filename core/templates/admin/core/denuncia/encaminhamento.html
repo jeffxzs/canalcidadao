@@ -3,6 +3,9 @@
         <h2>Responsável e prazo</h2>
         {% if original.secretaria_id %}<strong>{{ original.secretaria }}</strong>{% endif %}
         <p>{{ situacao_prazo }}{% if original.prazo %} · {{ original.prazo|date:"d/m/Y H:i" }}{% endif %}</p>
+        {% if original.secretaria_id %}
+            <p>Servidor responsável · {{ original.responsavel.get_username|default:"Sem responsável" }}</p>
+        {% endif %}
         {% if not original.bairro.municipio %}
             <p>Defina um bairro com município para encaminhar esta denúncia.</p>
         {% endif %}
@@ -11,13 +14,42 @@
             {% for evento in transferencias %}
             <li>
                 <strong>{{ evento.destino }}</strong>
-                <small>{{ evento.criado|date:"d/m/Y H:i" }} · {{ evento.operador.get_username }}</small>
+                <small>{{ evento.criado|date:"d/m/Y H:i" }} · {{ evento.operador.get_username|default:"Triagem automática" }}</small>
                 <p>{{ evento.motivo|linebreaksbr }}</p>
             </li>
             {% endfor %}
         </ol>
         {% endif %}
     </section>
+    {% if form_atribuicao or atribuicoes %}
+    <section class="linha-tempo">
+        <h2>Atribuição</h2>
+        {% if form_atribuicao %}
+        <form method="post" class="transicao" action="{% url 'admin:core_denuncia_atribuir' original.pk %}">
+            {% csrf_token %}
+            {% if form_atribuicao.fields.responsavel.queryset.exists or original.responsavel_id %}
+                {{ form_atribuicao.as_div }}
+                <button class="button" type="submit">Salvar responsável</button>
+            {% else %}
+                <p>Não há servidores ativos vinculados a esta secretaria.</p>
+            {% endif %}
+            {% if perms.core.change_secretaria %}
+                <p><a href="{% url 'admin:core_secretaria_change' original.secretaria_id %}">Gerenciar equipe</a></p>
+            {% endif %}
+        </form>
+        {% endif %}
+        {% if atribuicoes %}
+        <ol aria-label="Histórico de atribuições">
+            {% for item in atribuicoes %}
+            <li>
+                <strong>{{ item.responsavel.get_username|default:"Sem responsável" }}</strong>
+                <small>{{ item.destino }} · {{ item.criado|date:"d/m/Y H:i" }} · {{ item.operador.get_username }}</small>
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </section>
+    {% endif %}
     {% if form_destino %}
     <form method="post" class="transicao" action="{% url 'admin:core_denuncia_encaminhar' original.pk %}">
         <h2>{% if original.secretaria_id %}Transferir denúncia{% else %}Encaminhar denúncia{% endif %}</h2>

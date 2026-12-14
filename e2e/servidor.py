@@ -77,8 +77,9 @@ def main():
             )
             (Path(os.environ['CIDADAON_TEST_MAIL']) / perfil).write_text(str(alvo.pk))
         equipe = get_user_model().objects.create_user('mapa-teste', is_staff=True)
+        Secretaria.objects.get(nome='Obras').servidores.add(equipe)
         equipe.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia'],
+            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia', 'atribuir_denuncia'],
         ))
         cliente = Client()
         sessao_equipe(cliente, equipe)

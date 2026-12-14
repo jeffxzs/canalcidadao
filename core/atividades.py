@@ -11,7 +11,7 @@ Acao = Atividade.Acao
 _requisicao = ContextVar('requisicao_administrativa', default=None)
 RECURSOS = {
     'auth.user', 'auth.group', 'core.bairro', 'core.categoria', 'core.usuario',
-    'core.denuncia', 'core.notificacao', 'core.secretaria',
+    'core.denuncia', 'core.notificacao', 'core.secretaria', 'core.regratriagem',
 }
 
 

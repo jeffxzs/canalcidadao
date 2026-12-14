@@ -203,8 +203,15 @@ test('encaminha e transfere a denúncia mantendo o histórico', async ({ context
     await painel.getByLabel('Motivo interno').fill('Justificativa de teste');
     await painel.getByRole('button', { name: 'Confirmar encaminhamento' }).click();
     await expect(painel.locator('section > strong')).toHaveText(secretaria + ' · Natal');
+    if (secretaria === 'Obras') {
+      await painel.getByLabel('Servidor responsável').selectOption({ label: 'mapa-teste' });
+      await painel.getByRole('button', { name: 'Salvar responsável' }).click();
+      await expect(painel).toContainText('Servidor responsável · mapa-teste');
+    }
   }
-  await expect(painel.locator('li')).toHaveCount(2);
+  await expect(painel).toContainText('Servidor responsável · Sem responsável');
+  await expect(painel.getByLabel('Histórico de encaminhamentos').locator('li')).toHaveCount(2);
+  await expect(painel.getByLabel('Histórico de atribuições').locator('li')).toHaveCount(2);
   await expect(painel).toContainText('Mais de 24 h');
   const { violations } = await new AxeBuilder({ page }).include('.encaminhamento').analyze();
   expect(violations.map(v => v.id)).toEqual([]);

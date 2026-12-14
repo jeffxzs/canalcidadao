@@ -78,6 +78,11 @@ def sincronizar_perfil(sender, instance, created, raw, using, update_fields, **k
 
 
 class Secretaria(models.Model):
+    servidores = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name='secretarias',
+        limit_choices_to={'is_staff': True, 'is_active': True},
+        help_text='O vínculo não concede permissões de acesso.',
+    )
     nome = models.CharField(max_length=100)
     municipio = models.CharField('município', max_length=40, choices=MUNICIPIOS)
     prazo_dias = models.PositiveSmallIntegerField(
@@ -97,7 +102,35 @@ class Secretaria(models.Model):
         return f'{self.nome} · {self.municipio}'
 
 
+class RegraTriagem(models.Model):
+    municipio = models.CharField('município', max_length=40, choices=MUNICIPIOS)
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT)
+    secretaria = models.ForeignKey(Secretaria, on_delete=models.PROTECT)
+    ativa = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = 'regra de triagem'
+        verbose_name_plural = 'regras de triagem'
+        constraints = [
+            models.UniqueConstraint(fields=['municipio', 'categoria'], name='triagem_municipal_unica'),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.secretaria_id and self.secretaria.municipio != self.municipio:
+            raise ValidationError({'secretaria': 'Escolha uma secretaria do município informado.'})
+        if self.ativa and self.secretaria_id and not self.secretaria.ativa:
+            raise ValidationError({'secretaria': 'Escolha uma secretaria ativa.'})
+
+    def __str__(self):
+        return f'{self.categoria} · {self.municipio}'
+
+
 class Denuncia(models.Model):
+    responsavel = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True,
+        editable=False, related_name='denuncias_atribuidas',
+    )
     secretaria = models.ForeignKey(Secretaria, on_delete=models.PROTECT, null=True, editable=False)
     prazo = models.DateTimeField(null=True, editable=False, db_index=True)
     id_denuncia = models.AutoField(primary_key=True)
@@ -156,6 +189,7 @@ class Denuncia(models.Model):
         indexes = [models.Index(fields=['usuario', '-data_atualizacao', '-id_denuncia'], name='denuncia_conta_data')]
         verbose_name = 'denúncia'
         permissions = [
+            ('atribuir_denuncia', 'Pode atribuir servidores e consultar o histórico de atribuições'),
             ('encaminhar_denuncia', 'Pode encaminhar denúncias e consultar motivos internos'),
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
             ('ver_mapa', 'Pode consultar coordenadas e mapas das denúncias'),
@@ -200,11 +234,22 @@ class Anexo(models.Model):
         db_table = 'anexo'
 
 
+class Atribuicao(models.Model):
+    denuncia = models.ForeignKey(Denuncia, related_name='atribuicoes', on_delete=models.CASCADE)
+    operador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    responsavel = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name='+')
+    destino = models.CharField(max_length=150)
+    criado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
+
+
 class Encaminhamento(models.Model):
     denuncia = models.ForeignKey(Denuncia, related_name='encaminhamentos', on_delete=models.CASCADE)
     secretaria = models.ForeignKey(Secretaria, on_delete=models.PROTECT)
     destino = models.CharField(max_length=150)
-    operador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    operador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True)
     motivo = models.TextField()
     criado = models.DateTimeField(auto_now_add=True)
 
@@ -280,6 +325,8 @@ class Atividade(models.Model):
         SAIR = 'sair', 'Saiu'
         NEGADO = 'negado', 'Acesso negado'
         CONSULTAR = 'consultar', 'Consultou denúncia'
+        AUTOMATICO = 'automatico', 'Encaminhamento automático'
+        ATRIBUIR = 'atribuir', 'Alterou o responsável'
         ENCAMINHAR = 'encaminhar', 'Encaminhou denúncia'
         EXPORTAR = 'exportar', 'Exportou relatório territorial'
         FOTO = 'foto', 'Download autorizado'

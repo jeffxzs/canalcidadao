@@ -2,11 +2,12 @@ from datetime import timedelta
 
 from django import forms
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from .atividades import Acao, registrar
-from .models import Denuncia, Notificacao, Secretaria
+from .models import Denuncia, Notificacao, RegraTriagem, Secretaria
 
 ENCERRADAS = ('Resolvida', 'Arquivada')
 SITUACOES = {
@@ -83,18 +84,77 @@ class EncaminharForm(forms.Form):
         return dados
 
     def registrar(self, operador):
-        # A denúncia e o formulário são lidos dentro da mesma transação de escrita.
-        denuncia = self.denuncia
-        destino = self.cleaned_data['secretaria']
-        agora = timezone.now()
-        prazo = denuncia.prazo or agora + timedelta(days=destino.prazo_dias)
-        Denuncia.objects.filter(pk=denuncia.pk).update(secretaria=destino, prazo=prazo, data_atualizacao=agora)
-        denuncia.encaminhamentos.create(
-            operador=operador, secretaria=destino, destino=str(destino), motivo=self.cleaned_data['motivo'],
+        encaminhar(self.denuncia, self.cleaned_data['secretaria'], self.cleaned_data['motivo'], operador)
+
+
+def encaminhar(denuncia, destino, motivo, operador):
+    """Executado dentro da transação de cadastro ou transferência."""
+    agora = timezone.now()
+    prazo = denuncia.prazo or agora + timedelta(days=destino.prazo_dias)
+    if denuncia.responsavel_id:
+        atribuir(denuncia, None, operador)
+    denuncia.secretaria = destino
+    denuncia.prazo = prazo
+    Denuncia.objects.filter(pk=denuncia.pk).update(secretaria=destino, prazo=prazo, data_atualizacao=agora)
+    denuncia.encaminhamentos.create(
+        operador=operador, secretaria=destino, destino=str(destino), motivo=motivo,
+    )
+    registrar(operador.pk if operador else None, Acao.ENCAMINHAR if operador else Acao.AUTOMATICO,
+              'core.denuncia', denuncia.pk)
+    if denuncia.usuario_id and not denuncia.anonima:
+        Notificacao.objects.create(
+            denuncia=denuncia, usuario_id=denuncia.usuario_id, tipo='encaminhamento',
+            titulo=f'Denúncia #{denuncia.pk}', mensagem=f'Denúncia encaminhada para {destino}.',
         )
-        registrar(operador.pk, Acao.ENCAMINHAR, 'core.denuncia', denuncia.pk)
-        if denuncia.usuario_id and not denuncia.anonima:
-            Notificacao.objects.create(
-                denuncia=denuncia, usuario_id=denuncia.usuario_id, tipo='encaminhamento',
-                titulo=f'Denúncia #{denuncia.pk}', mensagem=f'Denúncia encaminhada para {destino}.',
-            )
+
+
+def triar_nova(denuncia):
+    cidade = denuncia.bairro.municipio
+    if not cidade or denuncia.secretaria_id or denuncia.status in ENCERRADAS:
+        return
+    regra = RegraTriagem.objects.select_related('secretaria').filter(
+        municipio=cidade, categoria_id=denuncia.categoria_id, ativa=True,
+        secretaria__municipio=cidade, secretaria__ativa=True,
+    ).first()
+    if regra:
+        encaminhar(denuncia, regra.secretaria, f'Regra #{regra.pk} · {regra}', None)
+
+
+def atribuir(denuncia, responsavel, operador):
+    denuncia.responsavel = responsavel
+    Denuncia.objects.filter(pk=denuncia.pk).update(responsavel=responsavel)
+    denuncia.atribuicoes.create(operador=operador, responsavel=responsavel, destino=str(denuncia.secretaria))
+    registrar(operador.pk, Acao.ATRIBUIR, 'core.denuncia', denuncia.pk)
+
+
+class AtribuirForm(forms.Form):
+    responsavel = forms.ModelChoiceField(
+        label='Servidor responsável', queryset=get_user_model().objects.none(),
+        required=False, empty_label='Sem responsável',
+    )
+    destino = forms.IntegerField(widget=forms.HiddenInput)
+    versao = forms.IntegerField(widget=forms.HiddenInput)
+
+    def __init__(self, denuncia, data=None):
+        self.denuncia = denuncia
+        self.versao = denuncia.atribuicoes.values_list('pk', flat=True).first() or 0
+        self.destino = denuncia.encaminhamentos.values_list('pk', flat=True).first()
+        super().__init__(data, initial={
+            'responsavel': denuncia.responsavel_id, 'versao': self.versao, 'destino': self.destino,
+        })
+        self.fields['responsavel'].queryset = denuncia.secretaria.servidores.filter(
+            is_active=True, is_staff=True,
+        ).order_by('username')
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get('versao') != self.versao or dados.get('destino') != self.destino:
+            raise forms.ValidationError('A atribuição ou o destino mudou. Atualize a página.')
+        if 'responsavel' not in self.data:
+            raise forms.ValidationError('Informe o responsável ou selecione a opção sem responsável.')
+        servidor = dados.get('responsavel')
+        if servidor and not (servidor.has_perm('core.view_denuncia') or servidor.has_perm('core.change_denuncia')):
+            raise forms.ValidationError('O servidor precisa ter permissão de consulta às denúncias.')
+        if servidor == self.denuncia.responsavel:
+            raise forms.ValidationError('Escolha outro responsável.')
+        return dados

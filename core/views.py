@@ -19,6 +19,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .encaminhamento import triar_nova
 from .geografia import MALHA, ponto
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
@@ -148,6 +149,8 @@ def registrar_denuncia(request, perfil):
                     anonima=perfil is None,
                     defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
                 )
+                if criada:
+                    triar_nova(denuncia)
                 if criada and foto:
                     denuncia.anexos.create(**foto)
             if perfil:

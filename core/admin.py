@@ -4,7 +4,7 @@ from uuid import UUID
 from django.contrib import admin, messages
 from django.db import transaction
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from django.template.response import TemplateResponse
@@ -17,13 +17,16 @@ from django.utils.text import Truncator
 
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from .encaminhamento import ENCERRADAS, EncaminharForm, FiltroPrazo, alertas, situacao
+from .encaminhamento import (
+    ENCERRADAS, AtribuirForm, EncaminharForm, FiltroPrazo, alertas, atribuir, situacao, triar_nova,
+)
 from .geografia import MALHA, ponto
 from .territorio import Filtros, densidade, indicadores
 from .relatorios import exportar
 from .atividades import Acao, registrar
 from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
+    RegraTriagem,
     Secretaria,
     Atividade,
     Categoria,
@@ -70,12 +73,45 @@ class PerfilAdmin(admin.ModelAdmin):
 
 @admin.register(Secretaria)
 class SecretariaAdmin(admin.ModelAdmin):
+    filter_horizontal = ('servidores',)
     list_display = ('nome', 'municipio', 'prazo_dias', 'ativa')
     list_filter = ('municipio', 'ativa')
     search_fields = ('nome',)
 
     def get_readonly_fields(self, request, obj=None):
         return ('municipio',) if obj else ()
+
+
+@admin.register(RegraTriagem)
+class RegraTriagemAdmin(admin.ModelAdmin):
+    list_display = ('categoria', 'municipio', 'secretaria', 'ativa')
+    list_filter = ('municipio', 'ativa', 'categoria')
+    list_select_related = ('categoria', 'secretaria')
+
+
+class FiltroResponsavel(admin.SimpleListFilter):
+    title = 'Atribuição'
+    parameter_name = 'atribuicao'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('minhas', 'Minhas em aberto'), ('livres', 'Encaminhadas sem responsável'),
+            ('revisar', 'Revisar vínculo da equipe'),
+        ]
+
+    def queryset(self, request, queryset):
+        abertas = queryset.exclude(status__in=ENCERRADAS)
+        if self.value() == 'minhas':
+            return abertas.filter(responsavel=request.user)
+        if self.value() == 'revisar':
+            vinculo = Secretaria.objects.filter(pk=OuterRef('secretaria_id'), servidores=OuterRef('responsavel_id'))
+            return abertas.filter(responsavel__isnull=False).filter(
+                Q(responsavel__is_active=False) | Q(responsavel__is_staff=False) |
+                Q(secretaria__ativa=False) | ~Exists(vinculo)
+            )
+        if self.value() == 'livres':
+            return abertas.filter(secretaria__isnull=False, responsavel__isnull=True)
+        return queryset
 
 
 @admin.register(Denuncia)
@@ -91,6 +127,7 @@ class DenunciaAdmin(admin.ModelAdmin):
             obj.save(update_fields=[*form.changed_data, 'data_atualizacao'])
         else:
             super().save_model(request, obj, form, change)
+            triar_nova(obj)
 
     def pode_baixar_foto(self, request, obj):
         return self.has_view_permission(request, obj) and request.user.has_perm('core.baixar_foto')
@@ -111,6 +148,10 @@ class DenunciaAdmin(admin.ModelAdmin):
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if obj and change:
             context['situacao_prazo'] = situacao(obj)
+            if obj.secretaria_id and request.user.has_perm('core.atribuir_denuncia'):
+                context['atribuicoes'] = obj.atribuicoes.select_related('operador', 'responsavel')
+                if obj.status not in ENCERRADAS and obj.secretaria.ativa:
+                    context['form_atribuicao'] = AtribuirForm(obj)
             if request.user.has_perm('core.encaminhar_denuncia'):
                 context['transferencias'] = obj.encaminhamentos.select_related('operador')
                 if obj.status not in ENCERRADAS and obj.bairro.municipio:
@@ -126,6 +167,24 @@ class DenunciaAdmin(admin.ModelAdmin):
             else:
                 context['eventos'] = eventos.values('status_antigo', 'status_novo', 'data_alteracao')
         return super().render_change_form(request, context, add, change, form_url, obj)
+
+    @transaction.atomic
+    def atribuir_responsavel(self, request, denuncia_id):
+        if not request.user.has_perm('core.atribuir_denuncia'):
+            raise PermissionDenied
+        denuncia = get_object_or_404(self.get_queryset(request).select_for_update(), pk=denuncia_id)
+        if not self.has_view_permission(request, denuncia):
+            raise PermissionDenied
+        if denuncia.status in ENCERRADAS or not denuncia.secretaria_id or not denuncia.secretaria.ativa:
+            return HttpResponseBadRequest('É necessária uma denúncia aberta com secretaria ativa.')
+        form = AtribuirForm(denuncia, request.POST)
+        if form.is_valid():
+            atribuir(denuncia, form.cleaned_data['responsavel'], request.user)
+            messages.success(request, 'Atribuição atualizada.')
+        else:
+            for erros in form.errors.values():
+                messages.error(request, ' '.join(erros))
+        return redirect('admin:core_denuncia_change', denuncia.pk)
 
     @transaction.atomic
     def encaminhar(self, request, denuncia_id):
@@ -188,7 +247,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     )
     list_display_links = ('identificador', 'resumo')
     list_select_related = ('categoria', 'bairro', 'secretaria')
-    list_filter = (FiltroPrazo, 'secretaria', 'status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
+    list_filter = (FiltroPrazo, FiltroResponsavel, 'secretaria', 'status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
     ordering = ('-data_criacao', '-pk')
     list_per_page = 25
     search_fields = ('descricao', 'endereco')
@@ -278,6 +337,8 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         return [
+            path('<int:denuncia_id>/atribuir/', self.admin_site.admin_view(require_POST(self.atribuir_responsavel)),
+                 name='core_denuncia_atribuir'),
             path('<int:denuncia_id>/encaminhar/', self.admin_site.admin_view(require_POST(self.encaminhar)),
                  name='core_denuncia_encaminhar'),
             path('territorio/', self.admin_site.admin_view(require_GET(self.territorio)),
