@@ -121,3 +121,24 @@ class TerritorialTests(TestCase):
         self.criar(self.bairro, 'Recebida', secretaria=destino, prazo=timezone.now()+timedelta(days=3))
         setor, = self.client.get(self.url).context['dados']['secretarias']
         self.assertIsNone(setor['taxa'])
+
+    def test_inicio_futuro_sem_fim_rejeitado_na_tela_e_exportacao(self):
+        self.permitir('view_denuncia', 'exportar_relatorio')
+        futuro = (timezone.localdate() + timedelta(days=40)).isoformat()
+        resposta = self.client.get(self.url, {'inicio': futuro})
+        self.assertTrue(resposta.context['filtros'].has_error('inicio'))
+        for formato in ('csv', 'pdf'):
+            self.assertEqual(self.client.get(self.url, {'inicio': futuro, 'formato': formato}).status_code, 400)
+        self.assertFalse(Atividade.objects.filter(acao='exportar').exists())
+
+    def test_intervalo_local_inclui_ultimo_microssegundo(self):
+        from datetime import datetime
+        self.permitir('view_denuncia')
+        inicio = timezone.make_aware(datetime(2024, 2, 29))
+        fim = inicio + timedelta(days=1)
+        for d, momento in zip(Denuncia.objects.order_by('pk'), [inicio, fim-timedelta(microseconds=1), fim]):
+            Denuncia.objects.filter(pk=d.pk).update(data_criacao=momento)
+        resposta = self.client.get(self.url, {'inicio': '2024-02-29', 'fim': '2024-02-29'})
+        dados = resposta.context['dados']
+        self.assertEqual(dados['resumo']['total'], 2)
+        self.assertEqual(dados['meses'][0]['total'], 2)

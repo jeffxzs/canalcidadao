@@ -1,0 +1,20 @@
+[Unit]
+Description=CidadaOn — Cópia e restauração do SQLite
+RequiresMountsFor=/opt/cidadaon /var/lib/cidadaon /var/backups/cidadaon
+
+[Service]
+Type=oneshot
+User=cidadaon
+Group=cidadaon
+WorkingDirectory=/opt/cidadaon
+EnvironmentFile=/etc/cidadaon/backup.env
+Environment=DJANGO_SETTINGS_MODULE=canalcidadao.production PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/env /opt/cidadaon/.venv/bin/python -m scripts.backup_verificado ${DJANGO_DB_PATH} ${CIDADAON_BACKUPS}
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/cidadaon
+RestrictAddressFamilies=AF_UNIX

@@ -1,5 +1,5 @@
 """Métricas agregadas para a tela e os relatórios da equipe."""
-from datetime import date
+from datetime import date, datetime, time, timedelta
 
 from django import forms
 from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
@@ -9,6 +9,10 @@ from django.utils import timezone
 from .encaminhamento import ENCERRADAS, faixas
 from .geografia import MUNICIPIOS
 from .models import Categoria, HistoricoStatus
+
+
+def _meia_noite(dia):
+    return timezone.make_aware(datetime.combine(dia, time.min))
 
 
 class Filtros(forms.Form):
@@ -29,6 +33,8 @@ class Filtros(forms.Form):
         dados = super().clean()
         if dados.get('inicio') and dados.get('fim') and dados['inicio'] > dados['fim']:
             self.add_error('fim', 'A data final deve ser igual ou posterior à inicial.')
+        elif dados.get('inicio') and not dados.get('fim') and dados['inicio'] > timezone.localdate():
+            self.add_error('inicio', 'Sem data final, escolha uma data inicial até hoje.')
         return dados
 
     def aplicar(self, registros):
@@ -39,9 +45,10 @@ class Filtros(forms.Form):
         if valores['categoria']:
             registros = registros.filter(categoria=valores['categoria'])
         if valores['inicio']:
-            registros = registros.filter(data_criacao__date__gte=valores['inicio'])
-        if valores['fim']:
-            registros = registros.filter(data_criacao__date__lte=valores['fim'])
+            registros = registros.filter(data_criacao__gte=_meia_noite(valores['inicio']))
+        if valores['fim'] and valores['fim'] < date.max:
+            seguinte = valores['fim'] + timedelta(days=1)
+            registros = registros.filter(data_criacao__lt=_meia_noite(seguinte))
         return registros.order_by()
 
 
@@ -73,7 +80,7 @@ def _meses(registros, inicio, fim):
     indice = ultimo.year * 12 + ultimo.month - 1
     primeiro = inicio.year * 12 + inicio.month - 1 if inicio else 12
     meses = [date(i // 12, i % 12 + 1, 1) for i in range(max(primeiro, indice - 11), indice + 1)]
-    contagens = dict(registros.filter(data_criacao__date__gte=meses[0]).annotate(
+    contagens = dict(registros.filter(data_criacao__gte=_meia_noite(meses[0])).annotate(
         mes=TruncMonth('data_criacao')
     ).values('mes').annotate(total=Count('pk')).values_list('mes', 'total'))
     por_mes = {mes.date(): total for mes, total in contagens.items()}

@@ -58,7 +58,7 @@ os cookies e a entrega de e-mail no ambiente de homologação.
 
 O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
 Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
-política de longo prazo para pré-carregamento. As notificações do CidadaOn
+política de longo prazo para pré-carregamento. As notificações ao cidadão
 continuam dentro do site.
 
 ## Privacidade e permissões das denúncias
@@ -319,7 +319,7 @@ Aplique a migração 0012 com `python manage.py migrate`. Em **Administração �
 - Para encaminhar, o operador precisa poder consultar a denúncia e ter `core.encaminhar_denuncia`. Essa permissão também libera o histórico interno de destinos, operadores e motivos. O cadastro de secretarias usa as permissões próprias do Django. A transferência altera imediatamente a visibilidade das equipes de secretaria.
 - Abra **Denúncias → Sem encaminhamento**, escolha uma ocorrência e informe destino e motivo. Apenas secretarias ativas do município do bairro aparecem. Registros antigos sem município exigem correção do bairro. Nenhuma denúncia é distribuída automaticamente.
 - O primeiro encaminhamento fixa o vencimento. Transferir a denúncia ou alterar o prazo da secretaria não renova a contagem. A situação da denúncia é atualizada separadamente. Resolvidas e arquivadas saem das filas de prazo. Ao reabrir, volta a valer o prazo original.
-- Os contadores são recalculados ao abrir ou atualizar a lista e respeitam a busca e os filtros. O alerta de vencimento próximo cobre as próximas 24 horas. Não há envio por e-mail nem tarefa agendada.
+- Os contadores são recalculados ao abrir ou atualizar a lista e respeitam a busca e os filtros. O alerta de vencimento próximo cobre as próximas 24 horas. O [resumo diário opcional](docs/operacao.md) usa as mesmas faixas e permissões.
 - O titular de uma denúncia identificada recebe o destino nas notificações do portal. O motivo interno fica fora da mensagem. Denúncias anônimas continuam com acompanhamento por protocolo.
 
 ### Desempenho das secretarias
@@ -359,3 +359,9 @@ O titular identificado ou quem possui o protocolo anônimo pode avaliar de 1 a 5
 ### Transparência
 
 A página pública `/transparencia/` apresenta totais municipais desde o início da série, sem pesquisa individual, fotos, mapas, nomes ou filtros livres. O mínimo de publicação é 10 denúncias por município. A taxa exige 5 resolvidas e 5 em outras situações. A satisfação exige ainda 10 notas válidas. Os limites são parâmetros de produto e devem ser revistos antes do piloto. Agregação e supressão de pequenos grupos não garantem anonimização contra cruzamentos ao longo do tempo. Em desenvolvimento, a página sinaliza o uso de dados de demonstração.
+
+## Operação e homologação
+
+O [guia operacional](docs/operacao.md) descreve a migração 0016, os avisos diários por escopo, a validação de SMTP sem envio, backups com restauração automática, o monitoramento do último snapshot e as unidades opcionais do systemd. O código não instala serviços nem habilita envios sozinho.
+
+Para medir localmente o painel, relatórios, gravações simultâneas e restauração em um banco descartável, execute `python -m scripts.ensaio_operacional` com o ambiente virtual ativo.

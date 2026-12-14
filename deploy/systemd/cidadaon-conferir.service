@@ -1,0 +1,19 @@
+[Unit]
+Description=CidadaOn — Verificação do último backup
+RequiresMountsFor=/opt/cidadaon /var/lib/cidadaon /var/backups/cidadaon
+
+[Service]
+Type=oneshot
+User=cidadaon
+Group=cidadaon
+WorkingDirectory=/opt/cidadaon
+EnvironmentFile=/etc/cidadaon/backup.env
+Environment=DJANGO_SETTINGS_MODULE=canalcidadao.production PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/env /opt/cidadaon/.venv/bin/python -m scripts.verificar_backup ${CIDADAON_BACKUPS} --horas 26
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX
