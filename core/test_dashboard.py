@@ -8,8 +8,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .apoio_testes import sessao_equipe
-from .models import Atividade, Bairro, Categoria, Denuncia
+from .apoio_testes import sessao_global
+from .models import Atividade, Bairro, Categoria, Denuncia, Secretaria
 
 
 class TerritorialTests(TestCase):
@@ -25,7 +25,7 @@ class TerritorialTests(TestCase):
             evento = self.resolvida.historicos.create(status_antigo='Recebida', status_novo='Resolvida')
             self.resolvida.historicos.filter(pk=evento.pk).update(
                 data_alteracao=self.resolvida.data_criacao + timedelta(hours=horas))
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
 
     def criar(self, bairro, status, **campos):
         return Denuncia.objects.create(
@@ -91,3 +91,33 @@ class TerritorialTests(TestCase):
                        {'categoria': 'abc'}, {'inicio': 'invalido'}]:
             self.assertEqual(self.client.get(self.url, {**filtro, 'formato': 'csv'}).status_code, 400)
         self.assertEqual(self.client.post(self.url).status_code, 405)
+
+    def test_desempenho_por_destino_atual_e_ultima_resolucao(self):
+        self.permitir('view_denuncia', 'exportar_relatorio')
+        setor = Secretaria.objects.create(nome='Obras', municipio='Goianinha', prazo_dias=1)
+        agora = timezone.now()
+        Denuncia.objects.filter(pk=self.resolvida.pk).update(
+            secretaria=setor, prazo=self.resolvida.data_criacao + timedelta(hours=2))
+        outra = self.criar(self.bairro, 'Resolvida', secretaria=setor, prazo=agora+timedelta(hours=2))
+        outra.historicos.create(status_antigo='Recebida', status_novo='Resolvida')
+        for status, horas in [('Resolvida', 2), ('Recebida', -1), ('Em análise', 3), ('Arquivada', -4)]:
+            self.criar(self.bairro, status, secretaria=setor, prazo=agora+timedelta(hours=horas))
+        resposta = self.client.get(self.url)
+        dados = resposta.context['dados']
+        self.assertEqual(dados['resumo']['sem_destino'], 1)
+        setor_dados, = dados['secretarias']
+        self.assertEqual([setor_dados[k] for k in ('abertas', 'vencidas', 'breve', 'avaliadas', 'pontuais', 'taxa')],
+                         [2, 1, 1, 2, 1, 50])
+        self.assertContains(resposta, 'Obras · Goianinha')
+        csv_texto = self.client.get(self.url, {'formato': 'csv'}).content.decode('utf-8-sig')
+        self.assertIn('Obras · Goianinha', csv_texto)
+        self.assertIn('Cumprimento', csv_texto)
+        self.assertTrue(self.client.get(self.url, {'formato': 'pdf'}).content.startswith(b'%PDF'))
+        self.assertNotContains(self.client.get(self.url, {'municipio': 'Natal'}), 'Obras · Goianinha')
+
+    def test_sem_base_nao_indica_zero_por_cento(self):
+        self.permitir('view_denuncia')
+        destino = Secretaria.objects.create(nome='Ambiente', municipio='Goianinha', prazo_dias=3)
+        self.criar(self.bairro, 'Recebida', secretaria=destino, prazo=timezone.now()+timedelta(days=3))
+        setor, = self.client.get(self.url).context['dados']['secretarias']
+        self.assertIsNone(setor['taxa'])

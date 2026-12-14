@@ -1,0 +1,73 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.test import TestCase
+from django.urls import reverse
+
+from .apoio_testes import sessao_equipe
+from .models import AcessoMunicipal, Bairro, Categoria, Denuncia, Secretaria
+
+
+class EscopoTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('local', is_staff=True)
+        self.user.user_permissions.add(*Permission.objects.filter(codename__in=[
+            'view_denuncia', 'atualizar_status', 'baixar_foto', 'exportar_relatorio', 'change_secretaria',
+        ]))
+        sessao_equipe(self.client, self.user)
+        self.s = Secretaria.objects.create(municipio='Natal', nome='Obras', prazo_dias=3)
+        self.lista = reverse('admin:core_denuncia_changelist')
+        self.painel = reverse('admin:core_denuncia_territorio')
+        self.casos = []
+        for nome, cidade, setor in [('Tirol', 'Natal', self.s), ('Alecrim', 'Natal', None),
+                                    ('Centro', 'Goianinha', None)]:
+            self.casos.append(Denuncia.objects.create(
+                categoria=Categoria.objects.create(nome='Categoria ' + nome),
+                bairro=Bairro.objects.get(nome=nome, municipio=cidade), secretaria=setor,
+                descricao='Sigilo '+nome, status='Recebida', anonima=True))
+
+    def test_recortes_e_revogacao(self):
+        for quantidade in [0, 1, 2]:
+            if quantidade == 1:
+                self.s.servidores.add(self.user)
+            if quantidade == 2:
+                AcessoMunicipal.objects.create(conta=self.user, municipio='Natal')
+            self.assertEqual(self.client.get(self.lista).context['cl'].result_count, quantidade)
+            self.assertEqual(self.client.get(self.painel).context['dados']['resumo']['total'], quantidade)
+            csv = self.client.get(self.painel, {'formato': 'csv'}).content.decode()
+            self.assertNotIn('Categoria Centro', csv)
+        AcessoMunicipal.objects.all().delete()
+        self.s.ativa = False
+        self.s.save()
+        self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 0)
+
+    def test_acesso_direto(self):
+        self.s.servidores.add(self.user)
+        d = self.casos[-1]
+        foto = d.anexos.create(nome_arquivo='privada.png', conteudo=b'x')
+        self.assertEqual(self.client.get(reverse('admin:core_denuncia_baixar_foto', args=[d.pk, foto.pk])).status_code, 404)
+        url = reverse('admin:core_denuncia_status', args=[d.pk])
+        self.assertEqual(self.client.post(url, {'anterior': 'Recebida', 'status': 'Resolvida',
+                                                'justificativa': 'teste'}).status_code, 404)
+        detalhe = self.client.get(reverse('admin:core_denuncia_change', args=[d.pk]), follow=True)
+        self.assertNotContains(detalhe, 'Sigilo Centro')
+        self.assertEqual(self.client.get(reverse('admin:core_secretaria_change', args=[self.s.pk])).status_code, 403)
+
+    def test_transferencia_revoga_acesso_e_mantem_outro_setor(self):
+        self.s.servidores.add(self.user)
+        self.user.user_permissions.add(Permission.objects.get(codename='encaminhar_denuncia'))
+        outro = Secretaria.objects.create(municipio='Natal', nome='Ambiente', prazo_dias=2)
+        d = self.casos[0]
+        detalhe = reverse('admin:core_denuncia_change', args=[d.pk])
+        self.assertContains(self.client.get(detalhe), 'Sigilo Tirol')
+        url = reverse('admin:core_denuncia_encaminhar', args=[d.pk])
+        resposta = self.client.post(url, {'secretaria': outro.pk, 'versao': 0, 'motivo': 'Destino correto'})
+        self.assertRedirects(resposta, self.lista)
+        self.assertNotContains(self.client.get(detalhe, follow=True), 'Sigilo Tirol')
+        self.assertEqual(self.client.post(url, {}).status_code, 404)
+        outro.servidores.add(self.user)
+        self.assertContains(self.client.get(detalhe), 'Sigilo Tirol')
+
+    def test_superusuario_enxerga_tudo(self):
+        sessao_equipe(self.client, get_user_model().objects.create_superuser('central'))
+        self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 3)
+        self.assertEqual(self.client.get(reverse('admin:core_acessomunicipal_add')).status_code, 200)

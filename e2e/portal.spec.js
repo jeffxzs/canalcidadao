@@ -16,7 +16,7 @@ async function verificar(page) {
 }
 
 for (const tema of ['claro', 'escuro']) {
-  for (const caminho of ['/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
+  for (const caminho of ['/', '/transparencia/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
     test(`${tema} ${caminho}`, async ({ page }) => {
       expect((await page.goto(caminho)).status()).toBe(200);
       const botao = page.getByRole('button', { name: 'Tema ' + tema });
@@ -180,7 +180,7 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
   await verificar(page);
   await page.locator('#id_municipio').selectOption('Canguaretama');
   await page.getByText('Aplicar filtros').click();
-  await expect(page.locator('.territorio tbody tr')).toHaveCount(1);
+  await expect(page.locator('[aria-label="Indicadores municipais"] tbody tr')).toHaveCount(1);
   await page.locator('#abrir-calor').click();
   await expect(page.locator('#territorio-mapa canvas')).toBeVisible();
   await expect.poll(() => page.locator("#territorio-mapa canvas").evaluate(c =>
@@ -191,4 +191,55 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
     await page.getByText('Baixar ' + formato.toUpperCase()).click();
     expect((await download).suggestedFilename()).toMatch(new RegExp('\\.' + formato + '$'));
   }
+});
+
+test('encaminha e transfere a denúncia mantendo o histórico', async ({ context, page, baseURL }, info) => {
+  const ler = nome => fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/' + nome, 'utf8');
+  await context.addCookies([{ name: 'sessionid', value: ler('equipe'), url: baseURL }]);
+  await page.goto('/admin/core/denuncia/' + ler(info.project.name) + '/change/');
+  const painel = page.locator('.encaminhamento');
+  for (const secretaria of ['Obras', 'Serviços urbanos']) {
+    await painel.getByLabel('Secretaria de destino').selectOption({ label: secretaria + ' · Natal' });
+    await painel.getByLabel('Motivo interno').fill('Justificativa de teste');
+    await painel.getByRole('button', { name: 'Confirmar encaminhamento' }).click();
+    await expect(painel.locator('section > strong')).toHaveText(secretaria + ' · Natal');
+    if (secretaria === 'Obras') {
+      await painel.getByLabel('Servidor responsável').selectOption({ label: 'mapa-teste' });
+      await painel.getByRole('button', { name: 'Salvar responsável' }).click();
+      await expect(painel).toContainText('Servidor responsável · mapa-teste');
+    }
+  }
+  await expect(painel).toContainText('Servidor responsável · Sem responsável');
+  await expect(painel.getByLabel('Histórico de encaminhamentos').locator('li')).toHaveCount(2);
+  await expect(painel.getByLabel('Histórico de atribuições').locator('li')).toHaveCount(2);
+  await expect(painel).toContainText('Mais de 24 h');
+  const { violations } = await new AxeBuilder({ page }).include('.encaminhamento').analyze();
+  expect(violations.map(v => v.id)).toEqual([]);
+  await page.goto('/admin/core/denuncia/territorio/?municipio=Natal');
+  await expect(page.locator('#prazos')).toContainText('Serviços urbanos · Natal');
+  await expect(page.locator('#prazos')).toContainText('Sem base');
+  await verificar(page);
+});
+
+test('protocolo permite avaliar e reabrir sem mostrar dados pessoais', async ({ page }, info) => {
+  const protocolo = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/resolvida-' + info.project.name, 'utf8');
+  async function consultar() {
+    await page.goto('/denuncias/consultar/');
+    await page.getByLabel('Protocolo').fill(protocolo);
+    await page.getByRole('button', { name: 'Consultar andamento' }).click();
+    await expect(page.locator('main')).not.toContainText('Privado');
+  }
+  await consultar();
+  await verificar(page);
+  await page.getByLabel('Sua avaliação').selectOption('4');
+  await page.getByText('Enviar avaliação').click();
+  await expect(page.locator('main')).toContainText('Avaliação registrada');
+  await consultar();
+  await page.getByText('O problema continua?').click();
+  await verificar(page);
+  await page.getByLabel('Motivo da reabertura').selectOption('persiste');
+  await page.getByText('Reabrir denúncia').click();
+  await expect(page.locator('main')).toContainText('Denúncia reaberta');
+  await consultar();
+  await expect(page.locator('main')).toContainText('Em análise');
 });

@@ -3,7 +3,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
 
@@ -52,7 +52,7 @@ class AreaCidadaoTests(TestCase):
 
     def test_notificacao_privada_e_historico(self):
         denuncia = self.registrar()
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[denuncia.pk])
         for _ in range(2):
             self.client.post(url, {

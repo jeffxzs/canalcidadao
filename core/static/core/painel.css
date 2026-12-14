@@ -225,3 +225,22 @@ body.model-denuncia {
     max-width: 100%;
     box-sizing: border-box;
 }
+
+.encaminhamento, #result_list .field-destino_prazo { overflow-wrap: anywhere; }
+.encaminhamento :is(select, button) { min-height: 44px; max-width: 100%; }
+@media (max-width: 767px) {
+    .encaminhamento :is(select, textarea) { font-size: 16px; }
+}
+.alertas-prazo { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.alertas-prazo a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 14px;
+    border: 1px solid var(--linha);
+    border-radius: 8px;
+    background: var(--papel);
+    font-weight: 600;
+}
+.alertas-prazo a:first-child { border-inline-start: 4px solid #c54b36; }
+.alertas-prazo a:nth-child(2) { border-inline-start: 4px solid #da9216; }

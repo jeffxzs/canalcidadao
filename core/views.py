@@ -19,6 +19,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .encaminhamento import triar_nova
+from .retorno import contexto_retorno
+from .escopo import global_autorizado
 from .geografia import MALHA, ponto
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
@@ -148,6 +151,8 @@ def registrar_denuncia(request, perfil):
                     anonima=perfil is None,
                     defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
                 )
+                if criada:
+                    triar_nova(denuncia)
                 if criada and foto:
                     denuncia.anexos.create(**foto)
             if perfil:
@@ -187,6 +192,10 @@ def minha_denuncia(request, pk):
     )
     return render(request, 'minha_denuncia.html', {
         'denuncia': denuncia, 'etapas': etapas, 'malha': MALHA,
+        **contexto_retorno(denuncia),
+        'evidencias': denuncia.anexos.filter(
+            resolucao__denuncia_id=pk, resolucao__status_novo='Resolvida', conteudo__isnull=False,
+        ).values('pk', 'resolucao__data_alteracao').order_by('-pk'),
         'pontos': [ponto(denuncia)] if denuncia.latitude is not None else [],
     })
 
@@ -211,10 +220,13 @@ def denuncia_consulta(request):
     contexto = {'form': form, 'modo_anonimo': True}
     if form.is_valid():
         contexto['form'] = ConsultaProtocoloForm()
-        contexto['andamento'] = Denuncia.objects.filter(
+        registro = Denuncia.objects.filter(
             protocolo=form.cleaned_data['protocolo'],
             anonima=True, usuario__isnull=True,
-        ).values('status').first()
+        ).only('status', 'anonima', 'avaliacao').first()
+        if registro:
+            contexto['andamento'] = {'status': registro.status}
+            contexto.update(contexto_retorno(registro))
         contexto['consultado'] = True
 
     return render(request, 'denuncia_consulta.html', contexto)
@@ -228,7 +240,7 @@ def somente_equipe(permissao):
         @wraps(view)
         def protegida(request, *args, **kwargs):
             request.gestao = True
-            if not request.user.is_staff or not request.user.has_perm(permissao):
+            if not request.user.is_staff or not global_autorizado(request.user) or not request.user.has_perm(permissao):
                 raise PermissionDenied
             return view(request, *args, **kwargs)
         return protegida

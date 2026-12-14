@@ -1,9 +1,12 @@
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from django.urls import include, path
-from core import saude, views
+from core import retorno, saude, views
 
 urlpatterns = [
+    path('transparencia/', retorno.transparencia, name='transparencia'),
+    path('denuncias/retorno/', retorno.retorno, name='retorno'),
+    path('minhas-denuncias/<int:pk>/resolucao/<int:anexo>/', retorno.foto_resolucao, name='foto_resolucao'),
     path('saude/', saude.processo, name='saude'),
     path('saude/prontidao/', saude.prontidao, name='prontidao'),
     path('senha/', include('core.senhas')),

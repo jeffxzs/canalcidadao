@@ -25,6 +25,7 @@ MIDDLEWARE = [
     'django_otp.middleware.OTPMiddleware',
     'core.middleware.ExigirSegundoFator',
     'core.atividades.trilha_administrativa',
+    'core.middleware.RestringirAdministracao',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -91,6 +92,7 @@ LOGIN_REDIRECT_URL = 'inicial'
 LOGOUT_REDIRECT_URL = 'inicial'
 
 LIMITES_POST = {
+    'retorno': 30,
     'password_reset': 5, 'password_reset_confirm': 10, 'password_change': 10,
     'login': 15, 'admin:login': 15, 'cadastro': 5, 'confirmar_cadastro': 10,
     'denuncia_anonima': 10, 'denuncia_identificada': 10, 'denuncia_consulta': 30,

@@ -43,6 +43,7 @@
     </li>
 </ul>
 
+<p class="rodape-equipe"><a href="{% url 'transparencia' %}">Transparência por município</a></p>
 {% if user.is_staff %}
     {# Staff shortcuts, filtered by permission #}
     <section class="cartao equipe">
@@ -51,10 +52,12 @@
             {% if perms.core.view_denuncia or perms.core.change_denuncia %}
                 <li><a href="{% url 'admin:core_denuncia_changelist' %}">Painel de denúncias da equipe</a></li>
             {% endif %}
+            {% if perms.core.abrangencia_global %}
             {% if perms.core.view_categoria %}<li><a href="{% url 'categoria_lista' %}">Categorias</a></li>{% endif %}
             {% if perms.core.view_bairro %}<li><a href="{% url 'bairro_lista' %}">Bairros</a></li>{% endif %}
             {% if perms.core.view_usuario %}<li><a href="{% url 'usuario_lista' %}">Perfis de usuários</a></li>{% endif %}
             {% if perms.auth.view_user %}<li><a href="{% url 'admin:auth_user_changelist' %}">Contas e permissões</a></li>{% endif %}
+            {% endif %}
         </ul>
     </section>
 {% elif not user.is_authenticated %}

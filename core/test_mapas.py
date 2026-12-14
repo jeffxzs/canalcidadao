@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Atividade, Bairro, Categoria, Denuncia
 
 
@@ -45,7 +45,7 @@ class MapaTests(TestCase):
         self.client.post(self.url, self.dados)
         equipe = get_user_model().objects.create_user('consulta', is_staff=True)
         equipe.user_permissions.add(Permission.objects.get(codename='view_denuncia'))
-        sessao_equipe(self.client, equipe)
+        sessao_global(self.client, equipe)
         lista = reverse('admin:core_denuncia_changelist')
         detalhe = reverse('admin:core_denuncia_change', args=[Denuncia.objects.get().pk])
         for url in [lista, detalhe]:

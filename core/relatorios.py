@@ -32,6 +32,7 @@ def _secoes(dados):
     yield 'Indicadores gerais', ['Indicador', 'Valor'], [
         ('Denúncias', r['total']), ('Em aberto', r['abertas']), ('Resolvidas', r['resolvidas']),
         ('Arquivadas', r['arquivadas']), ('Com localização', r['localizadas']),
+        ('Abertas sem encaminhamento', r['sem_destino']),
         ('Taxa de resolução (%)', _decimal(r['taxa'])),
         ('Tempo médio até a última resolução (horas)', _decimal(r['horas'])),
         ('Resolvidas com histórico de conclusão', r['amostra']),
@@ -39,6 +40,12 @@ def _secoes(dados):
     yield 'Municípios', ['Município', 'Total', 'Abertas', 'Resolvidas', 'Arquivadas', 'Com ponto', 'Taxa (%)'], [
         (c['nome'], c['total'], c['abertas'], c['resolvidas'], c['arquivadas'], c['localizadas'],
          _decimal(c['taxa'])) for c in dados['cidades']
+    ]
+    yield 'Prazos por secretaria', [
+        'Secretaria', 'Abertas', 'Vencidas', 'Até 24 h', 'Avaliadas', 'No prazo', 'Cumprimento (%)',
+    ], [
+        (s['nome'], s['abertas'], s['vencidas'], s['breve'], s['avaliadas'], s['pontuais'], _decimal(s['taxa']))
+        for s in dados['secretarias']
     ]
     for chave, titulo in [('situacoes', 'Status atual'), ('categorias', 'Categorias'),
                           ('bairros', 'Localidades mais frequentes (até 10)'), ('meses', 'Evolução mensal (até 12 meses)')]:
@@ -55,10 +62,15 @@ def _csv(dados, filtros):
     resposta = HttpResponse(content_type='text/csv; charset=utf-8')
     resposta.write('\ufeff')
     escritor = csv.writer(resposta, delimiter=';')
-    escritor.writerow(['Seção', 'Grupo', 'Valor ou total', 'Abertas', 'Resolvidas', 'Arquivadas', 'Com ponto', 'Taxa (%)'])
+    extras = ['Vencidas', 'Vencem em até 24 h', 'Avaliadas', 'No prazo', 'Cumprimento (%)']
+    escritor.writerow(['Seção', 'Grupo', 'Valor ou total', 'Abertas', 'Resolvidas', 'Arquivadas', 'Com ponto', 'Taxa (%)', *extras])
     for titulo, _, linhas in [('Filtros', [], _periodo(filtros)), *_secoes(dados)]:
         for linha in linhas:
-            escritor.writerow([titulo, *map(_celula, linha), *([''] * (7 - len(linha)))])
+            if titulo == 'Prazos por secretaria':
+                nome, abertas, *prazos = linha
+                escritor.writerow([titulo, _celula(nome), '', abertas, '', '', '', '', *prazos])
+            else:
+                escritor.writerow([titulo, *map(_celula, linha), *([''] * (7 + len(extras) - len(linha)))])
     return resposta
 
 
@@ -84,6 +96,8 @@ def _pdf(dados, filtros):
         matriz = [[Paragraph(escape(c), rotulo) for c in colunas]]
         matriz.extend([[Paragraph(escape(str(c)), estilo) for c in linha] for linha in linhas])
         larguras = [doc.width - 102, 102] if len(colunas) == 2 else [doc.width - 390] + [65] * 6
+        if secao == 'Prazos por secretaria':
+            larguras = [doc.width - 383, 53, 58, 52, 62, 60, 98]
         tabela = Table(matriz, colWidths=larguras, repeatRows=1)
         tabela.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), verde),
@@ -92,6 +106,8 @@ def _pdf(dados, filtros):
         ]))
         blocos.append(tabela)
     blocos.append(Paragraph('Taxa = resolvidas / total, incluindo arquivadas. O traço indica ausência de base para cálculo. '
+                            'Cumprimento = resolvidas no prazo / resolvidas com prazo e histórico válido, '
+                            'segundo a última resolução e a secretaria atual. '
                             'O período filtra a data de cadastro, com o status atual das denúncias.', estilo))
 
     def rodape(canvas, documento):

@@ -10,7 +10,7 @@ from django.urls import reverse
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Anexo, Atividade, Bairro, Categoria, Denuncia, Usuario
 
 
@@ -115,7 +115,7 @@ class DenunciaAnonimaTests(TestCase):
         download = reverse('admin:core_denuncia_baixar_foto', args=[anexo.denuncia_id, anexo.pk])
         self.assertEqual(self.client.get(download).status_code, 302)
         equipe = get_user_model().objects.create_user(username='equipe', is_staff=True)
-        sessao_equipe(self.client, equipe)
+        sessao_global(self.client, equipe)
         self.assertEqual(self.client.get(download).status_code, 403)
 
         equipe.user_permissions.add(Permission.objects.get(
@@ -167,12 +167,12 @@ class PainelDenunciasTests(TestCase):
     def test_painel_restrito(self):
         for url in [self.lista, self.detalhe]:
             self.assertRedirects(self.client.get(url), reverse('admin:login') + '?next=' + url)
-        sessao_equipe(self.client, get_user_model().objects.create_user(username='sem-acesso', is_staff=True))
+        sessao_global(self.client, get_user_model().objects.create_user(username='sem-acesso', is_staff=True))
         for url in [self.lista, self.detalhe]:
             self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_resumo_e_detalhes_somente_leitura(self):
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
         self.assertContains(self.client.get(reverse('inicial')), self.lista)
         painel = self.client.get(self.lista)
         self.assertEqual(painel.context['totais_status'], [
@@ -187,7 +187,7 @@ class PainelDenunciasTests(TestCase):
         self.assertEqual(self.client.post(self.detalhe, {'status': 'Resolvida'}).status_code, 403)
 
     def test_busca_e_filtros(self):
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
         for parametros in (
             {'q': self.denuncia.protocolo.upper()},
             {'q': 'poste'},
@@ -211,7 +211,7 @@ class PainelDenunciasTests(TestCase):
             Denuncia.objects.filter(pk=self.denuncia.pk).update(usuario=perfil)
 
     def test_atendimento_registra_transicao_e_preserva_sigilo(self):
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
         dados = {'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Triagem interna'}
         self.assertEqual(self.client.post(url, dados).status_code, 403)
@@ -247,7 +247,7 @@ class PainelDenunciasTests(TestCase):
         self.equipe.user_permissions.add(Permission.objects.get(
             content_type__app_label='core', codename='change_denuncia',
         ))
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
         for status, motivo in [('Outra', 'Teste'), ('Recebida', 'Teste'), ('Resolvida', '  ')]:
             self.client.post(url, {'anterior': 'Recebida', 'status': status, 'justificativa': motivo})

@@ -6,6 +6,7 @@ from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
 from django.db.models.functions import Round, TruncMonth
 from django.utils import timezone
 
+from .encaminhamento import ENCERRADAS, faixas
 from .geografia import MUNICIPIOS
 from .models import Categoria, HistoricoStatus
 
@@ -79,8 +80,32 @@ def _meses(registros, inicio, fim):
     return _barras([{'nome': mes.strftime('%m/%Y'), 'total': por_mes.get(mes, 0)} for mes in meses])
 
 
+def _desempenho(registros, conclusao):
+    abertas = ~Q(status__in=ENCERRADAS)
+    avaliadas = Q(status='Resolvida', prazo__isnull=False, finalizada__isnull=False)
+    limites = faixas()
+    grupos = registros.filter(secretaria__isnull=False).alias(finalizada=Subquery(conclusao)).values(
+        'secretaria_id', 'secretaria__nome', 'secretaria__municipio',
+    ).annotate(
+        abertas=Count('pk', filter=abertas),
+        vencidas=Count('pk', filter=abertas & Q(**limites['vencido'])),
+        breve=Count('pk', filter=abertas & Q(**limites['breve'])),
+        avaliadas=Count('pk', filter=avaliadas),
+        pontuais=Count('pk', filter=avaliadas & Q(finalizada__lte=F('prazo'))),
+    ).order_by('-vencidas', '-breve', 'secretaria__municipio', 'secretaria__nome')
+    linhas = []
+    for grupo in grupos:
+        grupo['nome'] = f"{grupo['secretaria__nome']} · {grupo['secretaria__municipio']}"
+        base = grupo['avaliadas']
+        grupo['taxa'] = round(100 * grupo['pontuais'] / base, 1) if base else None
+        linhas.append(grupo)
+    return linhas
+
+
 def indicadores(registros, filtros):
-    resumo = _indicadores(registros.aggregate(**_contagens()))
+    resumo = _indicadores(registros.aggregate(
+        **_contagens(), sem_destino=Count('pk', filter=Q(secretaria__isnull=True) & ~Q(status__in=ENCERRADAS)),
+    ))
     conclusao = HistoricoStatus.objects.filter(
         denuncia_id=OuterRef('pk'), status_novo='Resolvida', data_alteracao__gte=OuterRef('data_criacao'),
     ).order_by('-data_alteracao', '-pk').values('data_alteracao')[:1]
@@ -105,6 +130,7 @@ def indicadores(registros, filtros):
     bairros = registros.values('bairro__nome', 'bairro__municipio').annotate(
         total=Count('pk')).order_by('-total', 'bairro__nome', 'bairro__municipio')[:10]
     return {
+        'secretarias': _desempenho(registros, conclusao),
         'resumo': resumo, 'cidades': cidades, 'meses': _meses(registros, filtros.get("inicio"), filtros["fim"]),
         'categorias': distribuicao('categoria__nome'), 'situacoes': distribuicao('status'),
         'bairros': _barras([{'nome': r['bairro__nome'] + ' · ' + (r['bairro__municipio'] or 'Sem município'),

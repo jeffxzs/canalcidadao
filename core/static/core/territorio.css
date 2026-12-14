@@ -45,3 +45,4 @@
     .filtros-territorio div { flex-basis:100%; }
     .territorio :is(input,select) { font-size:16px; }
 }
+#prazos th[scope="row"] { white-space: normal; min-width: 12rem; overflow-wrap: anywhere; }

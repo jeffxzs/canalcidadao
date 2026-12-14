@@ -1,0 +1,37 @@
+<section class="quadro" id="prazos">
+    <h2>Prazos por secretaria</h2>
+    <p>Denúncias abertas sem encaminhamento neste período <strong>· {{ dados.resumo.sem_destino }}</strong></p>
+    {% if dados.secretarias %}
+    <div class="rolagem" tabindex="0" role="region" aria-label="Desempenho das secretarias">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Secretaria</th>
+                    <th scope="col">Abertas</th>
+                    <th scope="col">Vencidas</th>
+                    <th scope="col">Vencem em até 24 h</th>
+                    <th scope="col">Avaliadas</th>
+                    <th scope="col">No prazo</th>
+                    <th scope="col">Cumprimento</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for setor in dados.secretarias %}
+                <tr>
+                    <th scope="row">{{ setor.nome }}</th>
+                    <td>{{ setor.abertas }}</td>
+                    <td>{{ setor.vencidas }}</td>
+                    <td>{{ setor.breve }}</td>
+                    <td>{{ setor.avaliadas }}</td>
+                    <td>{{ setor.pontuais }}</td>
+                    <td>{% if setor.taxa != None %}{{ setor.taxa }}%{% else %}Sem base{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="legenda">O cumprimento considera a última resolução das denúncias resolvidas com prazo e histórico válido. Cada denúncia conta apenas para a secretaria responsável atual.</p>
+    {% else %}
+    <p>Nenhuma denúncia encaminhada neste recorte.</p>
+    {% endif %}
+</section>

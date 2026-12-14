@@ -1,0 +1,34 @@
+{% if chave_retorno %}
+<section class="cartao pilha">
+    <h2>Como foi o atendimento?</h2>
+    {% if pode_avaliar %}
+    <form class="formulario" action="{% url 'retorno' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="chave" value="{{ chave_retorno }}">
+        <p><label for="nota">Sua avaliação</label>
+        <select id="nota" name="nota" required>
+            <option value="">Selecione uma nota</option>
+            <option value="1">1 · Muito insatisfeito</option>
+            <option value="2">2 · Insatisfeito</option>
+            <option value="3">3 · Regular</option>
+            <option value="4">4 · Satisfeito</option>
+            <option value="5">5 · Muito satisfeito</option>
+        </select></p>
+        <button class="botao botao--primario" type="submit" name="acao" value="avaliar">Enviar avaliação</button>
+    </form>
+    {% else %}<p>Esta resolução já recebeu uma avaliação.</p>{% endif %}
+    <details>
+        <summary>O problema continua?</summary>
+        <form class="formulario" action="{% url 'retorno' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="chave" value="{{ chave_retorno }}">
+            <p><label for="motivo">Motivo da reabertura</label>
+            <select id="motivo" name="motivo" required>
+                <option value="">Selecione o motivo</option>
+                {% for valor, texto in motivos.items %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+            </select></p>
+            <button class="botao botao--secundario" type="submit" name="acao" value="reabrir">Reabrir denúncia</button>
+        </form>
+    </details>
+</section>
+{% endif %}
