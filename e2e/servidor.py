@@ -34,7 +34,7 @@ def main():
         )
         settings.configure(**configuracao)
         django.setup()
-        from core.models import Bairro, Categoria, Denuncia
+        from core.models import Bairro, Categoria, Denuncia, Secretaria
         from core.apoio_testes import sessao_equipe
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Permission
@@ -68,9 +68,17 @@ def main():
                 if status == 'Resolvida':
                     evento = denuncia.historicos.create(status_antigo='Recebida', status_novo=status)
                     denuncia.historicos.filter(pk=evento.pk).update(data_alteracao=inicio + timedelta(hours=12 + i))
+        for nome in ['Obras', 'Serviços urbanos']:
+            Secretaria.objects.create(nome=nome, municipio='Natal', prazo_dias=5)
+        for perfil in ['celular', 'desktop']:
+            alvo = Denuncia.objects.create(
+                bairro=bairro, categoria=categoria, descricao='Triagem ' + perfil,
+                endereco='Exemplo', anonima=True, status='Recebida', prioridade='Normal',
+            )
+            (Path(os.environ['CIDADAON_TEST_MAIL']) / perfil).write_text(str(alvo.pk))
         equipe = get_user_model().objects.create_user('mapa-teste', is_staff=True)
         equipe.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio'],
+            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia'],
         ))
         cliente = Client()
         sessao_equipe(cliente, equipe)

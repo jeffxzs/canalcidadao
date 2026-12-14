@@ -311,3 +311,13 @@ Após instalar as dependências atualizadas e executar `python manage.py migrate
 - A evolução mostra os últimos 12 meses do intervalo, até o mês atual quando não há data final. Os demais indicadores cobrem todo o período. A lista de localidades mostra as dez mais frequentes. Registros antigos sem município permanecem nos totais.
 - O mapa usa os limites locais do IBGE e Leaflet.heat 1.0.1 (licença em `core/static/vendor/leaflet-heat/`). Somente pontos cadastrados alimentam a concentração relativa, agrupada em células de 0,01 grau. A intensidade depende do recorte e do zoom, sem ajuste por população ou gravidade. O OpenStreetMap recebe solicitações das imagens da região ao abrir o mapa.
 - Os relatórios contêm agregados, sem coordenadas, relatos ou dados de contato. Mantenha o uso interno, pois filtros muito específicos podem formar grupos pequenos.
+
+## Secretarias, encaminhamento e prazos
+
+Aplique a migração 0012 com `python manage.py migrate`. Em **Administração → Secretarias**, cadastre os destinos de cada município e defina prazos de 1 a 365 dias corridos. O município fica fixo após o cadastro. Desative destinos antigos para impedir novos envios e preservar as referências.
+
+- Para encaminhar, o operador precisa poder consultar a denúncia e ter `core.encaminhar_denuncia`. Essa permissão também libera o histórico interno de destinos, operadores e motivos. O cadastro de secretarias usa as permissões próprias do Django. O encaminhamento não restringe o acesso de leitura por município ou por equipe.
+- Abra **Denúncias → Sem encaminhamento**, escolha uma ocorrência e informe destino e motivo. Apenas secretarias ativas do município do bairro aparecem. Registros antigos sem município exigem correção do bairro. Nenhuma denúncia é distribuída automaticamente.
+- O primeiro encaminhamento fixa o vencimento. Transferir a denúncia ou alterar o prazo da secretaria não renova a contagem. A situação da denúncia é atualizada separadamente. Resolvidas e arquivadas saem das filas de prazo. Ao reabrir, volta a valer o prazo original.
+- Os contadores são recalculados ao abrir ou atualizar a lista e respeitam a busca e os filtros. O alerta de vencimento próximo cobre as próximas 24 horas. Não há envio por e-mail nem tarefa agendada.
+- O titular de uma denúncia identificada recebe o destino nas notificações do portal. O motivo interno fica fora da mensagem. Denúncias anônimas continuam com acompanhamento por protocolo.

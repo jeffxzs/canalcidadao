@@ -15,6 +15,7 @@
 {% block content %}
     {% if original %}
     {% if pontos %}{% include "mapa.html" %}{% endif %}
+    {% include "admin/core/denuncia/encaminhamento.html" %}
     <div class="atendimento">
         {% if form_status %}
         <form class="transicao" method="post" action="{% url 'admin:core_denuncia_status' original.pk %}">

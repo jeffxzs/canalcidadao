@@ -10,6 +10,15 @@
 {% block search %}
     <p><a class="button" href="{% url 'admin:core_denuncia_territorio' %}">Inteligência territorial</a></p>
     {{ block.super }}
+    {% if not request.GET.sla %}
+    <nav class="alertas-prazo" aria-label="Prazos das denúncias abertas nesta consulta">
+        <a href="{% querystring sla='vencido' p=None %}">Prazo vencido · {{ alertas.vencido }}</a>
+        <a href="{% querystring sla='breve' p=None %}">Vence em até 24 h · {{ alertas.breve }}</a>
+        <a href="{% querystring sla='pendente' p=None %}">Sem encaminhamento · {{ alertas.pendente }}</a>
+    </nav>
+    {% else %}
+    <p><a href="{% querystring sla=None p=None %}">Remover filtro de prazo</a></p>
+    {% endif %}
     {% if pontos %}{% include "mapa.html" with painel=True %}{% elif malha %}<p>Nenhuma denúncia com ponto nos filtros atuais.</p>{% endif %}
     <section class="resumo-denuncias" aria-label="Denúncias por status">
         {% if totais_status %}

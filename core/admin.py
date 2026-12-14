@@ -17,12 +17,14 @@ from django.utils.text import Truncator
 
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from .encaminhamento import ENCERRADAS, EncaminharForm, FiltroPrazo, alertas, situacao
 from .geografia import MALHA, ponto
 from .territorio import Filtros, densidade, indicadores
 from .relatorios import exportar
 from .atividades import Acao, registrar
 from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
+    Secretaria,
     Atividade,
     Categoria,
     Bairro,
@@ -66,6 +68,16 @@ class PerfilAdmin(admin.ModelAdmin):
     actions = None
 
 
+@admin.register(Secretaria)
+class SecretariaAdmin(admin.ModelAdmin):
+    list_display = ('nome', 'municipio', 'prazo_dias', 'ativa')
+    list_filter = ('municipio', 'ativa')
+    search_fields = ('nome',)
+
+    def get_readonly_fields(self, request, obj=None):
+        return ('municipio',) if obj else ()
+
+
 @admin.register(Denuncia)
 class DenunciaAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
@@ -98,6 +110,11 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if obj and change:
+            context['situacao_prazo'] = situacao(obj)
+            if request.user.has_perm('core.encaminhar_denuncia'):
+                context['transferencias'] = obj.encaminhamentos.select_related('operador')
+                if obj.status not in ENCERRADAS and obj.bairro.municipio:
+                    context['form_destino'] = EncaminharForm(obj)
             if request.method == 'GET':
                 registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia', obj.pk)
             if request.user.has_perm('core.ver_mapa') and obj.latitude is not None:
@@ -109,6 +126,29 @@ class DenunciaAdmin(admin.ModelAdmin):
             else:
                 context['eventos'] = eventos.values('status_antigo', 'status_novo', 'data_alteracao')
         return super().render_change_form(request, context, add, change, form_url, obj)
+
+    @transaction.atomic
+    def encaminhar(self, request, denuncia_id):
+        if not request.user.has_perm('core.encaminhar_denuncia'):
+            raise PermissionDenied
+        denuncia = get_object_or_404(self.get_queryset(request).select_for_update(), pk=denuncia_id)
+        if not self.has_view_permission(request, denuncia):
+            raise PermissionDenied
+        form = EncaminharForm(denuncia, request.POST)
+        if form.is_valid():
+            form.registrar(request.user)
+            messages.success(request, 'Encaminhamento registrado.')
+        else:
+            for erros in form.errors.values():
+                messages.error(request, ' '.join(erros))
+        return redirect('admin:core_denuncia_change', denuncia.pk)
+
+    @admin.display(description='Destino e prazo', ordering='prazo')
+    def destino_prazo(self, obj):
+        if not obj.secretaria_id:
+            return situacao(obj)
+        return format_html('{}<br><small>{} · {}</small>', obj.secretaria.nome, situacao(obj),
+                           timezone.localtime(obj.prazo).strftime('%d/%m/%Y %H:%M'))
 
     def atualizar_status(self, request, denuncia_id):
         denuncia = get_object_or_404(self.get_queryset(request), pk=denuncia_id)
@@ -144,11 +184,11 @@ class DenunciaAdmin(admin.ModelAdmin):
         return redirect('admin:core_denuncia_change', denuncia.pk)
 
     list_display = (
-        'identificador', 'resumo', 'categoria', 'bairro', 'etapa', 'prioridade', 'data_criacao',
+        'identificador', 'resumo', 'categoria', 'bairro', 'etapa', 'destino_prazo', 'prioridade', 'data_criacao',
     )
     list_display_links = ('identificador', 'resumo')
-    list_select_related = ('categoria', 'bairro')
-    list_filter = ('status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
+    list_select_related = ('categoria', 'bairro', 'secretaria')
+    list_filter = (FiltroPrazo, 'secretaria', 'status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
     ordering = ('-data_criacao', '-pk')
     list_per_page = 25
     search_fields = ('descricao', 'endereco')
@@ -187,6 +227,7 @@ class DenunciaAdmin(admin.ModelAdmin):
         contexto = getattr(resposta, 'context_data', None)
         if contexto and 'cl' in contexto:
             resultados = contexto['cl'].queryset
+            contexto['alertas'] = alertas(resultados)
             if request.user.has_perm('core.ver_mapa'):
                 georreferenciadas = resultados.filter(latitude__isnull=False).values(
                     'pk', 'latitude', 'longitude', 'status',
@@ -237,6 +278,8 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         return [
+            path('<int:denuncia_id>/encaminhar/', self.admin_site.admin_view(require_POST(self.encaminhar)),
+                 name='core_denuncia_encaminhar'),
             path('territorio/', self.admin_site.admin_view(require_GET(self.territorio)),
                  name='core_denuncia_territorio'),
             path(

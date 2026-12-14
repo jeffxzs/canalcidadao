@@ -1,0 +1,41 @@
+<div class="atendimento encaminhamento">
+    <section class="linha-tempo">
+        <h2>Responsável e prazo</h2>
+        {% if original.secretaria_id %}<strong>{{ original.secretaria }}</strong>{% endif %}
+        <p>{{ situacao_prazo }}{% if original.prazo %} · {{ original.prazo|date:"d/m/Y H:i" }}{% endif %}</p>
+        {% if not original.bairro.municipio %}
+            <p>Defina um bairro com município para encaminhar esta denúncia.</p>
+        {% endif %}
+        {% if transferencias %}
+        <ol aria-label="Histórico de encaminhamentos">
+            {% for evento in transferencias %}
+            <li>
+                <strong>{{ evento.destino }}</strong>
+                <small>{{ evento.criado|date:"d/m/Y H:i" }} · {{ evento.operador.get_username }}</small>
+                <p>{{ evento.motivo|linebreaksbr }}</p>
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </section>
+    {% if form_destino %}
+    <form method="post" class="transicao" action="{% url 'admin:core_denuncia_encaminhar' original.pk %}">
+        <h2>{% if original.secretaria_id %}Transferir denúncia{% else %}Encaminhar denúncia{% endif %}</h2>
+        {% if form_destino.fields.secretaria.queryset.exists %}
+            {% csrf_token %}
+            {% if original.prazo %}
+                <p>A transferência mantém o prazo original.</p>
+            {% else %}
+                <p>O prazo da secretaria começa no envio e conta dias corridos.</p>
+            {% endif %}
+            {{ form_destino.as_div }}
+            <button class="button" type="submit">Confirmar encaminhamento</button>
+        {% else %}
+            <p>Nenhum outro destino ativo em {{ original.bairro.municipio }}.</p>
+        {% endif %}
+        {% if perms.core.add_secretaria %}
+            <p><a href="{% url 'admin:core_secretaria_add' %}">Cadastrar secretaria</a></p>
+        {% endif %}
+    </form>
+    {% endif %}
+</div>

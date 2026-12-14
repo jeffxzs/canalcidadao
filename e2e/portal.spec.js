@@ -192,3 +192,20 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
     expect((await download).suggestedFilename()).toMatch(new RegExp('\\.' + formato + '$'));
   }
 });
+
+test('encaminha e transfere a denúncia mantendo o histórico', async ({ context, page, baseURL }, info) => {
+  const ler = nome => fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/' + nome, 'utf8');
+  await context.addCookies([{ name: 'sessionid', value: ler('equipe'), url: baseURL }]);
+  await page.goto('/admin/core/denuncia/' + ler(info.project.name) + '/change/');
+  const painel = page.locator('.encaminhamento');
+  for (const secretaria of ['Obras', 'Serviços urbanos']) {
+    await painel.getByLabel('Secretaria de destino').selectOption({ label: secretaria + ' · Natal' });
+    await painel.getByLabel('Motivo interno').fill('Justificativa de teste');
+    await painel.getByRole('button', { name: 'Confirmar encaminhamento' }).click();
+    await expect(painel.locator('section > strong')).toHaveText(secretaria + ' · Natal');
+  }
+  await expect(painel.locator('li')).toHaveCount(2);
+  await expect(painel).toContainText('Mais de 24 h');
+  const { violations } = await new AxeBuilder({ page }).include('.encaminhamento').analyze();
+  expect(violations.map(v => v.id)).toEqual([]);
+});

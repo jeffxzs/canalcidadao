@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -76,7 +77,29 @@ def sincronizar_perfil(sender, instance, created, raw, using, update_fields, **k
     )
 
 
+class Secretaria(models.Model):
+    nome = models.CharField(max_length=100)
+    municipio = models.CharField('município', max_length=40, choices=MUNICIPIOS)
+    prazo_dias = models.PositiveSmallIntegerField(
+        'prazo em dias corridos', validators=[MinValueValidator(1), MaxValueValidator(365)],
+        help_text='De 1 a 365 dias. Vale apenas para novos encaminhamentos iniciais.',
+    )
+    ativa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['municipio', 'nome']
+        constraints = [
+            models.UniqueConstraint(fields=['municipio', 'nome'], name='secretaria_municipal_unica'),
+            models.CheckConstraint(condition=models.Q(prazo_dias__range=(1, 365)), name='prazo_valido'),
+        ]
+
+    def __str__(self):
+        return f'{self.nome} · {self.municipio}'
+
+
 class Denuncia(models.Model):
+    secretaria = models.ForeignKey(Secretaria, on_delete=models.PROTECT, null=True, editable=False)
+    prazo = models.DateTimeField(null=True, editable=False, db_index=True)
     id_denuncia = models.AutoField(primary_key=True)
     protocolo = models.UUIDField(unique=True, null=True, editable=False)
 
@@ -124,6 +147,8 @@ class Denuncia(models.Model):
     def clean(self):
         super().clean()
         if self.bairro_id:
+            if self.secretaria_id and self.secretaria.municipio != self.bairro.municipio:
+                raise ValidationError('O bairro deve pertencer ao município da secretaria responsável.')
             validar_ponto(self.latitude, self.longitude, self.bairro.municipio)
 
     class Meta:
@@ -131,6 +156,7 @@ class Denuncia(models.Model):
         indexes = [models.Index(fields=['usuario', '-data_atualizacao', '-id_denuncia'], name='denuncia_conta_data')]
         verbose_name = 'denúncia'
         permissions = [
+            ('encaminhar_denuncia', 'Pode encaminhar denúncias e consultar motivos internos'),
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
             ('ver_mapa', 'Pode consultar coordenadas e mapas das denúncias'),
             ('exportar_relatorio', 'Pode exportar relatórios territoriais agregados'),
@@ -172,6 +198,18 @@ class Anexo(models.Model):
 
     class Meta:
         db_table = 'anexo'
+
+
+class Encaminhamento(models.Model):
+    denuncia = models.ForeignKey(Denuncia, related_name='encaminhamentos', on_delete=models.CASCADE)
+    secretaria = models.ForeignKey(Secretaria, on_delete=models.PROTECT)
+    destino = models.CharField(max_length=150)
+    operador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    motivo = models.TextField()
+    criado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
 
 
 class HistoricoStatus(models.Model):
@@ -242,6 +280,7 @@ class Atividade(models.Model):
         SAIR = 'sair', 'Saiu'
         NEGADO = 'negado', 'Acesso negado'
         CONSULTAR = 'consultar', 'Consultou denúncia'
+        ENCAMINHAR = 'encaminhar', 'Encaminhou denúncia'
         EXPORTAR = 'exportar', 'Exportou relatório territorial'
         FOTO = 'foto', 'Download autorizado'
         STATUS = 'status', 'Mudou o status'
