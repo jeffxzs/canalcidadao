@@ -1,0 +1,52 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'core/mapa.css' %}">
+<script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script defer src="{% static 'core/mapa.js' %}"></script>
+{{ malha|json_script:"malha-mapa" }}
+{% if pontos %}{{ pontos|json_script:"pontos-mapa" }}{% endif %}
+<section class="geo" aria-label="Mapa da ocorrência" {% if editar_mapa %}data-editar{% endif %} hidden>
+    <div class="geo-titulo">
+        <strong>{% if editar_mapa %}Local da ocorrência (opcional){% elif painel %}Mapa das denúncias{% else %}Local da ocorrência{% endif %}</strong>
+        {% if painel %}<span>{{ pontos|length }} com localização</span>{% endif %}
+    </div>
+    {% if mapa_limitado %}<p>Exibindo os primeiros 300 pontos. Refine os filtros para reduzir a seleção.</p>{% endif %}
+    {% if editar_mapa %}
+        <p>Marque o local do problema, que pode ser diferente de onde você está. O ponto não aparece na consulta pública.</p>
+        <div data-confirmado hidden>
+            <span data-resumo></span>
+            <button type="button" data-remover>Remover ponto</button>
+        </div>
+    {% endif %}
+    <p>Ao abrir o mapa, seu navegador solicita ao OpenStreetMap imagens da região visualizada.</p>
+    <button type="button" data-abrir aria-expanded="false" aria-controls="mapa-painel">Abrir mapa</button>
+    <div id="mapa-painel" hidden>
+        {% if editar_mapa %}
+        <label for="mapa-cep">CEP da ocorrência (opcional)</label>
+        <div class="geo-linha">
+            <input id="mapa-cep" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="00000-000" aria-describedby="aviso-cep">
+            <button type="button" data-buscar>Buscar CEP</button>
+        </div>
+        <small id="aviso-cep">A busca envia o CEP à BrasilAPI. O resultado é aproximado.</small>
+        <div class="geo-linha">
+            <select aria-label="Centralizar mapa no município" data-cidade>
+                <option value="">Toda a região</option>
+                {% for area in malha.features %}<option>{{ area.properties.nome }}</option>{% endfor %}
+            </select>
+            <button type="button" data-gps>Usar minha localização</button>
+        </div>
+        <p id="mapa-ajuda">Toque no mapa ou mova-o com as setas. Use + e − para ajustar o zoom e confirme o centro da mira.</p>
+        {% elif painel %}
+        <button type="button" data-agrupar aria-pressed="true">Agrupar pontos próximos</button>
+        {% endif %}
+        <div class="geo-quadro">
+            <div id="mapa" role="region" aria-label="Mapa interativo" {% if editar_mapa %}aria-describedby="mapa-ajuda"{% endif %}></div>
+            {% if editar_mapa %}<span class="geo-mira" aria-hidden="true"></span>{% endif %}
+        </div>
+        <div data-aviso role="status"></div>
+        <div data-falha hidden>Não foi possível carregar parte do mapa. Confira sua conexão.</div>
+        {% if editar_mapa %}
+        <button type="button" data-confirmar>Confirmar ponto</button>
+        {% endif %}
+    </div>
+</section>

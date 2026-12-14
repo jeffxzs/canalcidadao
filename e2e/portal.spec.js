@@ -34,7 +34,7 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   await page.goto('/denuncias/anonima/');
   await page.getByLabel('Descrição da ocorrência').fill('Lixeira quebrada na praça');
   await page.getByLabel('Endereço da ocorrência').fill('Rua de Teste');
-  await page.getByLabel('Bairro').selectOption({ label: 'Centro' });
+  await page.getByLabel('Bairro').selectOption({ label: 'Centro · Goianinha' });
   await page.getByLabel('Categoria').selectOption({ label: 'Limpeza' });
   await page.getByRole('button', { name: 'Enviar denúncia' }).click();
   const codigo = page.locator('main code');
@@ -103,4 +103,69 @@ test('recuperação pelo login e link inválido', async ({ page }) => {
   await verificar(page);
   await page.getByRole('link', { name: 'Solicitar novo link' }).click();
   await expect(page).toHaveURL(/\/senha\/recuperar\/$/);
+});
+
+test('mapa opcional, GPS e envio de ponto confirmado', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -6.26617, longitude: -35.20969, accuracy: 9 });
+  let imagens = 0;
+  await page.route('https://tile.openstreetmap.org/**', route => {
+    imagens++;
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' });
+  });
+  await page.goto('/denuncias/anonima/');
+  await page.getByLabel('Bairro').selectOption({ label: 'Centro · Goianinha' });
+  expect(imagens).toBe(0);
+  await page.getByRole('button', { name: 'Abrir mapa' }).click();
+  await page.getByRole('button', { name: 'Usar minha localização' }).click();
+  await expect(page.locator('[data-aviso]')).toContainText('Precisão');
+  await expect(page.locator('#id_latitude')).toHaveValue('');
+  await page.getByRole('button', { name: 'Confirmar ponto' }).click();
+  await expect(page.locator('[data-aviso]')).toContainText('confirmado em Goianinha');
+  await verificar(page);
+  expect(imagens).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Remover ponto' }).click();
+  await expect(page.locator('#id_latitude')).toHaveValue('');
+  await page.locator('#mapa').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Confirmar ponto' }).click();
+  await page.getByLabel('Descrição da ocorrência').fill('Lixeira na calçada');
+  await page.getByLabel('Endereço da ocorrência').fill('Rua de Teste');
+  await page.getByLabel('Categoria').selectOption({ label: 'Limpeza' });
+  await page.getByRole('button', { name: 'Enviar denúncia' }).click();
+  await expect(page.getByRole('heading', { name: 'Denúncia recebida' })).toBeVisible();
+});
+
+test('CEP, ponto fora da cobertura e falha do mapa', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -23.54, longitude: -46.63 });
+  await page.route('https://brasilapi.com.br/api/cep/v2/59090000', route => route.fulfill({
+    json: { state: 'RN', city: 'Natal', street: 'Av. Exemplo', neighborhood: 'Ponta Negra',
+      location: { coordinates: { latitude: '-5.875', longitude: '-35.18' } } },
+  }));
+  await page.goto('/denuncias/anonima/');
+  await page.getByRole('button', { name: 'Abrir mapa' }).click();
+  await expect(page.locator('[data-falha]')).toBeVisible();
+  await page.getByRole('button', { name: 'Usar minha localização' }).click();
+  await expect(page.locator('[data-aviso]')).toContainText('fora da área');
+  await page.getByLabel('CEP da ocorrência').fill('59090-000');
+  await page.getByRole('button', { name: 'Buscar CEP' }).click();
+  await expect(page.getByLabel('Endereço da ocorrência')).toHaveValue('Av. Exemplo');
+  await expect(page.locator('#id_latitude')).toHaveValue('');
+  await page.getByRole('button', { name: 'Confirmar ponto' }).click();
+  await expect(page.locator('[data-aviso]')).toContainText('confirmado em Natal');
+  await page.getByLabel('Bairro').selectOption({ label: 'Centro · Canguaretama' });
+  await expect(page.locator('#id_longitude')).toHaveValue('');
+});
+
+test('equipe abre o mapa filtrado e navega até o registro', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/core/denuncia/?bairro__municipio__exact=Canguaretama');
+  await page.getByRole('button', { name: 'Abrir mapa' }).click();
+  await page.locator('.geo-ponto').first().click();
+  await page.locator('.geo-links a').first().click();
+  await expect(page.getByRole('heading', { name: /Denúncia #/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir mapa' }).click();
+  await expect(page.locator('.geo-ponto')).toBeVisible();
 });

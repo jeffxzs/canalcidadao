@@ -242,3 +242,58 @@ Não guarda a justificativa, conteúdo, IP, código, protocolo ou parâmetros da
 requisição. O histórico de status e o log nativo do Django são separados.
 Não há retroatividade, garantia de imutabilidade contra acesso direto ao banco
 ou captura de alterações por SQL externo. Defina retenção e custódia antes do piloto.
+
+## Cobertura territorial e mapa opcional
+
+O formulário aceita denúncias em Goianinha, Canguaretama e Natal (RN). Instale
+os requisitos atualizados e aplique as migrações 0009 e 0010. A primeira inclui
+município no bairro, restringe o par latitude/longitude e cria a permissão de
+mapas. A segunda cadastra uma lista inicial de localidades, sem atribuir os bairros
+fictícios antigos a municípios reais. A reversão de 0010 mantém os cadastros para
+evitar perda de vínculos. Guarde uma cópia antes de migrar.
+
+Selecione **Bairro e município**. Se necessário, escolha **Outra localidade**
+do município e informe o bairro no endereço. A lista é inicial e pode ser
+ampliada pela equipe. Sem GPS, JavaScript ou mapas, o fluxo de texto continua
+disponível. Para anexar uma posição, abra o mapa, aproxime até ver a rua, ajuste
+a mira com toque ou teclado e pressione **Confirmar ponto**. Mover o mapa
+sozinho não muda uma marcação confirmada. Confira o ponto antes de enviar.
+
+O servidor usa Shapely para verificar a cobertura da geometria do município
+do bairro escolhido. Coordenadas decimais têm seis casas. A validação inclui
+as bordas dos polígonos. Não confirma bairro, número de porta, presença física
+nem veracidade do relato. Há incerteza perto de divisas. Sem ponto, o município
+é apenas o declarado. As geometrias ficam em `core/dados/municipios.geojson`
+e não são consultadas em serviços externos durante o envio.
+
+Fontes e dependências:
+
+- IBGE, API de Malhas v3, GeoJSON com qualidade máxima, consultada em 14/12/2026.
+  [Goianinha](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2404200?formato=application/vnd.geo+json&qualidade=maxima),
+  [Canguaretama](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2402204?formato=application/vnd.geo+json&qualidade=maxima)
+  e [Natal](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2408102?formato=application/vnd.geo+json&qualidade=maxima).
+  Para atualizar, confira os códigos, preserve o campo nome e repita os testes.
+- [Leaflet 1.9.4](https://leafletjs.com/) distribuído localmente em
+  `core/static/vendor/leaflet`, licença BSD-2-Clause incluída.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) fornece a cartografia
+  ao abrir o mapa. O provedor recebe IP e região visualizada, que pode ser
+  sensível. Antes de ampliar o uso, revise privacidade, disponibilidade e
+  [política de uso](https://operations.osmfoundation.org/policies/tiles/).
+  Considere um servidor de mapas próprio para implantação sensível.
+- [BrasilAPI CEP v2](https://brasilapi.com.br/docs) recebe o CEP na busca
+  voluntária. O resultado pode indicar o centro da cidade. Não substitui
+  endereço ou bairro já preenchido. O GPS só é solicitado por ação explícita
+  em HTTPS ou localhost. Nenhum desses serviços recebe o texto da denúncia
+  pelo componente de mapa.
+
+No painel, conceda **core.ver_mapa** além do acesso a denúncias somente a
+operadores autorizados. O mapa usa os filtros e a ordem da lista e mostra
+até 300 pontos, com agrupamento opcional. O envio dos pontos ao painel gera
+um evento de consulta a `core.denuncia.mapa`. Pessoas autorizadas podem abrir
+o registro pelo marcador. Não há mapa público. O titular autenticado pode
+ver o próprio ponto e a consulta por protocolo continua limitada ao status.
+
+Os testes de navegador usam uma sessão de equipe descartável e simulam
+GPS, CEP, falhas de rede e blocos de cartografia. Não precisam de chaves
+externas. Testes com dispositivos físicos e validação municipal das localidades
+ficam para a homologação.

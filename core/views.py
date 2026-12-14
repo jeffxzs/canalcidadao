@@ -19,6 +19,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .geografia import MALHA, ponto
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
     ConfirmarCadastroForm, EntrarForm, RegistroDenunciaForm, UsuarioForm,
@@ -157,7 +158,9 @@ def registrar_denuncia(request, perfil):
     else:
         form = RegistroDenunciaForm(perfil=perfil)
 
-    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None})
+    return render(request, 'denuncia_form.html', {
+        'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None, 'malha': MALHA,
+    })
 
 
 @never_cache
@@ -182,7 +185,10 @@ def minha_denuncia(request, pk):
     etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
         'status_antigo', 'status_novo', 'data_alteracao',
     )
-    return render(request, 'minha_denuncia.html', {'denuncia': denuncia, 'etapas': etapas})
+    return render(request, 'minha_denuncia.html', {
+        'denuncia': denuncia, 'etapas': etapas, 'malha': MALHA,
+        'pontos': [ponto(denuncia)] if denuncia.latitude is not None else [],
+    })
 
 
 @login_required

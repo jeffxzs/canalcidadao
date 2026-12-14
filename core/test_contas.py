@@ -53,7 +53,7 @@ class ContasTests(TestCase):
         recibo = self.client.post(url, {
             'envio': formulario['envio'].value(),
             'usuario': Usuario.objects.get().pk,
-            'bairro': Bairro.objects.create(nome='Centro').pk,
+            'bairro': Bairro.objects.create(municipio='Goianinha', nome='Centro').pk,
             'categoria': Categoria.objects.create(nome='Limpeza').pk,
             'descricao': 'Lixeira cheia', 'endereco': 'Rua Central',
         })
@@ -127,4 +127,4 @@ class PermissoesTests(TestCase):
         self.assertEqual(resposta.status_code, 200)
         self.assertNotContains(resposta, reverse('bairro_cadastro'))
         self.assertEqual(self.client.post(reverse('bairro_cadastro'), {'nome': 'Centro'}).status_code, 403)
-        self.assertFalse(Bairro.objects.exists())
+        self.assertFalse(Bairro.objects.filter(nome='Centro', municipio='').exists())

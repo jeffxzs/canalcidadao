@@ -90,9 +90,13 @@ class CategoriaForm(forms.ModelForm):
 
 
 class BairroForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['municipio'].required = not self.instance.pk or bool(self.instance.municipio)
+
     class Meta:
         model = Bairro
-        fields = ['nome', 'descricao']
+        fields = ['nome', 'municipio', 'descricao']
 
 
 class UsuarioForm(forms.ModelForm):
@@ -139,11 +143,14 @@ class RegistroDenunciaForm(forms.ModelForm):
 
     class Meta:
         model = Denuncia
-        fields = ['descricao', 'endereco', 'bairro', 'categoria']
+        fields = ['descricao', 'endereco', 'bairro', 'categoria', 'latitude', 'longitude']
+        widgets = {'latitude': forms.HiddenInput(), 'longitude': forms.HiddenInput()}
         labels = {'descricao': 'Descrição da ocorrência', 'endereco': 'Endereço da ocorrência'}
 
     def __init__(self, *args, perfil=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['bairro'].queryset = Bairro.objects.exclude(municipio='').order_by('municipio', 'nome')
+        self.fields['bairro'].label = 'Bairro e município'
         self.salt_envio = self.SALT_ENVIO if perfil is None else f'core.denuncia-conta.{perfil.pk}'
         if not self.is_bound:
             self.initial['envio'] = signing.dumps(uuid4().hex, salt=self.salt_envio)

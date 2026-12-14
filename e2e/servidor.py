@@ -30,11 +30,28 @@ def main():
         )
         settings.configure(**configuracao)
         django.setup()
-        from core.models import Bairro, Categoria
+        from core.models import Bairro, Categoria, Denuncia
+        from core.apoio_testes import sessao_equipe
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+        from django.test import Client
 
         call_command('migrate', interactive=False, verbosity=0)
-        Bairro.objects.create(nome='Centro')
-        Categoria.objects.create(nome='Limpeza')
+        categoria = Categoria.objects.create(nome='Limpeza')
+        bairro = Bairro.objects.get(nome='Centro', municipio='Canguaretama')
+        Denuncia.objects.create(
+            categoria=categoria, bairro=bairro, anonima=True, status='Recebida',
+            endereco='Exemplo', descricao='Mapa de teste', prioridade='Normal',
+            latitude='-6.380000', longitude='-35.128890',
+        )
+        equipe = get_user_model().objects.create_user('mapa-teste', is_staff=True)
+        equipe.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa'],
+        ))
+        cliente = Client()
+        sessao_equipe(cliente, equipe)
+        # Sessão exclusiva da base descartável, sem credenciais da aplicação local.
+        (Path(os.environ['CIDADAON_TEST_MAIL']) / 'equipe').write_text(cliente.session.session_key)
         call_command('runserver', '127.0.0.1:8765', use_reloader=False, verbosity=0)
 
 

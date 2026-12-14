@@ -16,7 +16,7 @@ from .models import Anexo, Atividade, Bairro, Categoria, Denuncia, Usuario
 
 class DenunciaAnonimaTests(TestCase):
     def setUp(self):
-        bairro = Bairro.objects.create(nome='Centro', descricao='Bairro central')
+        bairro = Bairro.objects.create(municipio='Goianinha', nome='Centro', descricao='Bairro central')
         categoria = Categoria.objects.create(
             nome='Iluminação', descricao='Luzes públicas', icone='luz', cor='azul',
         )

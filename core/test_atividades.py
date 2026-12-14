@@ -19,8 +19,8 @@ class AtividadeTests(TestCase):
 
     def test_cadastro_e_exclusao_sem_conteudo(self):
         self.permitir('add_bairro', 'delete_bairro', 'view_bairro')
-        self.client.post(reverse('bairro_cadastro'), {'nome': 'Nome privado', 'descricao': 'Sigilo'})
-        pk = Bairro.objects.get().pk
+        self.client.post(reverse('bairro_cadastro'), {'municipio': 'Natal', 'nome': 'Nome privado', 'descricao': 'Sigilo'})
+        pk = Bairro.objects.get(nome='Nome privado').pk
         self.client.post(reverse('bairro_remover', args=[pk]))
         eventos = Atividade.objects.filter(operador_id=self.equipe.pk, recurso='core.bairro', alvo=pk)
         self.assertCountEqual(eventos.values_list('acao', flat=True), ['criar', 'excluir'])
@@ -28,9 +28,9 @@ class AtividadeTests(TestCase):
 
     def test_admin_nativo(self):
         self.permitir('add_bairro', 'view_bairro')
-        self.client.post(reverse('admin:core_bairro_add'), {'nome': 'Teste', 'descricao': 'Exemplo'})
+        self.client.post(reverse('admin:core_bairro_add'), {'nome': 'Teste', 'municipio': 'Natal', 'descricao': 'Exemplo'})
         self.assertTrue(Atividade.objects.filter(acao='criar', recurso='core.bairro',
-                                                 alvo=Bairro.objects.get().pk).exists())
+                                                 alvo=Bairro.objects.get(nome='Teste').pk).exists())
 
     def test_leitura_restrita_e_sem_edicao(self):
         url = reverse('admin:core_atividade_changelist')

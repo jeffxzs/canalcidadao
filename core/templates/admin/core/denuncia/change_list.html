@@ -9,6 +9,7 @@
 
 {% block search %}
     {{ block.super }}
+    {% if pontos %}{% include "mapa.html" with painel=True %}{% elif malha %}<p>Nenhuma denúncia com ponto nos filtros atuais.</p>{% endif %}
     <section class="resumo-denuncias" aria-label="Denúncias por status">
         {% if totais_status %}
             <dl>

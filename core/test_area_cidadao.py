@@ -21,7 +21,7 @@ class AreaCidadaoTests(TestCase):
             content_type__app_label='core', codename__in=['view_denuncia', 'atualizar_status'],
         ))
         cls.dados = {
-            'bairro': Bairro.objects.create(nome='Centro').pk,
+            'bairro': Bairro.objects.create(municipio='Goianinha', nome='Centro').pk,
             'categoria': Categoria.objects.create(nome='Limpeza').pk,
             'endereco': 'Rua Central', 'descricao': 'Lixeira quebrada',
         }

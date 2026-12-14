@@ -15,8 +15,9 @@ from django.utils.text import Truncator
 
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from .geografia import MALHA, ponto
 from .atividades import Acao, registrar
-from .forms import AtualizacaoStatusForm, LoginAdminForm
+from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
     Atividade,
     Categoria,
@@ -34,8 +35,14 @@ admin.site.site_title = 'Canal Cidadão'
 admin.site.index_title = 'Administração'
 
 admin.site.register(Categoria)
-admin.site.register(Bairro)
 admin.site.register(Notificacao)
+
+
+@admin.register(Bairro)
+class BairroAdmin(admin.ModelAdmin):
+    form = BairroForm
+    list_display = ('nome', 'municipio')
+    list_filter = ('municipio',)
 
 
 @admin.register(Usuario)
@@ -74,6 +81,8 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         campos = super().get_fieldsets(request, obj)
+        if request.user.has_perm('core.ver_mapa'):
+            campos = (*campos, ('Coordenadas', {'fields': (('latitude', 'longitude'),)}))
         if obj and self.pode_baixar_foto(request, obj):
             return (*campos, ('Anexos', {'fields': ('fotos',)}))
         return campos
@@ -87,6 +96,8 @@ class DenunciaAdmin(admin.ModelAdmin):
         if obj and change:
             if request.method == 'GET':
                 registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia', obj.pk)
+            if request.user.has_perm('core.ver_mapa') and obj.latitude is not None:
+                context.update(malha=MALHA, pontos=[ponto(obj)])
             eventos = obj.historicos.order_by('-data_alteracao', '-pk')
             if self.pode_atualizar(request, obj):
                 context['eventos'] = eventos.select_related('operador', 'usuario_alteracao')
@@ -133,7 +144,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     )
     list_display_links = ('identificador', 'resumo')
     list_select_related = ('categoria', 'bairro')
-    list_filter = ('status', 'prioridade', 'categoria', 'bairro', 'data_criacao')
+    list_filter = ('status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
     ordering = ('-data_criacao', '-pk')
     list_per_page = 25
     search_fields = ('descricao', 'endereco')
@@ -142,7 +153,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Atendimento', {'fields': ('protocolo', 'status', 'prioridade', 'data_criacao', 'data_atualizacao')}),
         ('Ocorrência', {'fields': ('categoria', 'descricao')}),
-        ('Localização', {'fields': ('bairro', 'endereco', ('latitude', 'longitude'))}),
+        ('Localização', {'fields': ('bairro', 'endereco')}),
         ('Registro', {'fields': ('anonima', 'usuario', 'avaliacao')}),
     )
 
@@ -172,6 +183,19 @@ class DenunciaAdmin(admin.ModelAdmin):
         contexto = getattr(resposta, 'context_data', None)
         if contexto and 'cl' in contexto:
             resultados = contexto['cl'].queryset
+            if request.user.has_perm('core.ver_mapa'):
+                georreferenciadas = resultados.filter(latitude__isnull=False).values(
+                    'pk', 'latitude', 'longitude', 'status',
+                )[:301]
+                pontos = [
+                    {'lat': float(r['latitude']), 'lng': float(r['longitude']),
+                     'id': r['pk'], 'status': r['status'],
+                     'url': reverse('admin:core_denuncia_change', args=[r['pk']])}
+                    for r in georreferenciadas
+                ]
+                contexto.update(malha=MALHA, pontos=pontos[:300], mapa_limitado=len(pontos) > 300)
+                if pontos and request.method == 'GET':
+                    registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia.mapa')
             contexto['title'] = 'Painel de denúncias'
             contexto['totais_status'] = list(
                 resultados.values('status').annotate(total=Count('pk')).order_by('status')
