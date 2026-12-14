@@ -19,3 +19,12 @@ python manage.py collectstatic --dry-run --noinput --verbosity 0
 python scripts/copia_sqlite.py "$DJANGO_DB_PATH" "$temporario/backup"
 python scripts/copia_sqlite.py "$temporario/backup" "$temporario/restaurado"
 DJANGO_DB_PATH="$temporario/restaurado" python manage.py migrate --check
+DJANGO_DB_PATH="$temporario/restaurado" python manage.py shell -c "
+from django.test import Client
+cliente = Client(HTTP_HOST='cidadaon.example')
+for caminho in ('/saude/', '/saude/prontidao/'):
+    resposta = cliente.get(caminho, secure=True)
+    if resposta.status_code != 200 or resposta.json() != {'estado': 'ok'}:
+        raise SystemExit('Falha de disponibilidade na restauração isolada.')
+print('Aplicação e leitura da base restaurada disponíveis.')
+"

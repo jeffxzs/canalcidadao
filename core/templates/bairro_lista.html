@@ -19,7 +19,7 @@
     {% for obj in lista %}
         <tr>
             <td class="num">{{ obj.pk }}</td>
-            <td><strong>{{ obj.nome }}</strong></td>
+            <td><strong>{{ obj }}</strong></td>
             <td>{{ obj.descricao|truncatechars:80 }}</td>
             <td class="tabela__acoes">
                 {% if perms.core.change_bairro %}<a href="{% url 'bairro_editar' obj.pk %}">Editar</a>{% endif %}

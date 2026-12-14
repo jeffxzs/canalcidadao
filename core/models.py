@@ -1,7 +1,11 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+
+from .geografia import MUNICIPIOS, validar_ponto
+
 
 class Categoria(models.Model):
     id_categoria = models.AutoField(primary_key=True)
@@ -18,12 +22,20 @@ class Categoria(models.Model):
 
 
 class Bairro(models.Model):
+    municipio = models.CharField('município', max_length=40, choices=MUNICIPIOS, blank=True, default='')
     id_bairro = models.AutoField(primary_key=True)
     nome = models.CharField(max_length=100)
     descricao = models.TextField()
 
     def __str__(self):
-        return self.nome
+        return f'{self.nome} · {self.municipio}' if self.municipio else self.nome
+
+    def clean(self):
+        super().clean()
+        if self.pk and Bairro.objects.filter(pk=self.pk, denuncias__isnull=False).exclude(
+            municipio=self.municipio,
+        ).exists():
+            raise ValidationError('Não altere o município de um bairro com denúncias vinculadas.')
 
     class Meta:
         db_table = 'bairro'
@@ -109,15 +121,30 @@ class Denuncia(models.Model):
     data_criacao = models.DateTimeField(auto_now_add=True)
     data_atualizacao = models.DateTimeField(auto_now=True)
 
+    def clean(self):
+        super().clean()
+        if self.bairro_id:
+            validar_ponto(self.latitude, self.longitude, self.bairro.municipio)
+
     class Meta:
         db_table = 'denuncia'
         indexes = [models.Index(fields=['usuario', '-data_atualizacao', '-id_denuncia'], name='denuncia_conta_data')]
         verbose_name = 'denúncia'
         permissions = [
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
+            ('ver_mapa', 'Pode consultar coordenadas e mapas das denúncias'),
+            ('exportar_relatorio', 'Pode exportar relatórios territoriais agregados'),
             ('baixar_foto', 'Pode baixar fotos de denúncias'),
         ]
         constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(latitude__isnull=True, longitude__isnull=True)
+                    | models.Q(latitude__isnull=False, longitude__isnull=False,
+                               latitude__range=(-90, 90), longitude__range=(-180, 180))
+                ),
+                name='denuncia_coordenadas_validas',
+            ),
             models.CheckConstraint(
                 condition=models.Q(anonima=False) | models.Q(usuario__isnull=True),
                 name='denuncia_anonima_sem_usuario',
@@ -207,3 +234,35 @@ class Notificacao(models.Model):
         db_table = 'notificacao'
         indexes = [models.Index(fields=['usuario', '-data_envio', '-id_notificacao'], name='aviso_conta_data')]
 
+
+
+class Atividade(models.Model):
+    class Acao(models.TextChoices):
+        ENTRAR = 'entrar', 'Entrou com segundo fator'
+        SAIR = 'sair', 'Saiu'
+        NEGADO = 'negado', 'Acesso negado'
+        CONSULTAR = 'consultar', 'Consultou denúncia'
+        EXPORTAR = 'exportar', 'Exportou relatório territorial'
+        FOTO = 'foto', 'Download autorizado'
+        STATUS = 'status', 'Mudou o status'
+        CRIAR = 'criar', 'Criou'
+        EDITAR = 'editar', 'Editou'
+        EXCLUIR = 'excluir', 'Excluiu'
+        VINCULAR = 'vincular', 'Vinculou autenticador no terminal'
+        SUBSTITUIR = 'substituir', 'Substituiu autenticador no terminal'
+
+    # Preserva o identificador mesmo após exclusão do operador.
+    operador_id = models.PositiveBigIntegerField('ID do operador', null=True, db_index=True)
+    instante = models.DateTimeField(auto_now_add=True, db_index=True)
+    acao = models.CharField('ação', max_length=20, choices=Acao)
+    recurso = models.CharField(max_length=100)
+    alvo = models.PositiveBigIntegerField('ID do registro', null=True)
+
+    class Meta:
+        ordering = ('-instante', '-pk')
+        default_permissions = ('view',)
+        verbose_name = 'atividade administrativa'
+        verbose_name_plural = 'atividades administrativas'
+
+    def __str__(self):
+        return f'{self.get_acao_display()} · {self.recurso} #{self.alvo or "—"}'

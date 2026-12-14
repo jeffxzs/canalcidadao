@@ -5,6 +5,7 @@
 <div class="cabecalho">
     <div class="cabecalho__texto">
         <h1>Minhas denúncias</h1>
+        {% if not user.is_staff and not user.is_superuser %}<a href="{% url 'password_change' %}">Alterar senha</a>{% endif %}
     </div>
     <a class="botao botao--primario" href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a>
 </div>

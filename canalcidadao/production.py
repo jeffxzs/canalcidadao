@@ -46,7 +46,7 @@ if os.environ.get('DJANGO_TRUST_PROXY') == '1':
 banco = Path(obrigatorio('DJANGO_DB_PATH'))
 if not banco.is_absolute() or banco.resolve().is_relative_to(BASE_DIR):
     raise ImproperlyConfigured('Use um caminho absoluto fora do projeto para o banco de produção.')
-DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': banco}}
+DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': banco, 'OPTIONS': SQLITE_OPTIONS}}
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_FROM_EMAIL = obrigatorio('DEFAULT_FROM_EMAIL')

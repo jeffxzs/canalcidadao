@@ -14,6 +14,7 @@
 {% block object-tools %}{% endblock %}
 {% block content %}
     {% if original %}
+    {% if pontos %}{% include "mapa.html" %}{% endif %}
     <div class="atendimento">
         {% if form_status %}
         <form class="transicao" method="post" action="{% url 'admin:core_denuncia_status' original.pk %}">

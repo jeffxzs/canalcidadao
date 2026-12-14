@@ -10,6 +10,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
     'core',
 ]
 
@@ -20,6 +22,9 @@ MIDDLEWARE = [
     'core.middleware.LimitePostMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
+    'core.middleware.ExigirSegundoFator',
+    'core.atividades.trilha_administrativa',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -86,6 +91,12 @@ LOGIN_REDIRECT_URL = 'inicial'
 LOGOUT_REDIRECT_URL = 'inicial'
 
 LIMITES_POST = {
-    'login': 15, 'admin:login': 15, 'cadastro': 5,
+    'password_reset': 5, 'password_reset_confirm': 10, 'password_change': 10,
+    'login': 15, 'admin:login': 15, 'cadastro': 5, 'confirmar_cadastro': 10,
     'denuncia_anonima': 10, 'denuncia_identificada': 10, 'denuncia_consulta': 30,
 }
+
+PASSWORD_RESET_TIMEOUT = 30 * 60
+
+# Evita disputa na promoção de leitura para escrita em envios concorrentes.
+SQLITE_OPTIONS = {'transaction_mode': 'IMMEDIATE'}

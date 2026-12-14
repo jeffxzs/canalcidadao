@@ -21,7 +21,9 @@
 
     <form class="cartao formulario" method="post" enctype="multipart/form-data">
         {% csrf_token %}
+        <p>Atendimento em Goianinha, Canguaretama e Natal (RN). Se o bairro não estiver na lista, escolha “Outra localidade” do município e inclua o bairro no endereço.</p>
         {{ form.as_p }}
+        {% include "mapa.html" with editar_mapa=True %}
         {% if form.envio.errors %}<p><a href="{{ request.path }}">Abrir novo formulário</a></p>{% endif %}
         <div class="acoes">
             <button class="botao botao--primario" type="submit">Enviar denúncia</button>

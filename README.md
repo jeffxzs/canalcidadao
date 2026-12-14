@@ -97,6 +97,10 @@ O middleware ignora X-Forwarded-For. Aplique também limites de corpo, tempo e
 taxa na borda, incluindo múltiplos processos. Dimensione para redes compartilhadas.
 Teste com a foto máxima de 5 MiB mais os campos e o envelope multipart.
 
+### Concorrência no SQLite
+
+Em desenvolvimento, produção e testes de navegador, as transações explícitas usam `IMMEDIATE`. Assim, dois envios concorrentes aguardam a reserva de escrita antes de consultar o protocolo. O SQLite continua com um escritor por vez. Mantenha transações curtas, inclusive a leitura consistente dos indicadores. A geração de PDF e CSV ocorre fora da transação. Sob carga, monitore a latência e erros de bloqueio antes de ampliar o uso.
+
 ### Cópia e recuperação do SQLite
 
 Use um diretório privado, criptografado e externo ao Git. Cada destino precisa ser
@@ -118,3 +122,192 @@ anterior se íntegro. O utilitário rejeita sobrescrita e testa integridade e ch
 estrangeiras. Agendamento, armazenamento externo e expurgo cabem à operação.
 
 Consulte o [relatório técnico e a matriz de controles](docs/auditoria-engenharia.md).
+
+## Testes de navegador e acessibilidade
+
+Com o ambiente virtual Python ativo, as dependências Django instaladas e Node.js 22
+com npm em Linux, execute na raiz do projeto:
+
+```bash
+npm ci --ignore-scripts
+npm run browser
+npm test
+```
+
+O Chromium sem interface gráfica fica em `node_modules`. Repita a instalação do
+navegador após cada `npm ci`. No GitHub Actions, o passo de instalação também
+solicita as bibliotecas do sistema com `--with-deps`.
+
+O Playwright sobe um servidor próprio em 127.0.0.1:8765, sem reaproveitar
+processos. Deixe a porta livre. O servidor cria uma chave e uma base SQLite
+temporárias com bairro e categoria fictícios. As cotas de POST ficam desativadas
+somente nesse servidor. O navegador bloqueia recursos externos, inclusive Google
+Fonts. Assim, a tipografia usada nos testes pode diferir da visualização normal.
+
+- Desktop 1366 × 768 e celular emulado 375 × 812 com toque, ambos no Chromium.
+- Início, login, cadastro, envio anônimo e consulta nos temas claro e escuro.
+- Persistência do tema, atalho por teclado, envio sem foto, recibo e consulta,
+  cadastro com código de e-mail e sessão após confirmação, área pessoal e bloqueio depois da saída.
+- axe-core com regras marcadas WCAG A e AA até 2.2. O teste falha quando encontra
+  violações e informa regra e seletor. Para reproduzir só no celular, use
+  `npm test -- --project=celular`.
+
+A suíte não atesta conformidade integral. Continuam necessárias verificações
+manuais com leitores de tela, dispositivos físicos e outros navegadores.
+
+## Senhas dos cidadãos
+
+Em **Entrar → Esqueci minha senha**, informe o e-mail de cadastro. A tela de
+confirmação é a mesma para qualquer endereço válido. Apenas perfis ativos com
+conta ativa e senha utilizável recebem a mensagem. Equipe e superusuários não
+utilizam esse fluxo. O link expira em 30 minutos e deixa de funcionar após
+redefinir a senha. Depois da redefinição é preciso entrar novamente.
+
+Em **Minhas denúncias → Alterar senha**, a senha atual é obrigatória. A sessão
+que fez a troca continua ativa e as demais perdem acesso no próximo pedido.
+
+O desenvolvimento imprime a mensagem no console do servidor. Use somente
+contas fictícias. Nos testes Django a mensagem fica em memória. No Playwright é usada uma pasta temporária privada. Em produção configure
+SMTP e HTTPS, valide a entrega em homologação e omita caminhos de redefinição
+dos logs HTTP, inclusive no proxy. O envio é síncrono e pode causar diferenças
+de tempo de resposta. A confirmação exibida não comprova entrega de e-mail.
+As cotas por minuto em produção são 5 pedidos de recuperação, 10 confirmações
+e 10 alterações por origem e processo.
+
+## Disponibilidade
+
+O monitor pode consultar por GET ou HEAD, sem autenticação e sem cache:
+
+- `/saude/` confirma que o processo responde sem consultar o banco.
+- `/saude/prontidao/` faz uma leitura mínima na tabela de denúncias, sem
+  retornar registros. HTTP 503 indica falha de acesso. Uma tabela vazia é válida.
+
+Em produção use HTTPS. Em caso de 503 persistente, suspenda o encaminhamento
+para a instância afetada, verifique montagem, permissões e migrações do banco.
+Evite reiniciar a aplicação em loop quando apenas o banco estiver indisponível.
+Essas sondas não verificam escrita, envio de e-mail ou integridade completa.
+O roteiro de CI verifica as duas rotas com o cliente Django na base restaurada.
+O teste de restauração com dados fictícios também compara protocolo, ausência
+de identificação, status, histórico e conteúdo binário de anexo.
+
+## Confirmação do cadastro
+
+Cadastros novos recebem um código de oito dígitos. Confirme no navegador em
+que iniciou o pedido, em até dez minutos. Após cinco códigos incorretos ou
+expiração, refaça o cadastro. Um novo envio na mesma sessão substitui o anterior.
+A conta só é criada após confirmar. Os cidadãos existentes permanecem como
+estavam, sem confirmação retroativa. O envio anônimo não exige conta.
+
+No desenvolvimento, use apenas endereços de teste e consulte o terminal do
+runserver. Em produção valide o SMTP antes de abrir o cadastro. O estado
+pendente contém nome, e-mail, hash de senha e assinatura do código nas sessões
+do servidor. Agende `python manage.py clearsessions` para expurgar sessões
+vencidas. Não use o backend de sessões em cookies para esse fluxo.
+
+## Segundo fator da equipe
+
+Instale os requisitos atualizados e execute `python manage.py migrate`. O portal
+e o Django Admin exigem TOTP da equipe, inclusive superusuários. Sessões antigas
+sem segundo fator válido são encerradas. Cidadãos deixam o campo vazio.
+
+Para cada operador, em terminal privado no host de confiança, confirme a
+identidade do titular e execute com o ambiente virtual e banco corretos:
+
+```bash
+python manage.py configurar_2fa NOME_DO_USUARIO
+```
+
+No aplicativo autenticador do titular, adicione manualmente a chave exibida
+em modo baseado em tempo, SHA1, 6 dígitos e 30 segundos. Digite o código no
+terminal. Aguarde um novo código para entrar. O comando exige conta ativa
+da equipe e só grava o vínculo depois de confirmar. Não envie a chave por chat,
+não grave a tela e não salve a saída em logs. Use relógios sincronizados.
+
+Para perda ou troca do dispositivo, o responsável pelo servidor deve validar
+a identidade por canal independente e executar o mesmo comando com
+`--substituir`. A confirmação revoga o dispositivo anterior e as sessões que
+dependem dele. Em caso de comprometimento, desative a conta imediatamente
+até concluir a recuperação. O banco do django-otp contém segredos TOTP
+recuperáveis. Restrinja acesso ao SQLite e proteja disco e backups com
+criptografia. Restaurar uma cópia antiga pode reativar vínculos revogados.
+
+## Atividades administrativas
+
+No painel, conceda `core.view_atividade` apenas a revisores autorizados.
+A tela **Atividades administrativas** permite consulta e filtros, sem inclusão,
+edição ou exclusão. Os eventos novos guardam data, ID do operador, ação,
+recurso e ID do alvo quando aplicável. A configuração local do autenticador
+não tem operador web e identifica somente a conta de destino.
+
+A trilha cobre entrada com TOTP, saída explícita, negativas HTTP 403 da equipe
+nas rotas administrativas, consulta individual de denúncia, autorização de
+download, alteração de status e gravações pelos formulários de gestão.
+Não guarda a justificativa, conteúdo, IP, código, protocolo ou parâmetros da
+requisição. O histórico de status e o log nativo do Django são separados.
+Não há retroatividade, garantia de imutabilidade contra acesso direto ao banco
+ou captura de alterações por SQL externo. Defina retenção e custódia antes do piloto.
+
+## Cobertura territorial e mapa opcional
+
+O formulário aceita denúncias em Goianinha, Canguaretama e Natal (RN). Instale
+os requisitos atualizados e aplique as migrações 0009 e 0010. A primeira inclui
+município no bairro, restringe o par latitude/longitude e cria a permissão de
+mapas. A segunda cadastra uma lista inicial de localidades, sem atribuir os bairros
+fictícios antigos a municípios reais. A reversão de 0010 mantém os cadastros para
+evitar perda de vínculos. Guarde uma cópia antes de migrar.
+
+Selecione **Bairro e município**. Se necessário, escolha **Outra localidade**
+do município e informe o bairro no endereço. A lista é inicial e pode ser
+ampliada pela equipe. Sem GPS, JavaScript ou mapas, o fluxo de texto continua
+disponível. Para anexar uma posição, abra o mapa, aproxime até ver a rua, ajuste
+a mira com toque ou teclado e pressione **Confirmar ponto**. Mover o mapa
+sozinho não muda uma marcação confirmada. Confira o ponto antes de enviar.
+
+O servidor usa Shapely para verificar a cobertura da geometria do município
+do bairro escolhido. Coordenadas decimais têm seis casas. A validação inclui
+as bordas dos polígonos. Não confirma bairro, número de porta, presença física
+nem veracidade do relato. Há incerteza perto de divisas. Sem ponto, o município
+é apenas o declarado. As geometrias ficam em `core/dados/municipios.geojson`
+e não são consultadas em serviços externos durante o envio.
+
+Fontes e dependências:
+
+- IBGE, API de Malhas v3, GeoJSON com qualidade máxima, consultada em 14/12/2026.
+  [Goianinha](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2404200?formato=application/vnd.geo+json&qualidade=maxima),
+  [Canguaretama](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2402204?formato=application/vnd.geo+json&qualidade=maxima)
+  e [Natal](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2408102?formato=application/vnd.geo+json&qualidade=maxima).
+  Para atualizar, confira os códigos, preserve o campo nome e repita os testes.
+- [Leaflet 1.9.4](https://leafletjs.com/) distribuído localmente em
+  `core/static/vendor/leaflet`, licença BSD-2-Clause incluída.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) fornece a cartografia
+  ao abrir o mapa. O provedor recebe IP e região visualizada, que pode ser
+  sensível. Antes de ampliar o uso, revise privacidade, disponibilidade e
+  [política de uso](https://operations.osmfoundation.org/policies/tiles/).
+  Considere um servidor de mapas próprio para implantação sensível.
+- [BrasilAPI CEP v2](https://brasilapi.com.br/docs) recebe o CEP na busca
+  voluntária. O resultado pode indicar o centro da cidade. Não substitui
+  endereço ou bairro já preenchido. O GPS só é solicitado por ação explícita
+  em HTTPS ou localhost. Nenhum desses serviços recebe o texto da denúncia
+  pelo componente de mapa.
+
+No painel, conceda **core.ver_mapa** além do acesso a denúncias somente a
+operadores autorizados. O mapa usa os filtros e a ordem da lista e mostra
+até 300 pontos, com agrupamento opcional. O envio dos pontos ao painel gera
+um evento de consulta a `core.denuncia.mapa`. Pessoas autorizadas podem abrir
+o registro pelo marcador. Não há mapa público. O titular autenticado pode
+ver o próprio ponto e a consulta por protocolo continua limitada ao status.
+
+Os testes de navegador usam uma sessão de equipe descartável e simulam
+GPS, CEP, falhas de rede e blocos de cartografia. Não precisam de chaves
+externas. Testes com dispositivos físicos e validação municipal das localidades
+ficam para a homologação.
+
+## Inteligência territorial
+
+Após instalar as dependências atualizadas e executar `python manage.py migrate`, acesse **Administração → Denúncias → Inteligência territorial** em `/admin/core/denuncia/territorio/`. A equipe utiliza a autenticação de dois fatores do painel e precisa poder consultar denúncias. A permissão `core.ver_mapa` libera o mapa e `core.exportar_relatorio` libera os downloads CSV (UTF-8 com BOM, separado por ponto e vírgula) e PDF. A migração não concede permissões a grupos. Consultas e exportações geram eventos administrativos.
+
+- Selecione município, categoria e datas de cadastro inclusivas e clique em **Aplicar filtros**. As exportações recalculam o recorte aplicado no instante do download. Mudanças posteriores ao carregamento podem alterar os totais.
+- A taxa divide as resolvidas pelo total, incluindo arquivadas. Em aberto exclui ambas. O tempo médio em horas considera apenas resolvidas com registro de resolução desde o cadastro e usa o último evento. O painel mostra o tamanho da amostra.
+- A evolução mostra os últimos 12 meses do intervalo, até o mês atual quando não há data final. Os demais indicadores cobrem todo o período. A lista de localidades mostra as dez mais frequentes. Registros antigos sem município permanecem nos totais.
+- O mapa usa os limites locais do IBGE e Leaflet.heat 1.0.1 (licença em `core/static/vendor/leaflet-heat/`). Somente pontos cadastrados alimentam a concentração relativa, agrupada em células de 0,01 grau. A intensidade depende do recorte e do zoom, sem ajuste por população ou gravidade. O OpenStreetMap recebe solicitações das imagens da região ao abrir o mapa.
+- Os relatórios contêm agregados, sem coordenadas, relatos ou dados de contato. Mantenha o uso interno, pois filtros muito específicos podem formar grupos pequenos.

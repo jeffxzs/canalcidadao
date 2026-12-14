@@ -1,8 +1,11 @@
+import re
+from django.core import mail
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
+from .apoio_testes import sessao_equipe
 from .models import Bairro, Categoria, Denuncia, Usuario
 
 
@@ -12,11 +15,16 @@ class ContasTests(TestCase):
         'password1': 'Vento-de-abril!946', 'password2': 'Vento-de-abril!946',
     }
 
+    def confirmar(self):
+        codigo = re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
+        return self.client.post(reverse('confirmar_cadastro'), {'codigo': codigo})
+
     def test_cadastro_login_e_saida(self):
         resposta = self.client.post(reverse('cadastro'), {
             **self.dados, 'is_staff': 'on', 'is_superuser': 'on', 'tipo_usuario': 'Administrador',
         })
-        self.assertRedirects(resposta, reverse('inicial'))
+        self.assertRedirects(resposta, reverse('confirmar_cadastro'))
+        self.assertRedirects(self.confirmar(), reverse('inicial'))
         conta = get_user_model().objects.get()
         perfil = Usuario.objects.get(conta=conta)
         self.assertEqual(perfil.tipo_usuario, 'Cidadão')
@@ -37,6 +45,7 @@ class ContasTests(TestCase):
 
     def test_denuncia_anonima_nao_vincula_conta_conectada(self):
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         url = reverse('denuncia_anonima')
         pagina = self.client.get(url)
         self.assertNotContains(pagina, self.dados['nome'])
@@ -44,7 +53,7 @@ class ContasTests(TestCase):
         recibo = self.client.post(url, {
             'envio': formulario['envio'].value(),
             'usuario': Usuario.objects.get().pk,
-            'bairro': Bairro.objects.create(nome='Centro').pk,
+            'bairro': Bairro.objects.create(municipio='Goianinha', nome='Centro').pk,
             'categoria': Categoria.objects.create(nome='Limpeza').pk,
             'descricao': 'Lixeira cheia', 'endereco': 'Rua Central',
         })
@@ -55,6 +64,7 @@ class ContasTests(TestCase):
 
     def test_desativar_conta_atualiza_perfil_e_bloqueia_sessao(self):
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         conta = get_user_model().objects.get()
         conta.is_active = False
         conta.first_name = 'Ana Souza'
@@ -69,6 +79,7 @@ class ContasTests(TestCase):
             self.client.post(reverse('cadastro'), {**self.dados, 'password1': senha, 'password2': senha})
         self.assertFalse(get_user_model().objects.exists())
         self.client.post(reverse('cadastro'), self.dados)
+        self.confirmar()
         self.client.logout()
         resposta = self.client.post(reverse('cadastro'), {**self.dados, 'email': 'ana@example.com'})
         self.assertTrue(resposta.context['form'].has_error('email'))
@@ -76,7 +87,12 @@ class ContasTests(TestCase):
 
     def test_login_equipe_e_conta_inativa(self):
         conta = get_user_model().objects.create_user('equipe', password=self.dados['password1'], is_staff=True)
-        dados = {'username': 'equipe', 'password': self.dados['password1'], 'lembrar': 'on'}
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        dispositivo = TOTPDevice.objects.create(user=conta)
+        dados = {'username': 'equipe', 'password': self.dados['password1'], 'lembrar': 'on',
+                 'otp': f'{totp(dispositivo.bin_key):06d}'}
         self.client.post(reverse('login'), dados)
         self.assertEqual(self.client.session['_auth_user_id'], str(conta.pk))
         self.assertFalse(self.client.session.get_expire_at_browser_close())
@@ -104,11 +120,11 @@ class PermissoesTests(TestCase):
 
     def test_permissao_de_leitura_nao_autoriza_escrita(self):
         equipe = get_user_model().objects.create_user('leitura', is_staff=True)
-        self.client.force_login(equipe)
+        sessao_equipe(self.client, equipe)
         self.assertEqual(self.client.get(reverse('bairro_lista')).status_code, 403)
         equipe.user_permissions.add(Permission.objects.get(codename='view_bairro'))
         resposta = self.client.get(reverse('bairro_lista'))
         self.assertEqual(resposta.status_code, 200)
         self.assertNotContains(resposta, reverse('bairro_cadastro'))
         self.assertEqual(self.client.post(reverse('bairro_cadastro'), {'nome': 'Centro'}).status_code, 403)
-        self.assertFalse(Bairro.objects.exists())
+        self.assertFalse(Bairro.objects.filter(nome='Centro', municipio='').exists())

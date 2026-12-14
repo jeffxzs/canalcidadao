@@ -1,0 +1,73 @@
+.geo {
+    --geo-cor: var(--brand, var(--button-bg, #0f6b66));
+    --geo-fundo: var(--surface, var(--body-bg, white));
+    --geo-texto: var(--ink, var(--body-fg, #12201f));
+    --geo-borda: var(--line-2, var(--hairline-color, #d5dcda));
+    padding: 16px;
+    border: 1px solid var(--geo-borda);
+    border-radius: var(--radius, 12px);
+    color: var(--geo-texto);
+    background: var(--geo-fundo);
+    overflow-wrap: anywhere;
+    min-width: 0;
+    line-height: 1.5;
+}
+.geo [hidden], .geo[hidden] { display: none !important; }
+.geo, .geo * { box-sizing: border-box; }
+.geo:not([hidden]), .geo #mapa-painel:not([hidden]) { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.geo p, .geo small { margin: 0; font-size: 14px; }
+.geo-linha, .geo-titulo, .geo [data-confirmado] {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+.geo-linha > input, .geo-linha > select { min-width: 0; flex: 1 1 150px; }
+.geo button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--geo-borda);
+    padding: 9px 14px;
+    background: var(--geo-fundo);
+    color: var(--geo-texto);
+    cursor: pointer;
+}
+.geo button[data-confirmar], .geo button[aria-pressed=true] {
+    background: var(--geo-cor);
+    color: var(--on-brand, white);
+}
+.geo button:disabled { opacity: .6; cursor: wait; }
+.geo-quadro { position: relative; isolation: isolate; }
+.geo #mapa { height: clamp(280px, 42vh, 430px); border-radius: 10px; background: #e6efed; }
+.geo #mapa:focus-visible { outline: 3px solid var(--geo-cor); outline-offset: 2px; }
+.geo-mira {
+    position: absolute;
+    pointer-events: none;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 500;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    border: 3px solid #123635;
+    box-shadow: 0 0 0 2px white, inset 0 0 0 2px white;
+}
+.geo #mapa .leaflet-control-attribution { background: #fff; color: #243334; font-size: 11px; }
+.geo #mapa a { color: #074f53; }
+.geo #mapa .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; }
+.geo #mapa .geo-ponto {
+    border: 2px solid #fff; border-radius: 50%; background: #0a625e;
+    color: white; display: grid; place-items: center; font-weight: 700;
+    box-shadow: 0 1px 5px #12363575;
+}
+.geo #mapa .geo-links { max-height: 145px; overflow: auto; }
+.geo #mapa .geo-links a { display: block; padding: 6px 0; }
+.geo [data-aviso]:empty { display: none; }
+.geo [data-falha] { font-size: 14px; }
+@media (max-width: 480px) {
+    .geo { padding: 10px; }
+    .geo-linha > * { flex: 1 1 100%; }
+}

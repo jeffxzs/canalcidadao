@@ -15,3 +15,10 @@ jobs:
           python-version: '3.14'
       - run: python -m pip install -r requirements.lock -r requirements.txt
       - run: bash scripts/verificar.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run browser -- --with-deps
+      - run: npm test

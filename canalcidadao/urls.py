@@ -1,11 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
-from django.urls import path
-from core import views
+from django.urls import include, path
+from core import saude, views
 
 urlpatterns = [
+    path('saude/', saude.processo, name='saude'),
+    path('saude/prontidao/', saude.prontidao, name='prontidao'),
+    path('senha/', include('core.senhas')),
     path('admin/', admin.site.urls),
     path('cadastro/', views.cadastro, name='cadastro'),
+    path('cadastro/confirmar/', views.confirmar_cadastro, name='confirmar_cadastro'),
     path('entrar/', views.EntrarView.as_view(), name='login'),
     path('sair/', LogoutView.as_view(), name='logout'),
 

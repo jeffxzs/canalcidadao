@@ -5,6 +5,7 @@ from django.contrib.auth.models import Permission
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from .apoio_testes import sessao_equipe
 from .models import Usuario
 
 
@@ -21,7 +22,7 @@ class EngenhariaTests(TestCase):
     def test_perfil_consulta_sem_cpf_e_sem_cache(self):
         equipe = get_user_model().objects.create_user('consulta', is_staff=True)
         equipe.user_permissions.add(Permission.objects.get(codename='view_usuario'))
-        self.client.force_login(equipe)
+        sessao_equipe(self.client, equipe)
         perfil = Usuario.objects.create(nome='Teste', cpf='11122233344')
         for url in (reverse('usuario_lista'), reverse('admin:core_usuario_change', args=[perfil.pk])):
             resposta = self.client.get(url)

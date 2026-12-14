@@ -6,15 +6,24 @@ from django.db import transaction
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
+from django.template.response import TemplateResponse
+from django.http import HttpResponseBadRequest
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.text import Truncator
 
-from .forms import AtualizacaoStatusForm
+from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from .geografia import MALHA, ponto
+from .territorio import Filtros, densidade, indicadores
+from .relatorios import exportar
+from .atividades import Acao, registrar
+from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
+    Atividade,
     Categoria,
     Bairro,
     Usuario,
@@ -22,13 +31,22 @@ from .models import (
     Notificacao
 )
 
+admin.site.unregister(TOTPDevice)
+admin.site.login_form = LoginAdminForm
+admin.site.login_template = 'admin/login_equipe.html'
 admin.site.site_header = 'Canal Cidadão'
 admin.site.site_title = 'Canal Cidadão'
 admin.site.index_title = 'Administração'
 
 admin.site.register(Categoria)
-admin.site.register(Bairro)
 admin.site.register(Notificacao)
+
+
+@admin.register(Bairro)
+class BairroAdmin(admin.ModelAdmin):
+    form = BairroForm
+    list_display = ('nome', 'municipio')
+    list_filter = ('municipio',)
 
 
 @admin.register(Usuario)
@@ -67,6 +85,8 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         campos = super().get_fieldsets(request, obj)
+        if request.user.has_perm('core.ver_mapa'):
+            campos = (*campos, ('Coordenadas', {'fields': (('latitude', 'longitude'),)}))
         if obj and self.pode_baixar_foto(request, obj):
             return (*campos, ('Anexos', {'fields': ('fotos',)}))
         return campos
@@ -78,6 +98,10 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if obj and change:
+            if request.method == 'GET':
+                registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia', obj.pk)
+            if request.user.has_perm('core.ver_mapa') and obj.latitude is not None:
+                context.update(malha=MALHA, pontos=[ponto(obj)])
             eventos = obj.historicos.order_by('-data_alteracao', '-pk')
             if self.pode_atualizar(request, obj):
                 context['eventos'] = eventos.select_related('operador', 'usuario_alteracao')
@@ -98,6 +122,7 @@ class DenunciaAdmin(admin.ModelAdmin):
                     pk=denuncia.pk, status=dados['anterior'],
                 ).update(status=dados['status'], data_atualizacao=timezone.now())
                 if alteradas:
+                    registrar(request.user.pk, Acao.STATUS, 'core.denuncia', denuncia.pk)
                     denuncia.historicos.create(
                         operador=request.user, status_antigo=dados['anterior'],
                         status_novo=dados['status'], justificativa=dados['justificativa'],
@@ -123,7 +148,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     )
     list_display_links = ('identificador', 'resumo')
     list_select_related = ('categoria', 'bairro')
-    list_filter = ('status', 'prioridade', 'categoria', 'bairro', 'data_criacao')
+    list_filter = ('status', 'prioridade', 'bairro__municipio', 'categoria', 'bairro', 'data_criacao')
     ordering = ('-data_criacao', '-pk')
     list_per_page = 25
     search_fields = ('descricao', 'endereco')
@@ -132,7 +157,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Atendimento', {'fields': ('protocolo', 'status', 'prioridade', 'data_criacao', 'data_atualizacao')}),
         ('Ocorrência', {'fields': ('categoria', 'descricao')}),
-        ('Localização', {'fields': ('bairro', 'endereco', ('latitude', 'longitude'))}),
+        ('Localização', {'fields': ('bairro', 'endereco')}),
         ('Registro', {'fields': ('anonima', 'usuario', 'avaliacao')}),
     )
 
@@ -162,14 +187,58 @@ class DenunciaAdmin(admin.ModelAdmin):
         contexto = getattr(resposta, 'context_data', None)
         if contexto and 'cl' in contexto:
             resultados = contexto['cl'].queryset
+            if request.user.has_perm('core.ver_mapa'):
+                georreferenciadas = resultados.filter(latitude__isnull=False).values(
+                    'pk', 'latitude', 'longitude', 'status',
+                )[:301]
+                pontos = [
+                    {'lat': float(r['latitude']), 'lng': float(r['longitude']),
+                     'id': r['pk'], 'status': r['status'],
+                     'url': reverse('admin:core_denuncia_change', args=[r['pk']])}
+                    for r in georreferenciadas
+                ]
+                contexto.update(malha=MALHA, pontos=pontos[:300], mapa_limitado=len(pontos) > 300)
+                if pontos and request.method == 'GET':
+                    registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia.mapa')
             contexto['title'] = 'Painel de denúncias'
             contexto['totais_status'] = list(
                 resultados.values('status').annotate(total=Count('pk')).order_by('status')
             )
         return resposta
 
+    def territorio(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        formato = request.GET.get('formato', '')
+        pode_exportar = request.user.has_perm('core.exportar_relatorio')
+        if formato and not pode_exportar:
+            raise PermissionDenied
+        filtros = Filtros(request.GET)
+        if formato not in ('', 'pdf', 'csv') or (formato and not filtros.is_valid()):
+            return HttpResponseBadRequest('Filtros ou formato inválidos.')
+        contexto = {
+            **self.admin_site.each_context(request), 'opts': self.model._meta,
+            'title': 'Inteligência territorial', 'filtros': filtros,
+            'pode_exportar': pode_exportar, 'pode_mapear': request.user.has_perm('core.ver_mapa'),
+        }
+        if filtros.is_valid():
+            registros = filtros.aplicar(self.get_queryset(request))
+            with transaction.atomic():
+                dados = indicadores(registros, filtros.cleaned_data)
+                if not formato and contexto['pode_mapear']:
+                    contexto.update(calor=densidade(registros), malha=MALHA)
+            if formato:
+                resposta = exportar(formato, dados, filtros.cleaned_data)
+                registrar(request.user.pk, Acao.EXPORTAR, 'core.territorio.' + formato)
+                return resposta
+            contexto['dados'] = dados
+            registrar(request.user.pk, Acao.CONSULTAR, 'core.territorio')
+        return TemplateResponse(request, 'admin/core/denuncia/territorio.html', contexto)
+
     def get_urls(self):
         return [
+            path('territorio/', self.admin_site.admin_view(require_GET(self.territorio)),
+                 name='core_denuncia_territorio'),
             path(
                 '<int:denuncia_id>/status/',
                 self.admin_site.admin_view(require_POST(self.atualizar_status)),
@@ -205,6 +274,7 @@ class DenunciaAdmin(admin.ModelAdmin):
         if not self.pode_baixar_foto(request, denuncia):
             raise PermissionDenied
         foto = get_object_or_404(denuncia.anexos, pk=anexo_id, conteudo__isnull=False)
+        registrar(request.user.pk, Acao.FOTO, 'core.anexo', foto.pk)
         return FileResponse(
             BytesIO(foto.conteudo),
             filename=foto.nome_arquivo,
@@ -212,3 +282,20 @@ class DenunciaAdmin(admin.ModelAdmin):
             content_type='application/octet-stream',
             headers={'X-Content-Type-Options': 'nosniff'},
         )
+
+
+@admin.register(Atividade)
+class AtividadeAdmin(admin.ModelAdmin):
+    list_display = ('instante', 'operador_id', 'acao', 'recurso', 'alvo')
+    list_filter = ('acao', 'instante', 'recurso')
+    list_per_page = 50
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

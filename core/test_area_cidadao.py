@@ -3,6 +3,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
+from .apoio_testes import sessao_equipe
 from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
 
@@ -20,7 +21,7 @@ class AreaCidadaoTests(TestCase):
             content_type__app_label='core', codename__in=['view_denuncia', 'atualizar_status'],
         ))
         cls.dados = {
-            'bairro': Bairro.objects.create(nome='Centro').pk,
+            'bairro': Bairro.objects.create(municipio='Goianinha', nome='Centro').pk,
             'categoria': Categoria.objects.create(nome='Limpeza').pk,
             'endereco': 'Rua Central', 'descricao': 'Lixeira quebrada',
         }
@@ -51,7 +52,7 @@ class AreaCidadaoTests(TestCase):
 
     def test_notificacao_privada_e_historico(self):
         denuncia = self.registrar()
-        self.client.force_login(self.equipe)
+        sessao_equipe(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[denuncia.pk])
         for _ in range(2):
             self.client.post(url, {

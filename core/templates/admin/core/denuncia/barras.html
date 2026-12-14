@@ -1,0 +1,12 @@
+<section class="quadro">
+    <h2>{{ titulo }}</h2>
+    <dl class="barras">
+        {% for item in linhas %}
+        <div>
+            <dt>{{ item.nome|default:"Sem classificação" }}</dt>
+            <dd>{{ item.total }}
+            <span aria-hidden="true"><span style="width:{{ item.percentual }}%"></span></span></dd>
+        </div>
+        {% empty %}<div><dt>Sem registros</dt><dd>0</dd></div>{% endfor %}
+    </dl>
+</section>

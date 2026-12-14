@@ -1,4 +1,10 @@
 from functools import wraps
+from secrets import randbelow
+from smtplib import SMTPException
+from time import time
+
+from django.core.mail import send_mail
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
@@ -13,9 +19,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .geografia import MALHA, ponto
 from .forms import (
     BairroForm, CadastroCidadaoForm, CategoriaForm, ConsultaProtocoloForm,
-    EntrarForm, RegistroDenunciaForm, UsuarioForm,
+    ConfirmarCadastroForm, EntrarForm, RegistroDenunciaForm, UsuarioForm,
 )
 from .models import Bairro, Categoria, Denuncia, Notificacao, Usuario
 
@@ -38,22 +45,73 @@ def cadastro(request):
         return redirect('inicial')
     form = CadastroCidadaoForm(request.POST if request.method == 'POST' else None)
     if form.is_valid():
+        conta = form.save(commit=False)
+        codigo = f'{randbelow(10**8):08d}'
+        request.session.pop('cadastro_pendente', None)
         try:
-            with transaction.atomic():
-                conta = form.save()
-                Usuario.objects.create(
-                    conta=conta, nome=conta.first_name, email=conta.email, tipo_usuario='Cidadão',
-                )
-        except IntegrityError:
-            if not get_user_model().objects.filter(username=form.cleaned_data['email']).exists():
-                raise
-            form.add_error('email', 'Este e-mail já está cadastrado.')
+            enviado = send_mail(
+                'Confirme seu cadastro no Canal Cidadão',
+                f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
+                'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.',
+                None, [conta.email],
+            )
+        except (OSError, SMTPException):
+            enviado = False
+        if enviado:
+            request.session.cycle_key()
+            request.session['cadastro_pendente'] = {
+                'nome': conta.first_name, 'email': conta.email, 'senha': conta.password,
+                'assinatura': salted_hmac('cadastro', codigo).hexdigest(),
+                'expira': time() + 600, 'tentativas': 5,
+            }
+            request.session.set_expiry(600)
+            return redirect('confirmar_cadastro')
+        form.add_error(None, 'Não foi possível enviar o código. Tente novamente mais tarde.')
+    return render(request, 'cadastro.html', {'form': form})
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
+def confirmar_cadastro(request):
+    if request.user.is_authenticated:
+        return redirect('inicial')
+    pendente = request.session.get('cadastro_pendente')
+    if not pendente or time() >= pendente['expira']:
+        request.session.pop('cadastro_pendente', None)
+        messages.error(request, 'Confirmação expirada. Faça o cadastro novamente.')
+        return redirect('cadastro')
+    form = ConfirmarCadastroForm(request.POST if request.method == 'POST' else None)
+    if form.is_valid():
+        assinatura = salted_hmac('cadastro', form.cleaned_data['codigo']).hexdigest()
+        if not constant_time_compare(assinatura, pendente['assinatura']):
+            pendente['tentativas'] -= 1
+            if not pendente['tentativas']:
+                del request.session['cadastro_pendente']
+                messages.error(request, 'Limite de tentativas atingido. Faça o cadastro novamente.')
+                return redirect('cadastro')
+            request.session.modified = True
+            form.add_error('codigo', 'Código incorreto. Confira o e-mail.')
         else:
+            del request.session['cadastro_pendente']
+            email = pendente['email']
+            contas = get_user_model().objects
+            try:
+                with transaction.atomic():
+                    conta = contas.create(username=email, email=email, first_name=pendente['nome'],
+                                          password=pendente['senha'])
+                    Usuario.objects.create(conta=conta, nome=conta.first_name, email=email,
+                                           tipo_usuario='Cidadão')
+            except IntegrityError:
+                if not contas.filter(username=email).exists():
+                    raise
+                messages.info(request, 'Conta já cadastrada. Entre para continuar.')
+                return redirect('login')
             login(request, conta)
             request.session.set_expiry(0)
-            messages.success(request, 'Conta criada com sucesso.')
+            messages.success(request, 'E-mail confirmado e conta criada.')
             return redirect('inicial')
-    return render(request, 'cadastro.html', {'form': form})
+    return render(request, 'confirmar_cadastro.html', {'form': form})
 
 
 @never_cache
@@ -100,7 +158,9 @@ def registrar_denuncia(request, perfil):
     else:
         form = RegistroDenunciaForm(perfil=perfil)
 
-    return render(request, 'denuncia_form.html', {'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None})
+    return render(request, 'denuncia_form.html', {
+        'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None, 'malha': MALHA,
+    })
 
 
 @never_cache
@@ -125,7 +185,10 @@ def minha_denuncia(request, pk):
     etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
         'status_antigo', 'status_novo', 'data_alteracao',
     )
-    return render(request, 'minha_denuncia.html', {'denuncia': denuncia, 'etapas': etapas})
+    return render(request, 'minha_denuncia.html', {
+        'denuncia': denuncia, 'etapas': etapas, 'malha': MALHA,
+        'pontos': [ponto(denuncia)] if denuncia.latitude is not None else [],
+    })
 
 
 @login_required
@@ -164,6 +227,7 @@ def somente_equipe(permissao):
         @sensitive_post_parameters()
         @wraps(view)
         def protegida(request, *args, **kwargs):
+            request.gestao = True
             if not request.user.is_staff or not request.user.has_perm(permissao):
                 raise PermissionDenied
             return view(request, *args, **kwargs)
@@ -178,6 +242,7 @@ def categoria_lista(request):
 
 
 @somente_equipe('core.add_categoria')
+@transaction.atomic
 def categoria_cadastro(request):
     form = CategoriaForm(request.POST or None)
     if form.is_valid():
@@ -188,6 +253,7 @@ def categoria_cadastro(request):
 
 
 @somente_equipe('core.change_categoria')
+@transaction.atomic
 def categoria_editar(request, pk):
     obj = get_object_or_404(Categoria, pk=pk)
     form = CategoriaForm(request.POST or None, instance=obj)
@@ -199,6 +265,7 @@ def categoria_editar(request, pk):
 
 
 @somente_equipe('core.delete_categoria')
+@transaction.atomic
 def categoria_remover(request, pk):
     obj = get_object_or_404(Categoria, pk=pk)
     if request.method == 'POST':
@@ -218,6 +285,7 @@ def bairro_lista(request):
 
 
 @somente_equipe('core.add_bairro')
+@transaction.atomic
 def bairro_cadastro(request):
     form = BairroForm(request.POST or None)
     if form.is_valid():
@@ -228,6 +296,7 @@ def bairro_cadastro(request):
 
 
 @somente_equipe('core.change_bairro')
+@transaction.atomic
 def bairro_editar(request, pk):
     obj = get_object_or_404(Bairro, pk=pk)
     form = BairroForm(request.POST or None, instance=obj)
@@ -239,6 +308,7 @@ def bairro_editar(request, pk):
 
 
 @somente_equipe('core.delete_bairro')
+@transaction.atomic
 def bairro_remover(request, pk):
     obj = get_object_or_404(Bairro, pk=pk)
     if request.method == 'POST':
@@ -258,6 +328,7 @@ def usuario_lista(request):
 
 
 @somente_equipe('core.add_usuario')
+@transaction.atomic
 def usuario_cadastro(request):
     form = UsuarioForm(request.POST or None)
     if form.is_valid():
@@ -268,6 +339,7 @@ def usuario_cadastro(request):
 
 
 @somente_equipe('core.change_usuario')
+@transaction.atomic
 def usuario_editar(request, pk):
     obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
     form = UsuarioForm(request.POST or None, instance=obj)
@@ -279,6 +351,7 @@ def usuario_editar(request, pk):
 
 
 @somente_equipe('core.delete_usuario')
+@transaction.atomic
 def usuario_remover(request, pk):
     obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
     if request.method == 'POST':

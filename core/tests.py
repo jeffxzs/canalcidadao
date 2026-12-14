@@ -10,12 +10,13 @@ from django.urls import reverse
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from .models import Anexo, Bairro, Categoria, Denuncia, Usuario
+from .apoio_testes import sessao_equipe
+from .models import Anexo, Atividade, Bairro, Categoria, Denuncia, Usuario
 
 
 class DenunciaAnonimaTests(TestCase):
     def setUp(self):
-        bairro = Bairro.objects.create(nome='Centro', descricao='Bairro central')
+        bairro = Bairro.objects.create(municipio='Goianinha', nome='Centro', descricao='Bairro central')
         categoria = Categoria.objects.create(
             nome='Iluminação', descricao='Luzes públicas', icone='luz', cor='azul',
         )
@@ -114,7 +115,7 @@ class DenunciaAnonimaTests(TestCase):
         download = reverse('admin:core_denuncia_baixar_foto', args=[anexo.denuncia_id, anexo.pk])
         self.assertEqual(self.client.get(download).status_code, 302)
         equipe = get_user_model().objects.create_user(username='equipe', is_staff=True)
-        self.client.force_login(equipe)
+        sessao_equipe(self.client, equipe)
         self.assertEqual(self.client.get(download).status_code, 403)
 
         equipe.user_permissions.add(Permission.objects.get(
@@ -128,7 +129,9 @@ class DenunciaAnonimaTests(TestCase):
         ))
         painel = self.client.get(reverse('admin:core_denuncia_change', args=[anexo.denuncia_id]))
         self.assertContains(painel, download)
+        self.assertFalse(Atividade.objects.filter(acao='foto').exists())
         resposta = self.client.get(download)
+        self.assertEqual(Atividade.objects.get(acao='foto', alvo=anexo.pk).operador_id, equipe.pk)
         self.assertEqual(resposta.status_code, 200)
         self.assertIn('attachment;', resposta['Content-Disposition'])
         self.assertIn('no-store', resposta['Cache-Control'])
@@ -164,12 +167,12 @@ class PainelDenunciasTests(TestCase):
     def test_painel_restrito(self):
         for url in [self.lista, self.detalhe]:
             self.assertRedirects(self.client.get(url), reverse('admin:login') + '?next=' + url)
-        self.client.force_login(get_user_model().objects.create_user(username='sem-acesso', is_staff=True))
+        sessao_equipe(self.client, get_user_model().objects.create_user(username='sem-acesso', is_staff=True))
         for url in [self.lista, self.detalhe]:
             self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_resumo_e_detalhes_somente_leitura(self):
-        self.client.force_login(self.equipe)
+        sessao_equipe(self.client, self.equipe)
         self.assertContains(self.client.get(reverse('inicial')), self.lista)
         painel = self.client.get(self.lista)
         self.assertEqual(painel.context['totais_status'], [
@@ -184,7 +187,7 @@ class PainelDenunciasTests(TestCase):
         self.assertEqual(self.client.post(self.detalhe, {'status': 'Resolvida'}).status_code, 403)
 
     def test_busca_e_filtros(self):
-        self.client.force_login(self.equipe)
+        sessao_equipe(self.client, self.equipe)
         for parametros in (
             {'q': self.denuncia.protocolo.upper()},
             {'q': 'poste'},
@@ -208,7 +211,7 @@ class PainelDenunciasTests(TestCase):
             Denuncia.objects.filter(pk=self.denuncia.pk).update(usuario=perfil)
 
     def test_atendimento_registra_transicao_e_preserva_sigilo(self):
-        self.client.force_login(self.equipe)
+        sessao_equipe(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
         dados = {'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Triagem interna'}
         self.assertEqual(self.client.post(url, dados).status_code, 403)
@@ -230,6 +233,10 @@ class PainelDenunciasTests(TestCase):
         leitura = self.client.get(self.detalhe)
         self.assertContains(leitura, 'Recebida → Em análise')
         self.assertNotContains(leitura, 'Triagem interna')
+        eventos = Atividade.objects.filter(operador_id=self.equipe.pk, alvo=self.denuncia.pk)
+        self.assertEqual(eventos.filter(acao='status').count(), 1)
+        self.assertTrue(eventos.filter(acao='consultar').exists())
+        self.assertNotIn('Triagem interna', str(list(eventos.values())))
         self.client.logout()
         consulta = self.client.post(reverse('denuncia_consulta'), {'protocolo': self.denuncia.protocolo})
         self.assertContains(consulta, 'Em análise')
@@ -240,7 +247,7 @@ class PainelDenunciasTests(TestCase):
         self.equipe.user_permissions.add(Permission.objects.get(
             content_type__app_label='core', codename='change_denuncia',
         ))
-        self.client.force_login(self.equipe)
+        sessao_equipe(self.client, self.equipe)
         url = reverse('admin:core_denuncia_status', args=[self.denuncia.pk])
         for status, motivo in [('Outra', 'Teste'), ('Recebida', 'Teste'), ('Resolvida', '  ')]:
             self.client.post(url, {'anterior': 'Recebida', 'status': status, 'justificativa': motivo})
