@@ -35,7 +35,7 @@ def main():
         settings.configure(**configuracao)
         django.setup()
         from core.models import Bairro, Categoria, Denuncia, Secretaria
-        from core.apoio_testes import sessao_global
+        from core.apoio_testes import sessao_equipe, sessao_global
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Permission
         from django.test import Client
@@ -70,7 +70,21 @@ def main():
                     denuncia.historicos.filter(pk=evento.pk).update(data_alteracao=inicio + timedelta(hours=12 + i))
         for nome in ['Obras', 'Serviços urbanos']:
             Secretaria.objects.create(nome=nome, municipio='Natal', prazo_dias=5)
+        arquivos = Path(os.environ['CIDADAON_TEST_MAIL'])
+        obras = Secretaria.objects.get(nome='Obras')
+        leitor = get_user_model().objects.create_user('leitor-obras', is_staff=True)
+        leitor.user_permissions.add(Permission.objects.get(codename='view_denuncia'))
+        obras.servidores.add(leitor)
+        local = Client()
+        sessao_equipe(local, leitor)
+        (arquivos / 'obras').write_text(local.session.session_key)
         for perfil in ['celular', 'desktop']:
+            transferivel = Denuncia.objects.create(
+                bairro=bairro, categoria=categoria, descricao='Transferência de teste ' + perfil,
+                endereco='Exemplo', anonima=True, status='Recebida', prioridade='Normal',
+                secretaria=obras, prazo=timezone.now() + timedelta(days=5),
+            )
+            (arquivos / ('transferencia-' + perfil)).write_text(str(transferivel.pk))
             encerrada = Denuncia.objects.create(
                 bairro=bairro, categoria=categoria, descricao='Privado', protocolo=uuid4(),
                 endereco='Exemplo', anonima=True, status='Resolvida', prioridade='Normal',

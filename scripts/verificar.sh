@@ -6,6 +6,7 @@ python -m pip check
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
+python -m scripts.ensaio_operacional --total 120 --amostras 2 --rodadas 2
 temporario=$(mktemp -d)
 trap 'rm -rf "$temporario"' EXIT
 export DJANGO_SETTINGS_MODULE=canalcidadao.production
@@ -16,8 +17,10 @@ unset SMTP_USER SMTP_PASSWORD SMTP_PORT DJANGO_TRUST_PROXY
 python manage.py check --deploy
 python manage.py migrate --noinput --verbosity 0
 python manage.py collectstatic --dry-run --noinput --verbosity 0
-python scripts/copia_sqlite.py "$DJANGO_DB_PATH" "$temporario/backup"
-python scripts/copia_sqlite.py "$temporario/backup" "$temporario/restaurado"
+mkdir -m 700 "$temporario/copias"
+python -m scripts.backup_verificado "$DJANGO_DB_PATH" "$temporario/copias"
+python -m scripts.verificar_backup "$temporario/copias" --horas 1
+python scripts/copia_sqlite.py "$temporario"/copias/cidadaon-*.sqlite3 "$temporario/restaurado"
 DJANGO_DB_PATH="$temporario/restaurado" python manage.py migrate --check
 DJANGO_DB_PATH="$temporario/restaurado" python manage.py shell -c "
 from django.test import Client

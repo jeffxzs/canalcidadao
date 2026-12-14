@@ -243,3 +243,40 @@ test('protocolo permite avaliar e reabrir sem mostrar dados pessoais', async ({ 
   await consultar();
   await expect(page.locator('main')).toContainText('Em análise');
 });
+
+test('transferência revoga a consulta da secretaria com sessão aberta', async (
+  { browser, context, page, baseURL }, info
+) => {
+  const ler = nome => fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/' + nome, 'utf8');
+  const caso = ler('transferencia-' + info.project.name);
+  const caminho = '/admin/core/denuncia/' + caso + '/change/';
+  const marcador = 'Transferência de teste ' + info.project.name;
+  await context.addCookies([{ name: 'sessionid', value: ler('obras'), url: baseURL }]);
+  await page.goto(caminho);
+  await expect(page.locator('body')).toContainText(marcador);
+
+  const gestao = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+  try {
+    await gestao.route('**/*', route => new URL(route.request().url()).origin === baseURL
+      ? route.continue() : route.abort());
+    await gestao.addCookies([{ name: 'sessionid', value: ler('equipe'), url: baseURL }]);
+    const central = await gestao.newPage();
+    await central.goto(caminho);
+    const painel = central.locator('.encaminhamento');
+    await painel.getByLabel('Secretaria de destino').selectOption({ label: 'Serviços urbanos · Natal' });
+    await painel.getByLabel('Motivo interno').fill('Encaminhamento de teste');
+    await painel.getByRole('button', { name: 'Confirmar encaminhamento' }).click();
+    await expect(painel.locator('section > strong')).toHaveText('Serviços urbanos · Natal');
+    await expect(central.locator('body')).toContainText(marcador);
+  } finally {
+    await gestao.close();
+  }
+
+  await page.reload();
+  await expect(page.locator('body')).not.toContainText(marcador);
+  await page.goto('/admin/core/denuncia/');
+  await expect(page).toHaveURL(baseURL + '/admin/core/denuncia/');
+  await expect(page.locator('#changelist a[href="' + caminho + '"]')).toHaveCount(0);
+  await page.goto(caminho);
+  await expect(page.locator('body')).not.toContainText(marcador);
+});
