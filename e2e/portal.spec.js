@@ -180,7 +180,7 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
   await verificar(page);
   await page.locator('#id_municipio').selectOption('Canguaretama');
   await page.getByText('Aplicar filtros').click();
-  await expect(page.locator('.territorio tbody tr')).toHaveCount(1);
+  await expect(page.locator('[aria-label="Indicadores municipais"] tbody tr')).toHaveCount(1);
   await page.locator('#abrir-calor').click();
   await expect(page.locator('#territorio-mapa canvas')).toBeVisible();
   await expect.poll(() => page.locator("#territorio-mapa canvas").evaluate(c =>
@@ -208,4 +208,8 @@ test('encaminha e transfere a denúncia mantendo o histórico', async ({ context
   await expect(painel).toContainText('Mais de 24 h');
   const { violations } = await new AxeBuilder({ page }).include('.encaminhamento').analyze();
   expect(violations.map(v => v.id)).toEqual([]);
+  await page.goto('/admin/core/denuncia/territorio/?municipio=Natal');
+  await expect(page.locator('#prazos')).toContainText('Serviços urbanos · Natal');
+  await expect(page.locator('#prazos')).toContainText('Sem base');
+  await verificar(page);
 });

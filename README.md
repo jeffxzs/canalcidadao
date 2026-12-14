@@ -321,3 +321,9 @@ Aplique a migração 0012 com `python manage.py migrate`. Em **Administração �
 - O primeiro encaminhamento fixa o vencimento. Transferir a denúncia ou alterar o prazo da secretaria não renova a contagem. A situação da denúncia é atualizada separadamente. Resolvidas e arquivadas saem das filas de prazo. Ao reabrir, volta a valer o prazo original.
 - Os contadores são recalculados ao abrir ou atualizar a lista e respeitam a busca e os filtros. O alerta de vencimento próximo cobre as próximas 24 horas. Não há envio por e-mail nem tarefa agendada.
 - O titular de uma denúncia identificada recebe o destino nas notificações do portal. O motivo interno fica fora da mensagem. Denúncias anônimas continuam com acompanhamento por protocolo.
+
+### Desempenho das secretarias
+
+Em **Inteligência territorial → Prazos por secretaria**, o período seleciona a data de cadastro. A tabela usa a secretaria atual de cada denúncia e ordena os destinos pela quantidade de pendências vencidas, seguida das que vencem em até 24 horas. Abertas sem destino aparecem separadamente. Os mesmos indicadores estão no PDF e nas cinco colunas adicionais do CSV.
+
+A taxa de cumprimento divide as resolvidas até o vencimento (inclusive) pelas resolvidas com prazo e histórico válido. Em caso de reabertura, vale a última resolução registrada a partir do cadastro. Arquivadas e casos sem base de cálculo não entram na taxa. O painel indica “Sem base” quando não há casos avaliáveis.
