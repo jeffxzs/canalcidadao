@@ -1,0 +1,20 @@
+[Unit]
+Description=CidadaOn — Avisos de vencimento da equipe
+RequiresMountsFor=/opt/cidadaon /var/lib/cidadaon
+
+[Service]
+Type=oneshot
+User=cidadaon
+Group=cidadaon
+WorkingDirectory=/opt/cidadaon
+EnvironmentFile=/etc/cidadaon/aplicacao.env
+Environment=DJANGO_SETTINGS_MODULE=canalcidadao.production PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/env /opt/cidadaon/.venv/bin/python manage.py alertas_prazo --enviar
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cidadaon
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
