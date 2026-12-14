@@ -221,6 +221,7 @@ def somente_equipe(permissao):
         @sensitive_post_parameters()
         @wraps(view)
         def protegida(request, *args, **kwargs):
+            request.gestao = True
             if not request.user.is_staff or not request.user.has_perm(permissao):
                 raise PermissionDenied
             return view(request, *args, **kwargs)
@@ -235,6 +236,7 @@ def categoria_lista(request):
 
 
 @somente_equipe('core.add_categoria')
+@transaction.atomic
 def categoria_cadastro(request):
     form = CategoriaForm(request.POST or None)
     if form.is_valid():
@@ -245,6 +247,7 @@ def categoria_cadastro(request):
 
 
 @somente_equipe('core.change_categoria')
+@transaction.atomic
 def categoria_editar(request, pk):
     obj = get_object_or_404(Categoria, pk=pk)
     form = CategoriaForm(request.POST or None, instance=obj)
@@ -256,6 +259,7 @@ def categoria_editar(request, pk):
 
 
 @somente_equipe('core.delete_categoria')
+@transaction.atomic
 def categoria_remover(request, pk):
     obj = get_object_or_404(Categoria, pk=pk)
     if request.method == 'POST':
@@ -275,6 +279,7 @@ def bairro_lista(request):
 
 
 @somente_equipe('core.add_bairro')
+@transaction.atomic
 def bairro_cadastro(request):
     form = BairroForm(request.POST or None)
     if form.is_valid():
@@ -285,6 +290,7 @@ def bairro_cadastro(request):
 
 
 @somente_equipe('core.change_bairro')
+@transaction.atomic
 def bairro_editar(request, pk):
     obj = get_object_or_404(Bairro, pk=pk)
     form = BairroForm(request.POST or None, instance=obj)
@@ -296,6 +302,7 @@ def bairro_editar(request, pk):
 
 
 @somente_equipe('core.delete_bairro')
+@transaction.atomic
 def bairro_remover(request, pk):
     obj = get_object_or_404(Bairro, pk=pk)
     if request.method == 'POST':
@@ -315,6 +322,7 @@ def usuario_lista(request):
 
 
 @somente_equipe('core.add_usuario')
+@transaction.atomic
 def usuario_cadastro(request):
     form = UsuarioForm(request.POST or None)
     if form.is_valid():
@@ -325,6 +333,7 @@ def usuario_cadastro(request):
 
 
 @somente_equipe('core.change_usuario')
+@transaction.atomic
 def usuario_editar(request, pk):
     obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
     form = UsuarioForm(request.POST or None, instance=obj)
@@ -336,6 +345,7 @@ def usuario_editar(request, pk):
 
 
 @somente_equipe('core.delete_usuario')
+@transaction.atomic
 def usuario_remover(request, pk):
     obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
     if request.method == 'POST':

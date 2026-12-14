@@ -15,8 +15,10 @@ from django.utils.text import Truncator
 
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from .atividades import Acao, registrar
 from .forms import AtualizacaoStatusForm, LoginAdminForm
 from .models import (
+    Atividade,
     Categoria,
     Bairro,
     Usuario,
@@ -83,6 +85,8 @@ class DenunciaAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if obj and change:
+            if request.method == 'GET':
+                registrar(request.user.pk, Acao.CONSULTAR, 'core.denuncia', obj.pk)
             eventos = obj.historicos.order_by('-data_alteracao', '-pk')
             if self.pode_atualizar(request, obj):
                 context['eventos'] = eventos.select_related('operador', 'usuario_alteracao')
@@ -103,6 +107,7 @@ class DenunciaAdmin(admin.ModelAdmin):
                     pk=denuncia.pk, status=dados['anterior'],
                 ).update(status=dados['status'], data_atualizacao=timezone.now())
                 if alteradas:
+                    registrar(request.user.pk, Acao.STATUS, 'core.denuncia', denuncia.pk)
                     denuncia.historicos.create(
                         operador=request.user, status_antigo=dados['anterior'],
                         status_novo=dados['status'], justificativa=dados['justificativa'],
@@ -210,6 +215,7 @@ class DenunciaAdmin(admin.ModelAdmin):
         if not self.pode_baixar_foto(request, denuncia):
             raise PermissionDenied
         foto = get_object_or_404(denuncia.anexos, pk=anexo_id, conteudo__isnull=False)
+        registrar(request.user.pk, Acao.FOTO, 'core.anexo', foto.pk)
         return FileResponse(
             BytesIO(foto.conteudo),
             filename=foto.nome_arquivo,
@@ -217,3 +223,20 @@ class DenunciaAdmin(admin.ModelAdmin):
             content_type='application/octet-stream',
             headers={'X-Content-Type-Options': 'nosniff'},
         )
+
+
+@admin.register(Atividade)
+class AtividadeAdmin(admin.ModelAdmin):
+    list_display = ('instante', 'operador_id', 'acao', 'recurso', 'alvo')
+    list_filter = ('acao', 'instante', 'recurso')
+    list_per_page = 50
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

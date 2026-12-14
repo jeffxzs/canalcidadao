@@ -207,3 +207,34 @@ class Notificacao(models.Model):
         db_table = 'notificacao'
         indexes = [models.Index(fields=['usuario', '-data_envio', '-id_notificacao'], name='aviso_conta_data')]
 
+
+
+class Atividade(models.Model):
+    class Acao(models.TextChoices):
+        ENTRAR = 'entrar', 'Entrou com segundo fator'
+        SAIR = 'sair', 'Saiu'
+        NEGADO = 'negado', 'Acesso negado'
+        CONSULTAR = 'consultar', 'Consultou denúncia'
+        FOTO = 'foto', 'Download autorizado'
+        STATUS = 'status', 'Mudou o status'
+        CRIAR = 'criar', 'Criou'
+        EDITAR = 'editar', 'Editou'
+        EXCLUIR = 'excluir', 'Excluiu'
+        VINCULAR = 'vincular', 'Vinculou autenticador no terminal'
+        SUBSTITUIR = 'substituir', 'Substituiu autenticador no terminal'
+
+    # Preserva o identificador mesmo após exclusão do operador.
+    operador_id = models.PositiveBigIntegerField('ID do operador', null=True, db_index=True)
+    instante = models.DateTimeField(auto_now_add=True, db_index=True)
+    acao = models.CharField('ação', max_length=20, choices=Acao)
+    recurso = models.CharField(max_length=100)
+    alvo = models.PositiveBigIntegerField('ID do registro', null=True)
+
+    class Meta:
+        ordering = ('-instante', '-pk')
+        default_permissions = ('view',)
+        verbose_name = 'atividade administrativa'
+        verbose_name_plural = 'atividades administrativas'
+
+    def __str__(self):
+        return f'{self.get_acao_display()} · {self.recurso} #{self.alvo or "—"}'

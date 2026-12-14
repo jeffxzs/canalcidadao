@@ -6,6 +6,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from core.atividades import Acao, registrar
+
 
 class Command(BaseCommand):
     help = 'Vincula um autenticador TOTP à equipe em terminal privado.'
@@ -33,5 +35,6 @@ class Command(BaseCommand):
                 raise CommandError('Outro autenticador já foi cadastrado.')
             if len(codigo) != 6 or not codigo.isdecimal() or not novo.verify_token(codigo):
                 raise CommandError('Código inválido. Nenhuma alteração realizada.')
-            atuais.exclude(pk=novo.pk).delete()
+            removidos, _ = atuais.exclude(pk=novo.pk).delete()
+            registrar(None, Acao.SUBSTITUIR if removidos else Acao.VINCULAR, 'auth.user', conta.pk)
         self.stdout.write('Vínculo confirmado. Aguarde o próximo código para entrar.')

@@ -11,7 +11,7 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 from .apoio_testes import sessao_equipe
-from .models import Anexo, Bairro, Categoria, Denuncia, Usuario
+from .models import Anexo, Atividade, Bairro, Categoria, Denuncia, Usuario
 
 
 class DenunciaAnonimaTests(TestCase):
@@ -129,7 +129,9 @@ class DenunciaAnonimaTests(TestCase):
         ))
         painel = self.client.get(reverse('admin:core_denuncia_change', args=[anexo.denuncia_id]))
         self.assertContains(painel, download)
+        self.assertFalse(Atividade.objects.filter(acao='foto').exists())
         resposta = self.client.get(download)
+        self.assertEqual(Atividade.objects.get(acao='foto', alvo=anexo.pk).operador_id, equipe.pk)
         self.assertEqual(resposta.status_code, 200)
         self.assertIn('attachment;', resposta['Content-Disposition'])
         self.assertIn('no-store', resposta['Cache-Control'])
@@ -231,6 +233,10 @@ class PainelDenunciasTests(TestCase):
         leitura = self.client.get(self.detalhe)
         self.assertContains(leitura, 'Recebida → Em análise')
         self.assertNotContains(leitura, 'Triagem interna')
+        eventos = Atividade.objects.filter(operador_id=self.equipe.pk, alvo=self.denuncia.pk)
+        self.assertEqual(eventos.filter(acao='status').count(), 1)
+        self.assertTrue(eventos.filter(acao='consultar').exists())
+        self.assertNotIn('Triagem interna', str(list(eventos.values())))
         self.client.logout()
         consulta = self.client.post(reverse('denuncia_consulta'), {'protocolo': self.denuncia.protocolo})
         self.assertContains(consulta, 'Em análise')

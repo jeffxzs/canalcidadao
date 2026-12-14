@@ -6,6 +6,8 @@ from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import Atividade
+
 
 class ConfirmacaoTests(TestCase):
     dados = dict(nome='Teste Local', email='pessoa@example.com',
@@ -70,11 +72,16 @@ class EquipeTests(TestCase):
             dados = {**self.dados, 'otp': f'{totp(dispositivo.bin_key):06d}'}
             self.assertEqual(self.client.post(reverse(destino), dados).status_code, 302)
             self.assertEqual(self.client.get(reverse('admin:index')).status_code, 200)
-            self.client.logout()
+            self.client.post(reverse('logout'))
+            self.assertTrue(Atividade.objects.filter(acao='entrar', operador_id=self.conta.pk).exists())
+            self.assertTrue(Atividade.objects.filter(acao='sair', operador_id=self.conta.pk).exists())
             self.client.post(reverse(destino), dados)
             self.assertNotIn('_auth_user_id', self.client.session)
-            self.conta.otp_device = dispositivo
-            self.client.force_login(self.conta)
+            dispositivo.delete()
+            dispositivo = TOTPDevice.objects.create(user=self.conta)
+            dados['otp'] = f'{totp(dispositivo.bin_key):06d}'
+            self.client.post(reverse(destino), dados)
+            self.assertEqual(self.client.get(reverse('admin:index')).status_code, 200)
             dispositivo.delete()
             self.assertEqual(self.client.get(reverse('admin:index')).status_code, 302)
 

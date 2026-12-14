@@ -143,7 +143,7 @@ Fonts. Assim, a tipografia usada nos testes pode diferir da visualização norma
 - Desktop 1366 × 768 e celular emulado 375 × 812 com toque, ambos no Chromium.
 - Início, login, cadastro, envio anônimo e consulta nos temas claro e escuro.
 - Persistência do tema, atalho por teclado, envio sem foto, recibo e consulta,
-  cadastro com sessão automática, área pessoal e bloqueio depois da saída.
+  cadastro com código de e-mail e sessão após confirmação, área pessoal e bloqueio depois da saída.
 - axe-core com regras marcadas WCAG A e AA até 2.2. O teste falha quando encontra
   violações e informa regra e seletor. Para reproduzir só no celular, use
   `npm test -- --project=celular`.
@@ -163,7 +163,7 @@ Em **Minhas denúncias → Alterar senha**, a senha atual é obrigatória. A ses
 que fez a troca continua ativa e as demais perdem acesso no próximo pedido.
 
 O desenvolvimento imprime a mensagem no console do servidor. Use somente
-contas fictícias. Em testes a mensagem fica em memória. Em produção configure
+contas fictícias. Nos testes Django a mensagem fica em memória. No Playwright é usada uma pasta temporária privada. Em produção configure
 SMTP e HTTPS, valide a entrega em homologação e omita caminhos de redefinição
 dos logs HTTP, inclusive no proxy. O envio é síncrono e pode causar diferenças
 de tempo de resposta. A confirmação exibida não comprova entrega de e-mail.
@@ -185,3 +185,60 @@ Essas sondas não verificam escrita, envio de e-mail ou integridade completa.
 O roteiro de CI verifica as duas rotas com o cliente Django na base restaurada.
 O teste de restauração com dados fictícios também compara protocolo, ausência
 de identificação, status, histórico e conteúdo binário de anexo.
+
+## Confirmação do cadastro
+
+Cadastros novos recebem um código de oito dígitos. Confirme no navegador em
+que iniciou o pedido, em até dez minutos. Após cinco códigos incorretos ou
+expiração, refaça o cadastro. Um novo envio na mesma sessão substitui o anterior.
+A conta só é criada após confirmar. Os cidadãos existentes permanecem como
+estavam, sem confirmação retroativa. O envio anônimo não exige conta.
+
+No desenvolvimento, use apenas endereços de teste e consulte o terminal do
+runserver. Em produção valide o SMTP antes de abrir o cadastro. O estado
+pendente contém nome, e-mail, hash de senha e assinatura do código nas sessões
+do servidor. Agende `python manage.py clearsessions` para expurgar sessões
+vencidas. Não use o backend de sessões em cookies para esse fluxo.
+
+## Segundo fator da equipe
+
+Instale os requisitos atualizados e execute `python manage.py migrate`. O portal
+e o Django Admin exigem TOTP da equipe, inclusive superusuários. Sessões antigas
+sem segundo fator válido são encerradas. Cidadãos deixam o campo vazio.
+
+Para cada operador, em terminal privado no host de confiança, confirme a
+identidade do titular e execute com o ambiente virtual e banco corretos:
+
+```bash
+python manage.py configurar_2fa NOME_DO_USUARIO
+```
+
+No aplicativo autenticador do titular, adicione manualmente a chave exibida
+em modo baseado em tempo, SHA1, 6 dígitos e 30 segundos. Digite o código no
+terminal. Aguarde um novo código para entrar. O comando exige conta ativa
+da equipe e só grava o vínculo depois de confirmar. Não envie a chave por chat,
+não grave a tela e não salve a saída em logs. Use relógios sincronizados.
+
+Para perda ou troca do dispositivo, o responsável pelo servidor deve validar
+a identidade por canal independente e executar o mesmo comando com
+`--substituir`. A confirmação revoga o dispositivo anterior e as sessões que
+dependem dele. Em caso de comprometimento, desative a conta imediatamente
+até concluir a recuperação. O banco do django-otp contém segredos TOTP
+recuperáveis. Restrinja acesso ao SQLite e proteja disco e backups com
+criptografia. Restaurar uma cópia antiga pode reativar vínculos revogados.
+
+## Atividades administrativas
+
+No painel, conceda `core.view_atividade` apenas a revisores autorizados.
+A tela **Atividades administrativas** permite consulta e filtros, sem inclusão,
+edição ou exclusão. Os eventos novos guardam data, ID do operador, ação,
+recurso e ID do alvo quando aplicável. A configuração local do autenticador
+não tem operador web e identifica somente a conta de destino.
+
+A trilha cobre entrada com TOTP, saída explícita, negativas HTTP 403 da equipe
+nas rotas administrativas, consulta individual de denúncia, autorização de
+download, alteração de status e gravações pelos formulários de gestão.
+Não guarda a justificativa, conteúdo, IP, código, protocolo ou parâmetros da
+requisição. O histórico de status e o log nativo do Django são separados.
+Não há retroatividade, garantia de imutabilidade contra acesso direto ao banco
+ou captura de alterações por SQL externo. Defina retenção e custódia antes do piloto.
