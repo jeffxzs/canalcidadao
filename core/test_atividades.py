@@ -3,14 +3,14 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Atividade, Bairro
 
 
 class AtividadeTests(TestCase):
     def setUp(self):
         self.equipe = get_user_model().objects.create_user('operador', is_staff=True)
-        sessao_equipe(self.client, self.equipe)
+        sessao_global(self.client, self.equipe)
 
     def permitir(self, *codigos):
         self.equipe.user_permissions.add(*Permission.objects.filter(

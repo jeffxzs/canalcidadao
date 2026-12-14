@@ -22,6 +22,7 @@
             <h2>Andamento</h2>
             <p>Status atual: <span class="status" data-status="{{ andamento.status|slugify }}">{{ andamento.status }}</span></p>
         </section>
+        {% include "retorno.html" %}
     {% elif consultado %}
         <p class="vazio" role="status">Protocolo não encontrado.</p>
     {% endif %}

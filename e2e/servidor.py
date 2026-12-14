@@ -3,13 +3,13 @@ import os
 import signal
 import sys
 from datetime import timedelta
-
-from django.utils import timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import django
 from django.conf import settings
+from django.utils import timezone
 from django.core.management import call_command
 from django.core.management.utils import get_random_secret_key
 
@@ -35,7 +35,7 @@ def main():
         settings.configure(**configuracao)
         django.setup()
         from core.models import Bairro, Categoria, Denuncia, Secretaria
-        from core.apoio_testes import sessao_equipe
+        from core.apoio_testes import sessao_global
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Permission
         from django.test import Client
@@ -71,6 +71,11 @@ def main():
         for nome in ['Obras', 'Serviços urbanos']:
             Secretaria.objects.create(nome=nome, municipio='Natal', prazo_dias=5)
         for perfil in ['celular', 'desktop']:
+            encerrada = Denuncia.objects.create(
+                bairro=bairro, categoria=categoria, descricao='Privado', protocolo=uuid4(),
+                endereco='Exemplo', anonima=True, status='Resolvida', prioridade='Normal',
+            )
+            (Path(os.environ['CIDADAON_TEST_MAIL']) / ('resolvida-' + perfil)).write_text(str(encerrada.protocolo))
             alvo = Denuncia.objects.create(
                 bairro=bairro, categoria=categoria, descricao='Triagem ' + perfil,
                 endereco='Exemplo', anonima=True, status='Recebida', prioridade='Normal',
@@ -82,7 +87,7 @@ def main():
             content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia', 'atribuir_denuncia'],
         ))
         cliente = Client()
-        sessao_equipe(cliente, equipe)
+        sessao_global(cliente, equipe)
         # Sessão exclusiva da base descartável, sem credenciais da aplicação local.
         (Path(os.environ['CIDADAON_TEST_MAIL']) / 'equipe').write_text(cliente.session.session_key)
         call_command('runserver', '127.0.0.1:8765', use_reloader=False, verbosity=0)

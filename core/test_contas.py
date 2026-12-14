@@ -5,7 +5,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Bairro, Categoria, Denuncia, Usuario
 
 
@@ -120,7 +120,7 @@ class PermissoesTests(TestCase):
 
     def test_permissao_de_leitura_nao_autoriza_escrita(self):
         equipe = get_user_model().objects.create_user('leitura', is_staff=True)
-        sessao_equipe(self.client, equipe)
+        sessao_global(self.client, equipe)
         self.assertEqual(self.client.get(reverse('bairro_lista')).status_code, 403)
         equipe.user_permissions.add(Permission.objects.get(codename='view_bairro'))
         resposta = self.client.get(reverse('bairro_lista'))

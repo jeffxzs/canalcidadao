@@ -77,6 +77,20 @@ def sincronizar_perfil(sender, instance, created, raw, using, update_fields, **k
     )
 
 
+class AcessoMunicipal(models.Model):
+    conta = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              related_name='acessos_municipais', limit_choices_to={'is_staff': True})
+    municipio = models.CharField('município', max_length=40, choices=MUNICIPIOS)
+
+    class Meta:
+        verbose_name = 'acesso municipal'
+        verbose_name_plural = 'acessos municipais'
+        constraints = [models.UniqueConstraint(fields=['conta', 'municipio'], name='acesso_municipal_unico')]
+
+    def __str__(self):
+        return f'{self.conta} · {self.municipio}'
+
+
 class Secretaria(models.Model):
     servidores = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name='secretarias',
@@ -189,6 +203,7 @@ class Denuncia(models.Model):
         indexes = [models.Index(fields=['usuario', '-data_atualizacao', '-id_denuncia'], name='denuncia_conta_data')]
         verbose_name = 'denúncia'
         permissions = [
+            ('abrangencia_global', 'Acesso territorial global e gestão central conforme permissões'),
             ('atribuir_denuncia', 'Pode atribuir servidores e consultar o histórico de atribuições'),
             ('encaminhar_denuncia', 'Pode encaminhar denúncias e consultar motivos internos'),
             ('atualizar_status', 'Pode atualizar o status de denúncias'),
@@ -216,7 +231,22 @@ class Denuncia(models.Model):
         return f'Denúncia #{self.pk}'
 
 
+class Avaliacao(models.Model):
+    denuncia = models.ForeignKey(Denuncia, related_name='avaliacoes', on_delete=models.CASCADE)
+    ciclo = models.PositiveBigIntegerField()
+    nota = models.PositiveSmallIntegerField()
+    criada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['denuncia', 'ciclo'], name='avaliacao_por_ciclo'),
+            models.CheckConstraint(condition=models.Q(nota__range=(1, 5)), name='nota_entre_1_e_5'),
+        ]
+
+
 class Anexo(models.Model):
+    resolucao = models.OneToOneField('HistoricoStatus', null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name='evidencia')
     id_anexo = models.AutoField(primary_key=True)
 
     denuncia = models.ForeignKey(

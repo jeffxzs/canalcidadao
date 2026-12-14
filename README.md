@@ -63,14 +63,14 @@ continuam dentro do site.
 
 ## Privacidade e permissões das denúncias
 
-O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta pública por protocolo retorna apenas o status de denúncias anônimas.
+O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta por protocolo mostra o status de denúncias anônimas e permite avaliar ou reabrir uma resolução. Mantenha o protocolo em sigilo.
 
 Para contas de equipe com acesso ao admin, configure os grupos conforme a função.
 
 | Acesso | Permissões |
 | --- | --- |
 | Consultar a ocorrência, datas e mudanças de status | `core.view_denuncia` |
-| Atualizar status e ver operadores e justificativas | Consulta e `core.atualizar_status`, ou `core.change_denuncia` |
+| Atualizar status e ver operadores e justificativas | Consulta e `core.atualizar_status`, ou edição global |
 | Baixar a foto pelo detalhe da ocorrência | Consulta ou edição, mais `core.baixar_foto` |
 
 A migração 0006 não concede acesso a fotos a nenhum grupo. Superusuários têm todas as permissões. Os anexos deixam de ter tela administrativa independente.
@@ -295,7 +295,7 @@ operadores autorizados. O mapa usa os filtros e a ordem da lista e mostra
 até 300 pontos, com agrupamento opcional. O envio dos pontos ao painel gera
 um evento de consulta a `core.denuncia.mapa`. Pessoas autorizadas podem abrir
 o registro pelo marcador. Não há mapa público. O titular autenticado pode
-ver o próprio ponto e a consulta por protocolo continua limitada ao status.
+ver o próprio ponto e a consulta por protocolo não divulga pontos ou anexos.
 
 Os testes de navegador usam uma sessão de equipe descartável e simulam
 GPS, CEP, falhas de rede e blocos de cartografia. Não precisam de chaves
@@ -316,7 +316,7 @@ Após instalar as dependências atualizadas e executar `python manage.py migrate
 
 Aplique a migração 0012 com `python manage.py migrate`. Em **Administração → Secretarias**, cadastre os destinos de cada município e defina prazos de 1 a 365 dias corridos. O município fica fixo após o cadastro. Desative destinos antigos para impedir novos envios e preservar as referências.
 
-- Para encaminhar, o operador precisa poder consultar a denúncia e ter `core.encaminhar_denuncia`. Essa permissão também libera o histórico interno de destinos, operadores e motivos. O cadastro de secretarias usa as permissões próprias do Django. O encaminhamento não restringe o acesso de leitura por município ou por equipe.
+- Para encaminhar, o operador precisa poder consultar a denúncia e ter `core.encaminhar_denuncia`. Essa permissão também libera o histórico interno de destinos, operadores e motivos. O cadastro de secretarias usa as permissões próprias do Django. A transferência altera imediatamente a visibilidade das equipes de secretaria.
 - Abra **Denúncias → Sem encaminhamento**, escolha uma ocorrência e informe destino e motivo. Apenas secretarias ativas do município do bairro aparecem. Registros antigos sem município exigem correção do bairro. Nenhuma denúncia é distribuída automaticamente.
 - O primeiro encaminhamento fixa o vencimento. Transferir a denúncia ou alterar o prazo da secretaria não renova a contagem. A situação da denúncia é atualizada separadamente. Resolvidas e arquivadas saem das filas de prazo. Ao reabrir, volta a valer o prazo original.
 - Os contadores são recalculados ao abrir ou atualizar a lista e respeitam a busca e os filtros. O alerta de vencimento próximo cobre as próximas 24 horas. Não há envio por e-mail nem tarefa agendada.
@@ -339,4 +339,23 @@ O portal e o cadastro pelo painel aplicam a regra na criação de uma denúncia 
 3. Transferir a denúncia remove a atribuição e mantém o prazo. O novo setor escolhe seu responsável. O cidadão identificado recebe somente o aviso de destino.
 4. Em **Denúncias → Atribuição**, filtre por **Minhas em aberto**, **Encaminhadas sem responsável** ou **Revisar vínculo da equipe**. A última fila sinaliza denúncias abertas cujo responsável perdeu o vínculo, deixou de ser da equipe ou foi desativado, ou cuja secretaria foi desativada. A revisão é manual.
 
-Esses filtros organizam o trabalho e não restringem a visibilidade por secretaria. Antes de cadastrar equipes de órgãos independentes, revise o escopo de leitura de cada conta.
+A atribuição individual organiza a fila. A visibilidade depende da abrangência territorial da conta.
+
+## Abrangência territorial e retorno do cidadão
+
+Faça backup e execute `python manage.py migrate` (0014 e 0015). A migração não concede vínculos nem privilégios globais. Antes de liberar o acesso, revise os vínculos de servidores já cadastrados.
+
+- **Equipe de secretaria**. Em **Secretarias**, inclua o servidor no setor. Uma secretaria ativa permite consultar somente os casos destinados a ela, desde que a conta tenha permissão de consulta. Ao transferir, a equipe anterior perde a visibilidade se não tiver outro vínculo válido.
+- **Equipe municipal**. Em **Acessos municipais**, associe conta e município. A conta pode atender todos os setores desse município, inclusive casos sem encaminhamento. Os vínculos se somam. Sem vínculo, a consulta não retorna registros.
+- **Gestão central**. Superusuários têm abrangência global. A permissão `core.abrangencia_global` permite a outras contas atuar em todos os municípios e nos registros legados sem município, respeitando as permissões de cada operação. Reserve-a à gestão central. Os cadastros administrativos, a edição livre, a exclusão, os perfis e a gestão de permissões ficam restritos a essa abrangência.
+- O recorte das denúncias também vale para mapas, relatórios, fotos, atribuições e mudanças de status. A equipe local precisa de `core.atualizar_status` para resolver casos. Transferências autorizadas continuam limitadas a destinos ativos do município.
+
+### Resolução
+
+Ao resolver uma denúncia, a equipe pode anexar uma foto estática JPEG ou PNG de até 5 MiB e 16 megapixels. O sistema recodifica a imagem e remove metadados. Revise o conteúdo antes do envio. Além da equipe com permissão para baixar fotos, o titular identificado poderá baixar essa evidência. A consulta anônima nunca retorna anexos.
+
+O titular identificado ou quem possui o protocolo anônimo pode avaliar de 1 a 5 uma única vez por resolução. O formulário expira em 15 minutos. A reabertura exige selecionar um motivo e devolve o caso para **Em análise** com o prazo original. O registro de avaliações anteriores permanece no banco. Apenas a nota da resolução vigente entra na média.
+
+### Transparência
+
+A página pública `/transparencia/` apresenta totais municipais desde o início da série, sem pesquisa individual, fotos, mapas, nomes ou filtros livres. O mínimo de publicação é 10 denúncias por município. A taxa exige 5 resolvidas e 5 em outras situações. A satisfação exige ainda 10 notas válidas. Os limites são parâmetros de produto e devem ser revistos antes do piloto. Agregação e supressão de pequenos grupos não garantem anonimização contra cruzamentos ao longo do tempo. Em desenvolvimento, a página sinaliza o uso de dados de demonstração.

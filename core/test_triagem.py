@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Atividade, Bairro, Categoria, Denuncia, Notificacao, RegraTriagem, Secretaria, Usuario
 
 
@@ -58,7 +58,7 @@ class TriagemTests(TestCase):
 
     def test_responsavel_permissao_versao_e_transferencia(self):
         d = self.enviar()
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
         url = reverse('admin:core_denuncia_atribuir', args=[d.pk])
         dados = dict(responsavel=self.conta.pk, versao=0, destino=d.encaminhamentos.get().pk)
         self.assertEqual(self.client.post(url, dados).status_code, 403)
@@ -82,7 +82,7 @@ class TriagemTests(TestCase):
 
     def test_filas_para_revisar_vinculos(self):
         d = self.enviar()
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
         lista = reverse('admin:core_denuncia_changelist')
 
         def total(filtro):
@@ -99,7 +99,7 @@ class TriagemTests(TestCase):
 
     def test_sem_permissao_de_consulta_e_encerrada(self):
         d = self.enviar()
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
         self.conta.user_permissions.add(Permission.objects.get(codename='atribuir_denuncia'))
         outro = get_user_model().objects.create_user('sem-acesso', is_staff=True)
         self.obras.servidores.add(outro)

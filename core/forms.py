@@ -162,36 +162,39 @@ class RegistroDenunciaForm(forms.ModelForm):
             raise forms.ValidationError('Abra um novo formulário e tente novamente.') from erro
 
     def clean_foto(self):
-        arquivo = self.cleaned_data['foto']
-        if arquivo is None:
-            return None
-        if arquivo.size > self.LIMITE_FOTO_BYTES:
-            raise forms.ValidationError('A foto deve ter até 5 MB.')
+        return limpar_foto(self.cleaned_data['foto'], 'foto-da-ocorrencia')
 
-        try:
-            with Image.open(arquivo, formats=('JPEG', 'PNG')) as imagem:
-                if imagem.width * imagem.height > self.LIMITE_FOTO_PIXELS:
-                    raise forms.ValidationError('A foto deve ter até 16 megapixels.')
-                if getattr(imagem, 'is_animated', False):
-                    raise forms.ValidationError('Selecione uma foto estática.')
 
-                formato = imagem.format
-                orientada = ImageOps.exif_transpose(imagem)
-                modo = 'RGB' if formato == 'JPEG' else 'RGBA'
-                limpa = Image.new(modo, orientada.size)
-                limpa.paste(orientada.convert(modo))
-                with BytesIO() as saida:
-                    limpa.save(saida, format=formato, optimize=True)
-                    conteudo = saida.getvalue()
-        except Image.DecompressionBombError as erro:
-            raise forms.ValidationError('A foto deve ter até 16 megapixels.') from erro
-        except (OSError, ValueError, SyntaxError) as erro:
-            raise forms.ValidationError('Selecione uma foto JPEG ou PNG válida.') from erro
+def limpar_foto(arquivo, nome):
+    if arquivo is None:
+        return None
+    if arquivo.size > RegistroDenunciaForm.LIMITE_FOTO_BYTES:
+        raise forms.ValidationError('A foto deve ter até 5 MB.')
 
-        if len(conteudo) > self.LIMITE_FOTO_BYTES:
-            raise forms.ValidationError('Selecione uma foto menor para enviar.')
-        extensao = 'jpg' if formato == 'JPEG' else 'png'
-        return {'nome_arquivo': f'foto-da-ocorrencia.{extensao}', 'conteudo': conteudo}
+    try:
+        with Image.open(arquivo, formats=('JPEG', 'PNG')) as imagem:
+            if imagem.width * imagem.height > RegistroDenunciaForm.LIMITE_FOTO_PIXELS:
+                raise forms.ValidationError('A foto deve ter até 16 megapixels.')
+            if getattr(imagem, 'is_animated', False):
+                raise forms.ValidationError('Selecione uma foto estática.')
+
+            formato = imagem.format
+            orientada = ImageOps.exif_transpose(imagem)
+            modo = 'RGB' if formato == 'JPEG' else 'RGBA'
+            limpa = Image.new(modo, orientada.size)
+            limpa.paste(orientada.convert(modo))
+            with BytesIO() as saida:
+                limpa.save(saida, format=formato, optimize=True)
+                conteudo = saida.getvalue()
+    except Image.DecompressionBombError as erro:
+        raise forms.ValidationError('A foto deve ter até 16 megapixels.') from erro
+    except (OSError, ValueError, SyntaxError) as erro:
+        raise forms.ValidationError('Selecione uma foto JPEG ou PNG válida.') from erro
+
+    if len(conteudo) > RegistroDenunciaForm.LIMITE_FOTO_BYTES:
+        raise forms.ValidationError('Selecione uma foto menor para enviar.')
+    extensao = 'jpg' if formato == 'JPEG' else 'png'
+    return {'nome_arquivo': f'{nome}.{extensao}', 'conteudo': conteudo}
 
 
 class ConsultaProtocoloForm(forms.Form):
@@ -215,6 +218,22 @@ class AnexoForm(forms.ModelForm):
 
 
 class AtualizacaoStatusForm(forms.Form):
+    foto = forms.FileField(
+        label='Foto da resolução (opcional)', required=False,
+        help_text='Somente ao resolver. O titular identificado poderá baixar a foto. Evite rostos e dados pessoais.',
+        widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png'}),
+    )
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get('foto'):
+            if dados.get('status') != 'Resolvida':
+                self.add_error('foto', 'Anexe uma foto apenas ao resolver a denúncia.')
+            else:
+                dados['foto'] = limpar_foto(dados['foto'], 'foto-da-resolucao')
+        return dados
+
+
     anterior = forms.CharField(widget=forms.HiddenInput, max_length=50)
     status = forms.ChoiceField(label='Novo status', choices=[
         ('', 'Selecione uma etapa'),

@@ -20,12 +20,14 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from .encaminhamento import (
     ENCERRADAS, AtribuirForm, EncaminharForm, FiltroPrazo, alertas, atribuir, situacao, triar_nova,
 )
+from .escopo import denuncias_visiveis, global_autorizado
 from .geografia import MALHA, ponto
 from .territorio import Filtros, densidade, indicadores
 from .relatorios import exportar
 from .atividades import Acao, registrar
 from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
 from .models import (
+    AcessoMunicipal,
     RegraTriagem,
     Secretaria,
     Atividade,
@@ -69,6 +71,12 @@ class PerfilAdmin(admin.ModelAdmin):
         return super().has_delete_permission(request, obj) and not (obj and obj.conta_id)
 
     actions = None
+
+
+@admin.register(AcessoMunicipal)
+class AcessoMunicipalAdmin(admin.ModelAdmin):
+    list_display = ('conta', 'municipio')
+    list_filter = ('municipio',)
 
 
 @admin.register(Secretaria)
@@ -116,6 +124,27 @@ class FiltroResponsavel(admin.SimpleListFilter):
 
 @admin.register(Denuncia)
 class DenunciaAdmin(admin.ModelAdmin):
+    def get_queryset(self, request):
+        return denuncias_visiveis(super().get_queryset(request), request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm('core.view_denuncia') or request.user.has_perm('core.change_denuncia')
+
+    def has_change_permission(self, request, obj=None):
+        return global_autorizado(request.user) and super().has_change_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return global_autorizado(request.user) and super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return global_autorizado(request.user) and super().has_delete_permission(request, obj)
+
+    def get_list_filter(self, request):
+        if global_autorizado(request.user):
+            return self.list_filter
+        return (FiltroPrazo, FiltroResponsavel, 'status', 'prioridade', 'categoria', 'data_criacao')
+
+
     def get_readonly_fields(self, request, obj=None):
         if obj:
             return (*self.readonly_fields, 'status', 'anonima', 'usuario')
@@ -197,6 +226,8 @@ class DenunciaAdmin(admin.ModelAdmin):
         if form.is_valid():
             form.registrar(request.user)
             messages.success(request, 'Encaminhamento registrado.')
+            if not self.get_queryset(request).filter(pk=denuncia.pk).exists():
+                return redirect('admin:core_denuncia_changelist')
         else:
             for erros in form.errors.values():
                 messages.error(request, ' '.join(erros))
@@ -209,23 +240,26 @@ class DenunciaAdmin(admin.ModelAdmin):
         return format_html('{}<br><small>{} · {}</small>', obj.secretaria.nome, situacao(obj),
                            timezone.localtime(obj.prazo).strftime('%d/%m/%Y %H:%M'))
 
+    @transaction.atomic
     def atualizar_status(self, request, denuncia_id):
         denuncia = get_object_or_404(self.get_queryset(request), pk=denuncia_id)
         if not self.pode_atualizar(request, denuncia):
             raise PermissionDenied
-        form = AtualizacaoStatusForm(request.POST)
+        form = AtualizacaoStatusForm(request.POST, request.FILES)
         if form.is_valid():
             dados = form.cleaned_data
             with transaction.atomic():
                 alteradas = Denuncia.objects.filter(
                     pk=denuncia.pk, status=dados['anterior'],
-                ).update(status=dados['status'], data_atualizacao=timezone.now())
+                ).update(status=dados['status'], avaliacao=None, data_atualizacao=timezone.now())
                 if alteradas:
                     registrar(request.user.pk, Acao.STATUS, 'core.denuncia', denuncia.pk)
-                    denuncia.historicos.create(
+                    evento = denuncia.historicos.create(
                         operador=request.user, status_antigo=dados['anterior'],
                         status_novo=dados['status'], justificativa=dados['justificativa'],
                     )
+                    if dados.get('foto'):
+                        denuncia.anexos.create(resolucao=evento, **dados['foto'])
                     denuncia.refresh_from_db(fields=['usuario', 'anonima'])
                     if denuncia.usuario_id and not denuncia.anonima:
                         Notificacao.objects.create(
@@ -252,7 +286,7 @@ class DenunciaAdmin(admin.ModelAdmin):
     list_per_page = 25
     search_fields = ('descricao', 'endereco')
     search_help_text = 'Pesquise pelo protocolo completo, pela descrição ou pelo endereço.'
-    readonly_fields = ('protocolo', 'data_criacao', 'data_atualizacao', 'fotos')
+    readonly_fields = ('avaliacao', 'protocolo', 'data_criacao', 'data_atualizacao', 'fotos')
     fieldsets = (
         ('Atendimento', {'fields': ('protocolo', 'status', 'prioridade', 'data_criacao', 'data_atualizacao')}),
         ('Ocorrência', {'fields': ('categoria', 'descricao')}),

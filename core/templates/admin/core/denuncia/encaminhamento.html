@@ -33,7 +33,7 @@
             {% else %}
                 <p>Não há servidores ativos vinculados a esta secretaria.</p>
             {% endif %}
-            {% if perms.core.change_secretaria %}
+            {% if perms.core.abrangencia_global and perms.core.change_secretaria %}
                 <p><a href="{% url 'admin:core_secretaria_change' original.secretaria_id %}">Gerenciar equipe</a></p>
             {% endif %}
         </form>
@@ -65,7 +65,7 @@
         {% else %}
             <p>Nenhum outro destino ativo em {{ original.bairro.municipio }}.</p>
         {% endif %}
-        {% if perms.core.add_secretaria %}
+        {% if perms.core.abrangencia_global and perms.core.add_secretaria %}
             <p><a href="{% url 'admin:core_secretaria_add' %}">Cadastrar secretaria</a></p>
         {% endif %}
     </form>

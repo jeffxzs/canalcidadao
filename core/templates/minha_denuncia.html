@@ -29,6 +29,10 @@
         <p>{{ denuncia.descricao|linebreaksbr }}</p>
     </section>
 
+    {% for foto in evidencias %}
+    <a class="botao botao--secundario" href="{% url 'foto_resolucao' denuncia.pk foto.pk %}">Baixar foto da resolução · {{ foto.resolucao__data_alteracao|date:"d/m/Y H:i" }}</a>
+    {% endfor %}
+    {% include "retorno.html" %}
     {# Status history as a timeline, newest step first #}
     <section class="cartao">
         <h2>Histórico de atendimento</h2>

@@ -9,3 +9,10 @@ def sessao_equipe(client, conta):
     sessao = client.session
     sessao[DEVICE_ID_SESSION_KEY] = dispositivo.persistent_id
     sessao.save()
+
+
+def sessao_global(client, conta):
+    """Cenários de gestão central, ainda sujeitos às permissões por operação."""
+    from django.contrib.auth.models import Permission
+    conta.user_permissions.add(Permission.objects.get(codename='abrangencia_global'))
+    sessao_equipe(client, conta)

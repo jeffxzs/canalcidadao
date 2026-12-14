@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Atividade, Bairro, Categoria, Denuncia, Secretaria
 
 
@@ -25,7 +25,7 @@ class TerritorialTests(TestCase):
             evento = self.resolvida.historicos.create(status_antigo='Recebida', status_novo='Resolvida')
             self.resolvida.historicos.filter(pk=evento.pk).update(
                 data_alteracao=self.resolvida.data_criacao + timedelta(hours=horas))
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
 
     def criar(self, bairro, status, **campos):
         return Denuncia.objects.create(

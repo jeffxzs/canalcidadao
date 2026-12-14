@@ -16,7 +16,7 @@ async function verificar(page) {
 }
 
 for (const tema of ['claro', 'escuro']) {
-  for (const caminho of ['/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
+  for (const caminho of ['/', '/transparencia/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
     test(`${tema} ${caminho}`, async ({ page }) => {
       expect((await page.goto(caminho)).status()).toBe(200);
       const botao = page.getByRole('button', { name: 'Tema ' + tema });
@@ -219,4 +219,27 @@ test('encaminha e transfere a denúncia mantendo o histórico', async ({ context
   await expect(page.locator('#prazos')).toContainText('Serviços urbanos · Natal');
   await expect(page.locator('#prazos')).toContainText('Sem base');
   await verificar(page);
+});
+
+test('protocolo permite avaliar e reabrir sem mostrar dados pessoais', async ({ page }, info) => {
+  const protocolo = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/resolvida-' + info.project.name, 'utf8');
+  async function consultar() {
+    await page.goto('/denuncias/consultar/');
+    await page.getByLabel('Protocolo').fill(protocolo);
+    await page.getByRole('button', { name: 'Consultar andamento' }).click();
+    await expect(page.locator('main')).not.toContainText('Privado');
+  }
+  await consultar();
+  await verificar(page);
+  await page.getByLabel('Sua avaliação').selectOption('4');
+  await page.getByText('Enviar avaliação').click();
+  await expect(page.locator('main')).toContainText('Avaliação registrada');
+  await consultar();
+  await page.getByText('O problema continua?').click();
+  await verificar(page);
+  await page.getByLabel('Motivo da reabertura').selectOption('persiste');
+  await page.getByText('Reabrir denúncia').click();
+  await expect(page.locator('main')).toContainText('Denúncia reaberta');
+  await consultar();
+  await expect(page.locator('main')).toContainText('Em análise');
 });

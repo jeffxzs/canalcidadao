@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .apoio_testes import sessao_equipe
+from .apoio_testes import sessao_global
 from .models import Atividade, Bairro, Categoria, Denuncia, Notificacao, Secretaria, Usuario
 
 
@@ -14,7 +14,7 @@ class EncaminhamentoTests(TestCase):
     def setUp(self):
         self.conta = get_user_model().objects.create_user('triagem', is_staff=True)
         self.permitir('view_denuncia', 'encaminhar_denuncia')
-        sessao_equipe(self.client, self.conta)
+        sessao_global(self.client, self.conta)
         self.d = Denuncia.objects.create(
             bairro=Bairro.objects.get(municipio='Natal', nome='Tirol'),
             categoria=Categoria.objects.create(nome='Limpeza'), anonima=True,
@@ -49,6 +49,7 @@ class EncaminhamentoTests(TestCase):
     def test_permissao_e_sigilo(self):
         self.client.post(self.url, self.dados)
         self.conta.user_permissions.clear()
+        self.permitir('abrangencia_global')
         self.permitir('view_denuncia')
         self.assertEqual(self.client.post(self.url, self.dados).status_code, 403)
         self.assertNotContains(self.client.get(self.detalhe), 'Nota restrita')

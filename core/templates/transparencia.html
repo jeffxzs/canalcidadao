@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block titulo %}Transparência | Canal Cidadão{% endblock %}
+{% block conteudo %}
+<div class="estreito pilha">
+    <a href="{% url 'inicial' %}">← Voltar ao início</a>
+    <header><div class="cabecalho__texto">
+        <h1>Transparência</h1>
+        {% if demonstracao %}<p><strong>Ambiente de testes · dados de demonstração</strong></p>{% endif %}
+        <p>Atendimento por município do Rio Grande do Norte desde o início dos registros.</p>
+    </div></header>
+    {% for cidade in municipios %}
+    <section class="cartao pilha pilha--justa">
+        <h2>{{ cidade.nome }}</h2>
+        <p class="num"><strong>{{ cidade.total }}</strong> denúncias registradas</p>
+        <p>Taxa de resolução · {% if cidade.taxa != None %}{{ cidade.taxa }}%{% else %}Dados insuficientes{% endif %}</p>
+        <p>Satisfação média · {% if cidade.media != None %}{{ cidade.media }} de 5{% else %}Dados insuficientes{% endif %}</p>
+    </section>
+    {% empty %}<p class="vazio">Ainda não há volume suficiente para publicar indicadores.</p>{% endfor %}
+    <section class="cartao pilha pilha--justa">
+        <h2>Como ler os dados</h2>
+        <p>Exibimos municípios com pelo menos 10 denúncias. A taxa divide as resolvidas pelo total, incluindo arquivadas. São necessárias pelo menos 5 resolvidas e 5 em outras situações.</p>
+        <p>A satisfação usa a nota da resolução atual. A média exige uma taxa publicável e pelo menos 10 avaliações.</p>
+    </section>
+</div>
+{% endblock %}
