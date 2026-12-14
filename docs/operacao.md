@@ -78,3 +78,23 @@ python -m scripts.ensaio_operacional --total 10000 --amostras 20 --rodadas 100
 O processo configura seu próprio SQLite temporário e usa o cliente de teste Django. Cria casos nos três municípios, três secretarias, históricos, pequenos JPEGs sintéticos e prazos. Faz um aquecimento por rota, mede mediana e percentil 95, confere indicadores e o total do CSV, verifica a assinatura PDF e executa grupos de quatro envios independentes e quatro reenvios do mesmo formulário. Cada rodada deve produzir cinco protocolos. Depois ensaia backup e recuperação.
 
 O cenário desabilita os limites por IP, simula sessão de equipe e não mede rede, TLS, renderização, entrega real, fotos grandes ou carga distribuída. O pipeline roda uma versão pequena para validar o funcionamento, sem exigir meta de latência dependente da máquina.
+
+## Registros de aplicação
+
+Os canais Django de servidor, requisição, segurança e autenticação usam um formato restrito com data, gravidade, canal, código HTTP, nome estático da rota e classe de exceção quando disponíveis. O formato omite argumentos, caminho, termo de busca, mensagem da exceção e pilha de chamadas. Isso reduz o contexto de diagnóstico. Reproduza falhas com dados sintéticos em ambiente isolado. Se houver alertas que dependiam de mensagens completas ou do envio automático de erros desses canais, configure o monitoramento do novo formato antes do piloto.
+
+Configure também a camada que recebe tráfego e o provedor de observabilidade. Evite guardar URLs de recuperação, parâmetros, cookies, cabeçalhos de autorização e corpos das requisições. O formato do Django não afeta esses serviços ou registros antigos. O backend de e-mail do desenvolvimento imprime o conteúdo da correspondência no console e deve receber somente dados fictícios.
+
+## Permissões do banco no servidor
+
+Execute `python manage.py check --deploy` com a conta de serviço, o ambiente de produção carregado e o volume da base montado. Rode antes e depois da migração. O arquivo pode estar ausente antes da criação. Use `umask 0077` ao criar o banco e configure a mesma máscara no processo web. A verificação não altera arquivos.
+
+| Código | Ação |
+| --- | --- |
+| cidadaon.E001 | Verificar se o banco é arquivo regular com leitura e escrita, sem link simbólico. |
+| cidadaon.E002 | Disponibilizar uma pasta gravável e acessível para o banco e os arquivos de transação. |
+| cidadaon.E003 | Conferir montagem, acesso e disponibilidade do volume. |
+| cidadaon.W001 | Revisar as permissões da pasta dedicada. O modo recomendado é 0700. |
+| cidadaon.W002 | Revisar a propriedade e as permissões do arquivo. O modo recomendado é 0600. |
+
+Os avisos de modo não comprovam acesso indevido. Revise também diretórios superiores, ACLs, contexto SELinux e proteção do volume. Não aplique mudanças recursivas em diretórios compartilhados.

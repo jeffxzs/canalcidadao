@@ -58,7 +58,7 @@ os cookies e a entrega de e-mail no ambiente de homologação.
 
 O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
 Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
-política de longo prazo para pré-carregamento. As notificações do CidadaOn
+política de longo prazo para pré-carregamento. As notificações ao cidadão
 continuam dentro do site.
 
 ## Privacidade e permissões das denúncias

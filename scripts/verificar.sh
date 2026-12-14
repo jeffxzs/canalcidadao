@@ -14,8 +14,9 @@ export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsa
 export DJANGO_ALLOWED_HOSTS=cidadaon.example DJANGO_DB_PATH="$temporario/db.sqlite3"
 export SMTP_HOST=smtp.example DEFAULT_FROM_EMAIL=avisos@cidadaon.example
 unset SMTP_USER SMTP_PASSWORD SMTP_PORT DJANGO_TRUST_PROXY
-python manage.py check --deploy
+umask 0077
 python manage.py migrate --noinput --verbosity 0
+python manage.py check --deploy
 python manage.py collectstatic --dry-run --noinput --verbosity 0
 mkdir -m 700 "$temporario/copias"
 python -m scripts.backup_verificado "$DJANGO_DB_PATH" "$temporario/copias"
