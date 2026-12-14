@@ -13,7 +13,9 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.text import Truncator
 
-from .forms import AtualizacaoStatusForm
+from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from .forms import AtualizacaoStatusForm, LoginAdminForm
 from .models import (
     Categoria,
     Bairro,
@@ -22,6 +24,9 @@ from .models import (
     Notificacao
 )
 
+admin.site.unregister(TOTPDevice)
+admin.site.login_form = LoginAdminForm
+admin.site.login_template = 'admin/login_equipe.html'
 admin.site.site_header = 'Canal Cidadão'
 admin.site.site_title = 'Canal Cidadão'
 admin.site.index_title = 'Administração'

@@ -5,6 +5,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
+from .apoio_testes import sessao_equipe
 from .models import Bairro, Categoria, Denuncia, Usuario
 
 
@@ -86,7 +87,12 @@ class ContasTests(TestCase):
 
     def test_login_equipe_e_conta_inativa(self):
         conta = get_user_model().objects.create_user('equipe', password=self.dados['password1'], is_staff=True)
-        dados = {'username': 'equipe', 'password': self.dados['password1'], 'lembrar': 'on'}
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        dispositivo = TOTPDevice.objects.create(user=conta)
+        dados = {'username': 'equipe', 'password': self.dados['password1'], 'lembrar': 'on',
+                 'otp': f'{totp(dispositivo.bin_key):06d}'}
         self.client.post(reverse('login'), dados)
         self.assertEqual(self.client.session['_auth_user_id'], str(conta.pk))
         self.assertFalse(self.client.session.get_expire_at_browser_close())
@@ -114,7 +120,7 @@ class PermissoesTests(TestCase):
 
     def test_permissao_de_leitura_nao_autoriza_escrita(self):
         equipe = get_user_model().objects.create_user('leitura', is_staff=True)
-        self.client.force_login(equipe)
+        sessao_equipe(self.client, equipe)
         self.assertEqual(self.client.get(reverse('bairro_lista')).status_code, 403)
         equipe.user_permissions.add(Permission.objects.get(codename='view_bairro'))
         resposta = self.client.get(reverse('bairro_lista'))

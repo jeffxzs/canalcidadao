@@ -5,6 +5,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core import signing
+from django_otp import verify_token
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from django.db.models import Q
 from PIL import Image, ImageOps
 from .models import (
@@ -43,7 +45,33 @@ class CadastroCidadaoForm(BaseUserCreationForm):
         return email
 
 
-class EntrarForm(AuthenticationForm):
+class LoginComSegundoFator(AuthenticationForm):
+    otp = forms.RegexField(
+        label='Código do autenticador (somente equipe)', required=False,
+        regex=r'^[0-9]{6}$', max_length=6,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'one-time-code', 'inputmode': 'numeric'}),
+        error_messages={'invalid': 'Informe os seis dígitos do autenticador.'},
+    )
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not (user.is_staff or user.is_superuser):
+            return
+        codigo = self.cleaned_data.get('otp')
+        dispositivo = TOTPDevice.objects.filter(user=user, confirmed=True).first()
+        if not codigo or not dispositivo or not verify_token(user, dispositivo.persistent_id, codigo):
+            raise forms.ValidationError('Confira seus dados e o código do autenticador da equipe.')
+        user.otp_device = dispositivo
+
+
+class LoginAdminForm(LoginComSegundoFator):
+    def confirm_login_allowed(self, user):
+        if not user.is_staff:
+            raise self.get_invalid_login_error()
+        super().confirm_login_allowed(user)
+
+
+class EntrarForm(LoginComSegundoFator):
     lembrar = forms.BooleanField(label='Manter minha sessão neste dispositivo', required=False)
 
     def __init__(self, *args, **kwargs):

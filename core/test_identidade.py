@@ -44,3 +44,62 @@ class ConfirmacaoTests(TestCase):
             resposta = self.client.post(reverse('cadastro'), self.dados)
         self.assertContains(resposta, 'Não foi possível enviar')
         self.assertNotIn('cadastro_pendente', self.client.session)
+
+
+class EquipeTests(TestCase):
+    def setUp(self):
+        self.dados = {'username': 'operador', 'password': 'Exemplo-924!Apenas'}
+        self.conta = get_user_model().objects.create_user(**self.dados, is_staff=True)
+
+    def test_senha_nao_basta(self):
+        for destino in ('login', 'admin:login'):
+            resposta = self.client.post(reverse(destino), self.dados)
+            self.assertNotIn('_auth_user_id', self.client.session)
+            self.assertContains(resposta, 'name="otp"')
+
+    def test_sessao_antiga_nao_entra(self):
+        self.client.force_login(self.conta)
+        self.assertEqual(self.client.get(reverse('admin:index')).status_code, 302)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_totp_e_revogacao(self):
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+        for destino in ('login', 'admin:login'):
+            dispositivo = TOTPDevice.objects.create(user=self.conta)
+            dados = {**self.dados, 'otp': f'{totp(dispositivo.bin_key):06d}'}
+            self.assertEqual(self.client.post(reverse(destino), dados).status_code, 302)
+            self.assertEqual(self.client.get(reverse('admin:index')).status_code, 200)
+            self.client.logout()
+            self.client.post(reverse(destino), dados)
+            self.assertNotIn('_auth_user_id', self.client.session)
+            self.conta.otp_device = dispositivo
+            self.client.force_login(self.conta)
+            dispositivo.delete()
+            self.assertEqual(self.client.get(reverse('admin:index')).status_code, 302)
+
+    def test_vinculo_confirmado_e_substituicao_atomica(self):
+        from base64 import b32decode
+        from io import StringIO
+
+        from django.core.management import CommandError, call_command
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        saida = StringIO()
+        saida.isatty = lambda: True
+
+        def codigo(_):
+            chave = b32decode(saida.getvalue().splitlines()[-1])
+            return f'{totp(chave):06d}'
+
+        comando = 'core.management.commands.configurar_2fa.getpass'
+        with patch(comando, side_effect=codigo):
+            call_command('configurar_2fa', 'operador', stdout=saida)
+        anterior = TOTPDevice.objects.get().pk
+        with patch(comando, return_value='invalido'), self.assertRaises(CommandError):
+            call_command('configurar_2fa', 'operador', substituir=True, stdout=saida)
+        self.assertEqual(TOTPDevice.objects.get().pk, anterior)
+        with patch(comando, side_effect=codigo):
+            call_command('configurar_2fa', 'operador', substituir=True, stdout=saida)
+        self.assertNotEqual(TOTPDevice.objects.get().pk, anterior)

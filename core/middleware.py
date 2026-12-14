@@ -38,3 +38,14 @@ class LimitePostMiddleware(MiddlewareMixin):
         )
         add_never_cache_headers(resposta)
         return resposta
+
+
+class ExigirSegundoFator(MiddlewareMixin):
+    """Revoga sessões de equipe antigas ou sem dispositivo confirmado."""
+
+    def process_request(self, request):
+        from django.contrib.auth import logout
+
+        conta = request.user
+        if (conta.is_staff or conta.is_superuser) and not conta.is_verified():
+            logout(request)
