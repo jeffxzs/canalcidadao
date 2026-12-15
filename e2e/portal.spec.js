@@ -280,3 +280,20 @@ test('transferência revoga a consulta da secretaria com sessão aberta', async 
   await page.goto(caminho);
   await expect(page.locator('body')).not.toContainText(marcador);
 });
+
+test('início apresenta cobertura e mantém os dois caminhos em telas estreitas', async ({ page }) => {
+  await page.goto('/');
+  const principal = page.getByRole('main');
+  for (const cidade of ['Natal', 'Goianinha', 'Canguaretama']) {
+    await expect(principal).toContainText(cidade, { timeout: 2000 });
+  }
+  for (const width of [320, 768, 1366]) {
+    await page.setViewportSize({ width, height: 820 });
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', width);
+  }
+  await principal.getByRole('link', { name: /Registrar denúncia anônima/ }).click();
+  await expect(page).toHaveURL(/\/denuncias\/anonima\/$/);
+  await page.goBack();
+  await principal.getByRole('link', { name: /Acompanhar pelo protocolo/ }).click();
+  await expect(page).toHaveURL(/\/denuncias\/consultar\/$/);
+});
