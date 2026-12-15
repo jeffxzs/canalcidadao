@@ -2,6 +2,13 @@
 
 Projeto feito com Django para organizar informações relacionadas a denúncias da comunidade.
 
+## Documentação
+
+- [Arquitetura, testes e continuidade](docs/continuidade.md)
+- [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
+- [Operação e restauração](docs/operacao.md)
+- [Demonstração com dados fictícios](https://gleidsonxsz.github.io/cidadaon-demo/)
+
 ## Funcionalidades
 
 - Cadastro, edição, listagem e remoção de categorias, bairros e usuários.

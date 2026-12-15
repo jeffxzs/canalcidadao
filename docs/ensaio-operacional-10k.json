@@ -1,0 +1,21 @@
+{
+  "denuncias": 10000,
+  "historicos": 7500,
+  "anexos": 1000,
+  "amostras": 20,
+  "envios": 800,
+  "novos_protocolos": 500,
+  "painel": {
+    "mediana_ms": 117.5,
+    "p95_ms": 119.5
+  },
+  "csv": {
+    "mediana_ms": 103.6,
+    "p95_ms": 107.0
+  },
+  "pdf": {
+    "mediana_ms": 124.5,
+    "p95_ms": 125.8
+  },
+  "backup_e_conferencia_ms": 141
+}
