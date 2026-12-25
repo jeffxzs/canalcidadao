@@ -40,13 +40,44 @@ SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 300
-if os.environ.get('DJANGO_TRUST_PROXY') == '1':
+TRUST_CADDY = os.environ.get('DJANGO_TRUST_PROXY') == '1'
+if TRUST_CADDY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-banco = Path(obrigatorio('DJANGO_DB_PATH'))
-if not banco.is_absolute() or banco.resolve().is_relative_to(BASE_DIR):
-    raise ImproperlyConfigured('Use um caminho absoluto fora do projeto para o banco de produção.')
-DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': banco, 'OPTIONS': SQLITE_OPTIONS}}
+PRIVACIDADE = {
+    'responsavel': obrigatorio('CIDADAON_RESPONSAVEL'),
+    'contato': obrigatorio('CIDADAON_CONTATO'),
+    'retencao': obrigatorio('CIDADAON_RETENCAO'),
+}
+try:
+    validate_email(PRIVACIDADE['contato'])
+except ValidationError as erro:
+    raise ImproperlyConfigured('Informe um e-mail válido em CIDADAON_CONTATO.') from erro
+
+motor = os.environ.get('DJANGO_DB_ENGINE', 'sqlite')
+if motor == 'sqlite':
+    banco = Path(obrigatorio('DJANGO_DB_PATH'))
+    if not banco.is_absolute() or banco.resolve().is_relative_to(BASE_DIR):
+        raise ImproperlyConfigured('Use um caminho absoluto fora do projeto para o banco de produção.')
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': banco, 'OPTIONS': SQLITE_OPTIONS}}
+elif motor == 'postgresql':
+    ca = obrigatorio('PGSSLROOTCERT')
+    host = obrigatorio('PGHOST')
+    porta = os.environ.get('PGPORT', '5432')
+    if not Path(ca).is_absolute() or len(porta) > 5 or not porta.isdecimal() or not 1 <= int(porta) <= 65535:
+        raise ImproperlyConfigured('Confira PGPORT e o caminho absoluto de PGSSLROOTCERT.')
+    if host.startswith(('/', '@')) or ',' in host:
+        raise ImproperlyConfigured('Use um único servidor PostgreSQL por TCP.')
+    DATABASES = {'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': obrigatorio('PGDATABASE'),
+        'HOST': host, 'PORT': porta,
+        'USER': obrigatorio('PGUSER'), 'PASSWORD': obrigatorio('PGPASSWORD'),
+        'OPTIONS': {'sslmode': 'verify-full', 'sslrootcert': ca, 'connect_timeout': 5},
+    }}
+else:
+    raise ImproperlyConfigured('DJANGO_DB_ENGINE deve ser sqlite ou postgresql.')
+
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_FROM_EMAIL = obrigatorio('DEFAULT_FROM_EMAIL')

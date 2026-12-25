@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import TransactionTestCase
@@ -11,6 +12,7 @@ from scripts.copia_sqlite import copiar
 from .models import Bairro, Categoria, Denuncia
 
 
+@skipUnless(connection.vendor == "sqlite", "Cópia física específica do SQLite")
 class RestauracaoTests(TransactionTestCase):
     def test_denuncia_historico_e_anexo_sobrevivem_a_restauracao(self):
         registro = Denuncia.objects.create(

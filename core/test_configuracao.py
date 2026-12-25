@@ -10,6 +10,9 @@ from django.test import SimpleTestCase
 class ConfiguracaoProducaoTests(SimpleTestCase):
     def setUp(self):
         self.ambiente = {
+            'CIDADAON_CONTATO': 'contato@example.org',
+            'CIDADAON_RESPONSAVEL': 'Equipe de teste',
+            'CIDADAON_RETENCAO': 'Dados temporários de teste',
             'DJANGO_SECRET_KEY': secrets.token_urlsafe(64),
             'DJANGO_ALLOWED_HOSTS': 'cidadaon.example, www.cidadaon.example',
             'DJANGO_DB_PATH': '/srv/cidadaon/db.sqlite3',
@@ -30,7 +33,7 @@ class ConfiguracaoProducaoTests(SimpleTestCase):
         for opcoes in [
             {'DJANGO_ALLOWED_HOSTS': '*'}, {'DJANGO_ALLOWED_HOSTS': 'https://site.example'},
             {'DJANGO_SECRET_KEY': 'curta'}, {'DJANGO_DB_PATH': 'db.sqlite3'},
-            {'SMTP_USER': 'teste'}, {'SMTP_PORT': 'abc'},
+            {'CIDADAON_CONTATO': 'sem-email'}, {'SMTP_USER': 'teste'}, {'SMTP_PORT': 'abc'},
         ]:
             with self.subTest(campos=list(opcoes)), self.assertRaises(ImproperlyConfigured):
                 self.carregar(**opcoes)
@@ -45,3 +48,14 @@ class ConfiguracaoProducaoTests(SimpleTestCase):
         self.assertEqual(str(config['DATABASES']['default']['NAME']), self.ambiente['DJANGO_DB_PATH'])
         self.assertTrue(config['MAILERS']['default']['OPTIONS']['use_tls'])
         self.assertNotIn('SECURE_PROXY_SSL_HEADER', config)
+
+    def test_postgres_explicito(self):
+        opcoes = dict(DJANGO_DB_ENGINE='postgresql', PGHOST='db.example', PGDATABASE='portal',
+                      PGUSER='web', PGPASSWORD='teste', PGSSLROOTCERT='/etc/portal/ca.pem')
+        config = self.carregar(**opcoes)['DATABASES']['default']
+        self.assertEqual(config['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual(config['OPTIONS']['sslmode'], 'verify-full')
+        for invalido in ({'PGHOST': ''}, {'PGPORT': '0'}, {'DJANGO_DB_ENGINE': 'outro'},
+                         {'PGPASSWORD': ''}, {'PGSSLROOTCERT': 'relativo'}):
+            with self.assertRaises(ImproperlyConfigured):
+                self.carregar(**{**opcoes, **invalido})

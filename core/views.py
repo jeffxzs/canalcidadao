@@ -6,6 +6,7 @@ from time import time
 from django.core.mail import send_mail
 from django.utils.crypto import constant_time_compare, salted_hmac
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
@@ -115,6 +116,12 @@ def confirmar_cadastro(request):
             messages.success(request, 'E-mail confirmado e conta criada.')
             return redirect('inicial')
     return render(request, 'confirmar_cadastro.html', {'form': form})
+
+
+@never_cache
+@require_http_methods(['GET', 'HEAD'])
+def privacidade(request):
+    return render(request, 'privacidade.html', getattr(settings, 'PRIVACIDADE', {}))
 
 
 @never_cache

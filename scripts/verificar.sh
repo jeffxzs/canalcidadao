@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export DJANGO_DB_ENGINE=sqlite CIDADAON_RESPONSAVEL='Ensaio local'
+export CIDADAON_CONTATO=teste@example.invalid CIDADAON_RETENCAO='Dados temporários deste ensaio.'
 cd "$(dirname "$0")/.."
 export DJANGO_SETTINGS_MODULE=canalcidadao.settings
 python -m pip check

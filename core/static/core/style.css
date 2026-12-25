@@ -1269,3 +1269,60 @@ code {
 .anexo__escolher:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .anexo [data-arquivo] { font-size: .875rem; min-width: 0; overflow-wrap: anywhere; }
 .relato input::placeholder, .relato textarea::placeholder { color: var(--muted); opacity: 1; }
+
+/* Leitura pública e cadastros municipais */
+.rodape-portal {
+    border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: .9rem;
+}
+.rodape-portal a, .voltar-rn a, .tabela-rn td a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+}
+.leitura-rn {
+    max-width: 760px;
+    margin-inline: auto;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.leitura-rn h2 {
+    margin: 30px 0 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line-2);
+    font: 700 1.35rem/1.2 var(--font-display);
+    color: var(--brand-ink);
+}
+.leitura-rn p + p, .leitura-rn .botao { margin-top: 16px; }
+.leitura-rn .litoral { width: 100%; }
+.gestao-rn {
+    padding: clamp(20px, 3vw, 36px);
+    background: #073f40;
+    border-radius: 4px;
+    color: #fff;
+    align-items: center;
+}
+.gestao-rn h1 { color: white; margin: 6px 0; font: 700 clamp(2rem, 4vw, 2.75rem)/1.1 var(--font-display); }
+.gestao-rn .cabecalho__texto p { color: #d6eee8; }
+.gestao-rn .cabecalho__texto .gestao-rn__secao { color: #ffca65; font-weight: 600; }
+.gestao-rn .botao { background: #ffca65; color: #073f40; border-color: transparent; }
+.gestao-rn .botao:hover { background: #ffe0a4; color: #073f40; }
+.gestao-rn a:focus-visible { outline-color: white; }
+.tabela-rn { border-radius: 4px; }
+.tabela-rn th { background: var(--brand-soft); color: var(--brand-ink); font-size: .875rem; }
+.tabela-rn td { overflow-wrap: anywhere; padding-block: 8px; }
+.tabela-rn td:not(.num, .tabela__acoes) { min-width: 9rem; max-width: 26rem; }
+.voltar-rn { max-width: 640px; margin: 0 auto 12px; }
+.edicao-rn { overflow-wrap: anywhere; margin-inline: auto; }
+.edicao-rn .cabecalho__texto { flex: none; }
+.edicao-rn .cartao, .edicao-rn.cartao { border-radius: 4px; border-top: 4px solid var(--brand); }
+.edicao-rn.cartao:has(.botao--perigo) { border-top-color: var(--err-ink); }
+@media (max-width: 640px) {
+    .leitura-rn .litoral { display: none; }
+    .gestao-rn { align-items: stretch; flex-direction: column; }
+    .gestao-rn .cabecalho__texto { min-width: 0; flex: none; }
+    .tabela-rn td, .tabela-rn th { padding-inline: 10px; }
+}
+@media print { .rodape-portal { display: none; } }

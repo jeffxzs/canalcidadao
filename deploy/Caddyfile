@@ -4,5 +4,6 @@
     }
     reverse_proxy 127.0.0.1:8010 {
         header_up X-Forwarded-Proto https
+        header_up X-CidadaOn-IP {http.request.remote.host}
     }
 }

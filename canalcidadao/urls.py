@@ -4,6 +4,7 @@ from django.urls import include, path
 from core import retorno, saude, views
 
 urlpatterns = [
+    path('privacidade/', views.privacidade, name='privacidade'),
     path('transparencia/', retorno.transparencia, name='transparencia'),
     path('denuncias/retorno/', retorno.retorno, name='retorno'),
     path('minhas-denuncias/<int:pk>/resolucao/<int:anexo>/', retorno.foto_resolucao, name='foto_resolucao'),

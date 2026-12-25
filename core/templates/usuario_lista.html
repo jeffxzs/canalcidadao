@@ -1,16 +1,17 @@
 {% extends 'base.html' %}
 {% block titulo %}Usuários | Denúncias{% endblock %}
 {% block conteudo %}
-{# Page title with "new" action on the right #}
-<div class="cabecalho">
+
+<header class="cabecalho gestao-rn">
     <div class="cabecalho__texto">
+        <p class="gestao-rn__secao">Cadastros da equipe · {{ lista.paginator.count }} registro{{ lista.paginator.count|pluralize:"s" }}</p>
         <h1>Usuários</h1>
         <p>Os perfis vinculados a contas são administrados em Contas e permissões.</p>
     </div>
     {% if perms.core.add_usuario %}<a class="botao botao--primario" href="{% url 'usuario_cadastro' %}">Novo perfil sem login</a>{% endif %}
-</div>
+</header>
 
-<div class="tabela" tabindex="0" role="region" aria-label="Usuários">
+<div class="tabela tabela-rn" tabindex="0" role="region" aria-label="Usuários">
 <table>
     <thead>
         <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Cadastro</th><th scope="col" class="tabela__acoes">Ações</th></tr>

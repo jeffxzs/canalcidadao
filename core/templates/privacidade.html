@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block titulo %}Privacidade | Canal Cidadão{% endblock %}
+{% block conteudo %}
+<article class="leitura-rn">
+    <header class="cais">
+        <div>
+            <p class="localidade">Canal Cidadão · RN</p>
+            <h1>Privacidade e <em>uso dos dados</em></h1>
+        </div>
+        {% include 'litoral.html' %}
+    </header>
+    <h2>Antes de enviar</h2>
+    <p>Na denúncia anônima, o relato fica sem vínculo com sua conta, mesmo se você estiver conectado. O texto, a localização e a foto podem revelar quem você é. Evite nomes, rostos, placas e documentos. A foto é opcional.</p>
+    <p>Guarde o protocolo em local privado. Quem tiver o código poderá consultar o andamento e, quando disponível, avaliar o atendimento ou solicitar a reabertura.</p>
+    <h2>Se você usar sua conta</h2>
+    <p>Usamos nome e e-mail para identificar a conta, confirmar o cadastro e recuperar o acesso. Quando você escolhe o envio identificado, a denúncia fica vinculada ao seu perfil. Sair da conta ao terminar ajuda a proteger seus registros em aparelhos compartilhados.</p>
+    <h2>Localização e mapas</h2>
+    <p>Você pode preencher o endereço manualmente. A busca por CEP envia o código à BrasilAPI. Ao abrir o mapa, o serviço de mapas do OpenStreetMap recebe o endereço IP e a região visualizada. O navegador pede permissão antes de usar o GPS. Confira o ponto antes de enviar.</p>
+    <h2>Quem tem acesso</h2>
+    <p>A equipe autorizada usa os dados para encaminhar, analisar e responder à ocorrência. O acesso depende das permissões atribuídas. A página de transparência apresenta indicadores agrupados. Evite incluir informações sensíveis desnecessárias.</p>
+    <h2>Sessão e segurança</h2>
+    <p>O portal usa cookies para manter a sessão e proteger os formulários. Usa também o endereço IP para limitar tentativas repetidas. A preferência de tema fica no seu navegador.</p>
+    <h2>Contato e retenção</h2>
+    {% if contato %}
+    <p>{{ responsavel }} · <a href="mailto:{{ contato }}">{{ contato }}</a></p>
+    <p>Use esse contato para solicitar informações, acesso ou correção dos seus dados. Não envie senhas ou códigos de acesso.</p>
+    <p>{{ retencao }}</p>
+    {% else %}
+    <p>Ambiente de testes. Use apenas dados fictícios. O responsável, o canal de contato e os prazos de retenção ainda precisam ser definidos para o atendimento real.</p>
+    {% endif %}
+    <a class="botao botao--secundario" href="{% url 'inicial' %}">Voltar ao início</a>
+</article>
+{% endblock %}

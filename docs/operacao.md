@@ -119,13 +119,67 @@ Para homologar um provedor externo, configure as variáveis SMTP descritas no RE
 
 ## Servidor de homologação municipal
 
-O arranjo proposto usa Linux, systemd, Gunicorn com um processo e quatro threads, WhiteNoise para arquivos estáticos e Caddy como proxy HTTPS. Use servidor com armazenamento persistente. O Django continua com SQLite. Não compartilhe o arquivo entre réplicas.
+O arranjo proposto usa Linux, systemd, Gunicorn com um processo e quatro threads, WhiteNoise para arquivos estáticos e Caddy como proxy HTTPS. Use servidor com armazenamento persistente. Por padrão, o Django usa SQLite. Para PostgreSQL, consulte as instruções abaixo. Não compartilhe o arquivo entre réplicas.
 
 1. Instale o código em /opt/cidadaon e crie o ambiente .venv nesse diretório. Instale `python -m pip install -r deploy/requirements.txt`. O usuário de serviço cidadaon deve ler o código e escrever somente nos diretórios de dados necessários. Mantenha o diretório /var/lib/cidadaon privado (0700).
 2. Configure /etc/cidadaon/aplicacao.env conforme o README, restrito ao administrador. Use um segredo próprio, domínio exato, e-mail institucional de teste e banco em /var/lib/cidadaon. O serviço seleciona canalcidadao.homologacao. Não sobrescreva essa variável no arquivo. Habilite DJANGO_TRUST_PROXY=1 somente atrás do proxy controlado. Restrinja o acesso direto à porta 8010.
 3. Antes da atualização, recupere uma cópia em ambiente separado. Com a configuração carregada e umask 0077, rode `python manage.py migrate` como usuário do serviço e `python manage.py check --deploy`. Na preparação da versão, execute `python manage.py collectstatic --noinput` com permissão de escrita em staticfiles. Deixe os arquivos legíveis pelo serviço. Confira o relatório de `python manage.py verificar_triagem`.
 4. Revise deploy/systemd/cidadaon-web.service e deploy/Caddyfile. Defina CIDADAON_DOMINIO para o processo do Caddy, valide o arquivo com `caddy validate --config deploy/Caddyfile --adapter caddyfile` e confira a unidade com `systemd-analyze verify deploy/systemd/cidadaon-web.service` no servidor preparado. Valide DNS, certificados, permissões SELinux, limite de upload e sanitização de logs antes de liberar o acesso.
-5. Teste /saude/, /saude/prontidao/, CSS, cadastro, recuperação, segundo fator e acesso de contas de municípios distintos. O limitador atual usa REMOTE_ADDR. Atrás do proxy, usuários podem compartilhar a mesma cota. Meça o efeito e valide o limite por origem no proxy antes do piloto. Não confie em cabeçalhos fornecidos pelo navegador.
+5. Teste /saude/, /saude/prontidao/, CSS, cadastro, recuperação, segundo fator e acesso de contas de municípios distintos. Valide a separação das cotas conforme o ensaio do proxy local.
 6. Configure os agendamentos e uma cópia protegida fora do servidor. Restaure em máquina separada. Em falha, suspenda as escritas e retorne à versão anterior com uma base compatível verificada, preservando o arquivo original. Registre o tempo de recuperação e confira as diferenças antes de reabrir.
 
 O ensaio local não instala o serviço, não configura domínio nem valida o provedor externo. Não reutilize o certificado temporário.
+
+## Privacidade e liberação
+
+Antes de atualizar o serviço web e a rotina de alertas, configure no ambiente de ambos os valores públicos obrigatórios `CIDADAON_RESPONSAVEL`, `CIDADAON_CONTATO` e `CIDADAON_RETENCAO`. O perfil de produção e o de homologação recusam valores ausentes e e-mail inválido. Em desenvolvimento, o aviso identifica o ambiente de testes. Nunca coloque segredos nesses campos.
+
+1. O órgão responsável aprova finalidades, destinatários, canal de atendimento, prazos para registros, anexos, logs e cópias. Registre a decisão, o responsável e a data da próxima revisão. O aviso publicado em `/privacidade/` informa os critérios. A configuração não executa exclusões.
+2. Confira os links no cadastro e na denúncia. Faça uma denúncia anônima autenticado com uma conta de teste. Confira a ausência de vínculo na área do cidadão e a consulta por protocolo. O protocolo também permite avaliação e pedido de reabertura nas etapas previstas. Trate-o como informação confidencial.
+3. Confira o acesso de dois operadores de municípios diferentes, inclusive às fotos e aos relatórios. Valide a triagem com cada secretaria. Revise a necessidade de CPF em perfis internos sem login e os privilégios globais. O cadastro público pede nome e e-mail, além da senha.
+4. Teste o preenchimento manual sem GPS ou mapa. Verifique com o órgão os provedores de CEP, mapas, hospedagem e correio. Confira os registros do proxy e da infraestrutura para evitar guardar protocolos, tokens, formulários e imagens.
+5. Em incidente, restrinja o fluxo afetado, preserve as evidências com acesso limitado, acione os responsáveis técnico e institucional e registre datas, impacto, mitigação e decisões de comunicação. Revalide permissões e recuperação antes de reabrir.
+6. Só inicie o piloto após aprovar essas decisões, testar entrega e recuperação de e-mail, monitorar a prontidão e demonstrar a restauração externa. Cadastre dados reais em base separada da demonstração.
+
+## Proxy local
+
+Use o [Caddyfile](../deploy/Caddyfile) com Caddy como primeiro ponto de entrada e Gunicorn ouvindo somente em 127.0.0.1:8010. Restrinja o acesso local a processos confiáveis. Ative `DJANGO_TRUST_PROXY=1` depois de publicar a configuração. O proxy substitui o protocolo e o IP da conexão. Django só aceita o cabeçalho de IP de 127.0.0.1 e ignora listas e X-Forwarded-For. Um IP inválido ou ausente compartilha a cota do proxy. Não replique essa configuração atrás de CDN ou balanceador sem rever a cadeia de confiança.
+
+Com Caddy, Gunicorn e as dependências de homologação disponíveis, rode `bash scripts/testar_proxy.sh` no Linux. O ensaio usa HTTP em loopback, portas 18680 e 18681 e SQLite temporário. Cinco POSTs sem token recebem 403, o sexto recebe 429 e outro IP recebe 403. Não cria contas. O ensaio de HTTPS com certificado temporário é separado e usa `bash scripts/homologar.sh`.
+
+A janela de um minuto é local a cada processo. Reiniciar limpa os contadores. Uma rede com NAT pode reunir várias pessoas no mesmo IP. Para múltiplos processos ou réplicas, dimensione e valide uma cota compartilhada antes da expansão. Monitore a frequência de 429 por rota sem guardar identificadores pessoais.
+
+## PostgreSQL
+
+SQLite permanece como padrão. Para um banco PostgreSQL novo, instale `python -m pip install -r deploy/requirements.txt -r deploy/requirements-postgresql.txt`. Use um usuário restrito à base da aplicação. Separe a função de migração da conta do serviço quando a infraestrutura permitir.
+
+| Configuração | Valor |
+| --- | --- |
+| DJANGO_DB_ENGINE | postgresql |
+| PGHOST | Nome do servidor presente no certificado |
+| PGPORT | Porta TCP, por padrão 5432 |
+| PGDATABASE | Base dedicada a este ambiente |
+| PGUSER e PGPASSWORD | Credenciais fornecidas por armazenamento protegido |
+| PGSSLROOTCERT | Caminho absoluto da autoridade certificadora, legível pelo serviço |
+
+O perfil exige TLS com `verify-full`. Use também `PGSSLMODE=verify-full` nos clientes de administração. Em uma base descartável, confirme o destino, execute `python manage.py check --deploy`, `python manage.py migrate --plan`, `python manage.py migrate` e `python manage.py migrate --check` com o perfil escolhido. Confira prontidão, anexos, históricos, autenticação e relatórios.
+
+A suíte de integração usa um cluster isolado com usuário `portal`, permissão de criar bases e banco de testes reservado `test_cidadaon`. Use apenas um cluster descartável. Configure `CIDADAON_TEST_PGHOST` e `CIDADAON_TEST_PGPASSWORD` e execute `python manage.py test --settings=scripts.config_postgres_teste`. O trabalho postgres no GitHub Actions cria o serviço temporário. O teste de cópia física SQLite roda somente na suíte SQLite.
+
+### Dados existentes e retorno
+
+Trocar o motor não transfere registros. Para dados existentes, faça uma cópia verificada, ensaie a carga em ambiente privado e confira colisões com os bairros criados pelas migrações. Compare totais, vínculos, identificadores, sequências, históricos, anexos e permissões. Não importe a demonstração no atendimento real. Meça concorrência de criação, atualização e exportação.
+
+Antes da troca, suspenda as escritas e os alertas, repita a carga validada e registre o ponto de corte. Preserve a base anterior. Se houver divergência antes de reabrir, restaure a configuração anterior e verifique a prontidão. Após novas escritas, reconcilie as alterações antes de qualquer retorno.
+
+### Cópias PostgreSQL
+
+Os timers de cópia e conferência do SQLite não protegem o PostgreSQL. Configure cópias externas cifradas pelo provedor ou com ferramentas PostgreSQL e monitore falhas e idade. Para ensaio com credenciais e TLS previamente configurados, use um diretório privado e uma base de restauração nova e vazia em servidor separado.
+
+```bash
+umask 077
+pg_dump --format=custom --file="$ARQUIVO" --dbname="$PGDATABASE"
+pg_restore --exit-on-error --no-owner --no-privileges --host="$HOST_RESTAURACAO" --dbname="$BASE_RESTAURACAO" "$ARQUIVO"
+```
+
+Reaplique os privilégios do ambiente de teste, faça as conferências de integridade e teste a aplicação apontada à cópia. Registre tempo de recuperação, perda máxima tolerada e responsável. O ensaio local de restauração SQLite não valida essa rotina.

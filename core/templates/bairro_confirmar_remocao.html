@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 {% block titulo %}Remover bairro | Denúncias{% endblock %}
 {% block conteudo %}
+<nav class="voltar-rn" aria-label="Voltar à lista"><a href="{% url 'bairro_lista' %}">← Bairros</a></nav>
 {# Danger confirmation card #}
-<div class="estreito cartao pilha">
+<div class="estreito edicao-rn cartao pilha">
     <span class="icone-circulo icone-circulo--perigo" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
     </span>
     <h1>Remover bairro</h1>
-    <p>Tem certeza de que quer remover o bairro <strong>{{ obj.nome }}</strong>? Esta ação não pode ser desfeita.</p>
+    <p>Tem certeza de que quer remover o bairro <strong>{{ obj }}</strong>? Esta ação não pode ser desfeita.</p>
 
     <form class="acoes" method="post">
         {% csrf_token %}

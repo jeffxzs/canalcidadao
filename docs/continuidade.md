@@ -8,7 +8,7 @@ O projeto reúne as disciplinas de Projeto de Desenvolvimento de Software e Prog
 
 ## Histórico de integração
 
-A tabela cobre os cinco primeiros PRs e a versão da página inicial em 15/12/2026. Consulte o histórico Git para alterações posteriores.
+A tabela cobre os sete primeiros PRs. Consulte o histórico Git para alterações posteriores.
 
 | PR | Merge | Entrega |
 |---|---|---|
@@ -17,7 +17,10 @@ A tabela cobre os cinco primeiros PRs e a versão da página inicial em 15/12/20
 | 3 | 33308a5 | Mapas, inteligência territorial e concorrência |
 | 4 | 6ede827 | Atendimento, controle de acesso, retorno e transparência |
 | 5 | fd82604 | Operação, cópias, alertas e homologação |
-| Após o PR 5 | d6b0ab5 | Início com cobertura municipal, ponte do RN, navegação móvel e teste |
+| 6 | 388ec7a | Início com cobertura municipal, ponte do RN, navegação móvel e teste |
+| 7 | ebffbe5 | Portal, fila de atendimento, indicadores territoriais e ensaio operacional |
+
+Na preparação da versão 1.0, consulte o [manual de operação](operacao.md#privacidade-e-liberação). O serviço exige três configurações públicas de privacidade. Atualize o ambiente antes de reiniciar. As rotinas de cópia SQLite não cobrem PostgreSQL.
 
 ## Instalação e testes
 
