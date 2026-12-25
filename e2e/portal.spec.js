@@ -421,3 +421,12 @@ test('transparência mantém margens equilibradas', async ({ page }) => {
   const bloco = await page.locator('main .estreito').boundingBox();
   expect(Math.abs(2 * bloco.x + bloco.width - page.viewportSize().width)).toBeLessThanOrEqual(1);
 });
+
+test('entrada preserva o atalho para conteúdo antes dos campos', async ({ page }) => {
+  await page.goto('/entrar/');
+  await expect(page.locator('#id_username')).not.toHaveAttribute('autofocus', '', { timeout: 800 });
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused({ timeout: 1000 });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+});

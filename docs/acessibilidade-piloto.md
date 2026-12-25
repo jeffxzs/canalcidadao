@@ -2,9 +2,9 @@
 
 No Chromium automatizado, início, entrada, cadastro, registro anônimo, consulta, transparência e privacidade ocuparam 680 px de largura com janela de 680 × 400 nos temas claro e escuro, sem rolagem horizontal na raiz. Essa largura simula o espaço disponível em 1360 × 800 com ampliação de 200%. Não substitui o zoom real.
 
-Na entrada, aguardar o foco automático e pressionar Tab levou à senha nos dois temas. Conferir com leitor de tela se o contexto do formulário é anunciado e se o atalho para conteúdo continua fácil de encontrar. Nas demais páginas o primeiro Tab chegou a #conteudo na sondagem inicial.
+O foco automático do login levava o primeiro Tab à senha. Após a correção, o primeiro Tab chegou ao atalho #conteudo nas sete páginas, em ambos os temas. A suíte também confirma que Enter transfere o foco ao conteúdo da entrada.
 
-Com 1360 px, a tabela administrativa mediu 1210 px para um contêiner de 1008 px. A regra de quebra permite dividir palavras em qualquer ponto. Na transparência, o bloco de 640 px teve margens de 144 e 576 px. Ajustes visuais aguardam decisão.
+A tabela administrativa tem controles de rolagem, foco e acesso à última coluna em computador e celular. A transparência passou de margens de 144 e 576 px para 360 px de cada lado em uma janela de 1360 px.
 
 ## Verificação humana pendente
 
