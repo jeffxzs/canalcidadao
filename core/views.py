@@ -20,6 +20,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .comprovante import qr_png
 from .encaminhamento import triar_nova
 from .retorno import contexto_retorno
 from .escopo import global_autorizado
@@ -176,7 +177,9 @@ def registrar_denuncia(request, perfil):
                 if criada:
                     messages.success(request, 'Denúncia registrada. Acompanhe as atualizações nesta página.')
                 return redirect('minha_denuncia', pk=denuncia.pk)
-            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo, 'modo_anonimo': True})
+            return render(request, 'denuncia_comprovante.html', {
+                'protocolo': denuncia.protocolo, 'modo_anonimo': True, 'qr_png': qr_png(denuncia.protocolo),
+            })
     else:
         form = RegistroDenunciaForm(perfil=perfil)
 
