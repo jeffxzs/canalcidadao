@@ -1,0 +1,19 @@
+[Unit]
+Description=CidadaOn — Verificação do último backup PostgreSQL
+RequiresMountsFor=/opt/cidadaon /var/backups/cidadaon
+
+[Service]
+Type=oneshot
+User=cidadaon-backup
+Group=cidadaon-backup
+WorkingDirectory=/opt/cidadaon
+Environment=CIDADAON_BACKUPS=/var/backups/cidadaon
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/cidadaon/.venv/bin/python -m scripts.backup_postgres conferir
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX

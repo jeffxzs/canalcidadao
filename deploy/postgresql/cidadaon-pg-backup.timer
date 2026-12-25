@@ -1,0 +1,9 @@
+[Unit]
+Description=CidadaOn — Cópia do PostgreSQL
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 America/Fortaleza
+Persistent=true
+
+[Install]
+WantedBy=timers.target

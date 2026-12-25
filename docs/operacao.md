@@ -183,3 +183,39 @@ pg_restore --exit-on-error --no-owner --no-privileges --host="$HOST_RESTAURACAO"
 ```
 
 Reaplique os privilégios do ambiente de teste, faça as conferências de integridade e teste a aplicação apontada à cópia. Registre tempo de recuperação, perda máxima tolerada e responsável. O ensaio local de restauração SQLite não valida essa rotina.
+
+## Piloto público com PostgreSQL
+
+### Antes da abertura
+
+1. Defina um responsável pelo atendimento, prazo de guarda, descarte inclusive das cópias, tratamento de fotos, canais de contato e resposta a incidentes. Registre o aceite do órgão e os acessos por município e secretaria. Use dados fictícios até o aceite.
+2. Prepare uma base nova, separada da homologação. Use contas distintas para aplicação, migração e leitura de backup. Instale as dependências de `deploy/requirements.txt` e `deploy/requirements-postgresql.txt` na mesma venv. Revise as versões e avisos de segurança antes de liberar.
+3. Configure as variáveis da [operação](#postgresql) e do README em arquivo privado do servidor. Use `DJANGO_SETTINGS_MODULE=canalcidadao.publico` nos comandos de implantação. Deixe essa variável fora de aplicacao.env para preservar a escolha das unidades systemd. Configure `DJANGO_TRUST_PROXY=1` somente com Gunicorn em loopback e o Caddy do projeto como único ingresso direto. Restrinja o acesso local à porta 8010. Não adicione CDN sem rever o tratamento do IP. O perfil rejeita SQLite, CA ausente e alguns endereços de exemplo. Confirme domínio, DNS, certificado, remetente e destinatários manualmente.
+4. Execute `python manage.py check --deploy`, confira `migrate --plan`, aplique `migrate --noinput`, confira `migrate --check` e execute `collectstatic --noinput`. Instale a unidade web de deploy/systemd e o arquivo deploy/postgresql/publico.conf em /etc/systemd/system/cidadaon-web.service.d/publico.conf. Confira a configuração efetiva após daemon-reload. A unidade exige o CSS administrativo. Teste também a página inicial e o fluxo pelo domínio externo. Decida HSTS para subdomínios e preload apenas após verificar o domínio completo.
+5. Faça cadastro, confirmação por e-mail, login com segundo fator da equipe, envio anônimo, consulta, distribuição e encerramento. Confira o isolamento entre secretarias, a privacidade de fotos e a entrega de avisos. Teste a carga prevista com fotos e IPs compartilhados. Mantenha um processo web enquanto o limitador usar memória local.
+6. Monitore externamente /saude/prontidao/, erros HTTP, espaço, expiração de TLS, falhas SMTP e das unidades. Simule uma indisponibilidade e confirme recebimento do alerta. Preserve a versão anterior e registre quem pode suspender escritas e executar o [retorno](#dados-existentes-e-retorno).
+
+### Agenda PostgreSQL
+
+Em servidor systemd, use as quatro unidades cidadaon-pg-* de deploy/postgresql em lugar dos timers SQLite. Instale pg_dump e pg_restore compatíveis. Crie a conta de sistema cidadaon-backup com leitura da aplicação e venv, sem acesso aos segredos da aplicação. Reserve /var/backups/cidadaon para essa conta com modo 0700 em volume cifrado. O arquivo /etc/cidadaon/postgres-backup.env deve ser privado de root, modo 0600, com as seguintes variáveis.
+
+- CIDADAON_BACKUPS=/var/backups/cidadaon
+- PGHOST, PGPORT, PGDATABASE e PGUSER exclusivos do destino, com permissão de leitura dos dados necessários
+- PGPASSFILE apontando para arquivo 0600 da conta de backup
+- PGSSLMODE=verify-full e PGSSLROOTCERT com o caminho absoluto da CA
+
+Após instalar as unidades em /etc/systemd/system, valide no destino antes de agendar.
+
+```bash
+systemctl daemon-reload
+systemctl start cidadaon-pg-backup.service
+systemctl start cidadaon-pg-conferir.service
+systemctl enable --now cidadaon-pg-backup.timer cidadaon-pg-conferir.timer
+systemctl list-timers 'cidadaon-pg-*'
+```
+
+Às 02h de Fortaleza a rotina gera um arquivo temporário e lê o conteúdo com pg_restore antes de publicar a cópia. Às 05h a conferência verifica proprietário, permissões, idade máxima de 26 horas e SHA-256. O resumo detecta corrupção acidental. Quem altera arquivo e nome pode alterar ambos. A rotina não cifra, transfere nem exclui cópias. Configure armazenamento externo cifrado, imutabilidade, retenção, monitoramento de espaço e alertas antes do uso real. Preserve também os papéis e privilégios do servidor em configuração separada. Restaure em ambiente independente e meça perda e tempo de recuperação conforme os objetivos aprovados.
+
+### Ensaio repetível
+
+Com Python 3.14, dependências de implantação, OpenSSL e binários cliente e servidor PostgreSQL no PATH, execute como usuário comum `bash scripts/ensaio_postgres.sh`. Reserve a porta local 25497. O script cria um cluster temporário com TLS e senha aleatória, migra, copia, restaura em outra base, compara bairros, testa prontidão e CSS pelo cliente Django e roda a suíte PostgreSQL. Não acessa a base da homologação. O teste de disputa sincroniza duas gravações de status. O ensaio não mede disponibilidade externa, nem substitui o teste de restauração fora do servidor.

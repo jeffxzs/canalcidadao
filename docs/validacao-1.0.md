@@ -1,6 +1,8 @@
 # CidadaOn 1.0 · decisão de liberação
 
 **Manter a homologação com dados fictícios. Adiar a abertura para denúncias reais.** O ensaio local passou. Ainda faltam evidências no servidor de destino e decisões do órgão responsável.
+Guia de implantação e ensaio atualizado em [Operação do piloto público](operacao.md#piloto-público-com-postgresql). Os resultados abaixo registram a rodada anterior ao merge do PR 10.
+
 
 1. **Gestão e privacidade** devem aprovar finalidades, acesso, retenção, descarte, atendimento de direitos e resposta a incidentes. Registrar quem pode consultar cada município e secretaria.
 2. **Operações** deve configurar o domínio, TLS, segredos, PostgreSQL e e-mail institucional, comprovar a entrega, habilitar monitoramento e demonstrar a recuperação em outro servidor.
