@@ -1,0 +1,34 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "CidadaOn · Iniciar homologação local",
+            "type": "process",
+            "command": "bash",
+            "args": [
+                "scripts/homologacao_local.sh"
+            ],
+            "isBackground": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "CidadaOn · PostgreSQL ao vivo",
+            "type": "process",
+            "command": "bash",
+            "args": [
+                "scripts/fila_ao_vivo.sh"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "CidadaOn · Criar e verificar backup PostgreSQL",
+            "type": "process",
+            "command": "bash",
+            "args": [
+                "scripts/homologacao_local.sh",
+                "--backup"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

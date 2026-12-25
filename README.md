@@ -389,3 +389,7 @@ A página pública `/transparencia/` apresenta totais municipais desde o início
 O [guia operacional](docs/operacao.md) descreve a migração 0016, os avisos diários por escopo, a validação de SMTP sem envio, backups com restauração automática, o monitoramento do último snapshot e as unidades opcionais do systemd. O código não instala serviços nem habilita envios sozinho.
 
 Para medir localmente o painel, relatórios, gravações simultâneas e restauração em um banco descartável, execute `python -m scripts.ensaio_operacional` com o ambiente virtual ativo.
+
+### Ambiente local integrado
+
+Para iniciar PostgreSQL, HTTPS, caixa SMTP de testes e cópias verificadas no Fedora, siga o [guia de homologação local](docs/homologacao-local.md).
