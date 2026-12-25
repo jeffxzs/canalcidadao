@@ -12,9 +12,19 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 
 ## Funcionalidades
 
-- Cadastro, edição, listagem e remoção de categorias, bairros e usuários.
-- SQLite por padrão e PostgreSQL opcional em homologação e produção.
-- Modelos para denúncias, anexos, notificações e histórico de status.
+O Canal Cidadão atende Goianinha, Canguaretama e Natal, no Rio Grande do Norte. O piloto usa dados fictícios.
+
+**Para quem mora na cidade.** Registre uma denúncia anônima sem login, escolha o bairro e a categoria e descreva o problema. A foto e a localização pelo mapa são opcionais. Guarde o protocolo em sigilo para consultar o andamento. Com uma conta confirmada, use “Minhas denúncias” para acompanhar os registros identificados.
+
+**Para a equipe.** O painel reúne a fila de atendimento, a triagem por categoria e município, o encaminhamento à secretaria, a atribuição de responsáveis e os prazos. O histórico separa as etapas visíveis ao cidadão das justificativas internas. A equipe gerencia bairros, categorias e usuários conforme as permissões.
+
+**Para acompanhar o atendimento.** A transparência pública apresenta indicadores agregados. O painel restrito de inteligência territorial oferece filtros, mapa de calor e exportação em CSV e PDF.
+
+As capturas abaixo foram feitas no Django com uma base descartável. A demonstração estática é separada.
+
+![Início do portal com atalhos para registrar e consultar uma denúncia](docs/telas/inicio.png)
+
+![Painel territorial com filtros, indicadores e gráficos de dados fictícios](docs/telas/territorio.png)
 
 ## Como executar
 
