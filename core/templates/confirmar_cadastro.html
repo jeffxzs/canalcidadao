@@ -9,6 +9,18 @@
         {{ form.as_p }}
         <button class="botao botao--primario" type="submit">Confirmar cadastro</button>
     </form>
-    <p>Não recebeu? Confira a pasta de spam.</p>
-    <a href="{% url 'cadastro' %}">Refazer cadastro e solicitar outro código</a>
+    <div class="alternativa">
+        {% if restantes %}
+        <p class="ajuda">Não recebeu? Confira a pasta de spam. O reenvio não prolonga os 10 minutos.</p>
+        <form method="post" class="reenvio">
+            {% csrf_token %}
+            <button class="botao botao--secundario" type="submit" name="acao" value="reenviar"
+                    data-espera="{{ espera }}" aria-describedby="prazo-reenvio">Reenviar código</button>
+            <span class="ajuda" id="prazo-reenvio">{% if espera %}Aguarde {{ espera }} s.{% else %}Disponível agora.{% endif %}</span>
+        </form>
+        {% else %}
+        <p class="ajuda">Limite de reenvios atingido. Use o último código recebido dentro do prazo original.</p>
+        {% endif %}
+        <a href="{% url 'cadastro' %}">Refazer cadastro</a>
+    </div>
 {% endblock %}

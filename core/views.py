@@ -1,4 +1,5 @@
 from functools import wraps
+from math import ceil
 from secrets import randbelow
 from smtplib import SMTPException
 from time import time
@@ -96,24 +97,32 @@ def confirmar_cadastro(request):
         return redirect('cadastro')
     if request.method == 'POST' and request.POST.get('acao') == 'reenviar':
         agora = time()
-        if (pendente.get('reenvios', 2) < 2 and agora >= pendente['reenviar_apos']
-                and pendente['assinatura']):
+        if pendente.get('reenvios', 2) < 2 and agora >= pendente['reenviar_apos']:
             pendente['reenvios'] += 1
             pendente['reenviar_apos'] = agora + 60
             request.session.modified = True
-            novo = f'{randbelow(10**8):08d}'
-            assinatura = salted_hmac('cadastro', novo).hexdigest()
-            if not constant_time_compare(assinatura, pendente['assinatura']):
-                try:
-                    enviado = send_mail(
-                        'Confirme seu cadastro no Canal Cidadão',
-                        f'Código de confirmação: {novo}\nO prazo original permanece válido. '
-                        'Não compartilhe este código.', None, [pendente['email']],
-                    )
-                except (OSError, SMTPException):
-                    enviado = False
-                if enviado:
-                    pendente['assinatura'] = assinatura
+            if pendente['assinatura']:
+                novo = f'{randbelow(10**8):08d}'
+                assinatura = salted_hmac('cadastro', novo).hexdigest()
+                if constant_time_compare(assinatura, pendente['assinatura']):
+                    novo = f'{(int(novo) + 1) % 10**8:08d}'
+                    assinatura = salted_hmac('cadastro', novo).hexdigest()
+                assunto = 'Confirme seu cadastro no Canal Cidadão'
+                texto = (f'Código de confirmação: {novo}\nO prazo original permanece válido. '
+                         'Não compartilhe este código.')
+            else:
+                assinatura = ''
+                assunto = 'Tentativa de cadastro no Canal Cidadão'
+                texto = 'Já existe uma conta associada a este endereço. Entre no portal ou recupere sua senha.'
+            try:
+                enviado = send_mail(assunto, texto, None, [pendente['email']])
+            except (OSError, SMTPException):
+                enviado = False
+            if enviado:
+                pendente['assinatura'] = assinatura
+                messages.success(request, 'Confira sua caixa de entrada e a pasta de spam.')
+            else:
+                messages.error(request, 'Não foi possível reenviar. O prazo original continua valendo.')
         return redirect('confirmar_cadastro')
     form = ConfirmarCadastroForm(request.POST if request.method == 'POST' else None)
     if form.is_valid():
@@ -145,7 +154,10 @@ def confirmar_cadastro(request):
             request.session.set_expiry(0)
             messages.success(request, 'E-mail confirmado e conta criada.')
             return redirect('inicial')
-    return render(request, 'confirmar_cadastro.html', {'form': form})
+    return render(request, 'confirmar_cadastro.html', {
+        'form': form, 'restantes': 2 - pendente.get('reenvios', 2),
+        'espera': max(0, ceil(pendente.get('reenviar_apos', 0) - time())),
+    })
 
 
 @never_cache

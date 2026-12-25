@@ -1380,3 +1380,7 @@ code {
     .recibo .protocolo button { display: none; }
     .recibo__qr figcaption { color: black; }
 }
+
+.reenvio { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-block: 14px; }
+.reenvio button:disabled { background: var(--surface-2); color: var(--muted-2); cursor: not-allowed; }
+#prazo-reenvio { font-variant-numeric: tabular-nums; }

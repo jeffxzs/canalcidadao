@@ -85,6 +85,7 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   await page.locator('#id_password2').fill(senha);
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reenviar código" })).toBeDisabled();
   await verificar(page);
   const pasta = process.env.CIDADAON_TEST_MAIL;
   const mensagem = fs.readdirSync(pasta).map(nome => fs.readFileSync(pasta + '/' + nome, 'utf8'))
