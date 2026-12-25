@@ -100,7 +100,6 @@ class UsuarioForm(forms.ModelForm):
         fields = [
             'nome',
             'email',
-            'cpf',
             'tipo_usuario',
             'ativo'
         ]
