@@ -98,7 +98,8 @@ def main():
         equipe = get_user_model().objects.create_user('mapa-teste', is_staff=True)
         Secretaria.objects.get(nome='Obras').servidores.add(equipe)
         equipe.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia', 'atribuir_denuncia'],
+            content_type__app_label='core', codename__in=['view_denuncia', 'ver_mapa', 'exportar_relatorio', 'encaminhar_denuncia', 'atribuir_denuncia',
+                'view_categoria', 'view_bairro', 'view_usuario', 'add_categoria'],
         ))
         cliente = Client()
         sessao_global(cliente, equipe)

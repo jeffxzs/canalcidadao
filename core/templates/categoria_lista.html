@@ -1,16 +1,17 @@
 {% extends 'base.html' %}
 {% block titulo %}Categorias | Denúncias{% endblock %}
 {% block conteudo %}
-{# Page title with "new" action on the right #}
-<div class="cabecalho">
+
+<header class="cabecalho gestao-rn">
     <div class="cabecalho__texto">
+        <p class="gestao-rn__secao">Cadastros da equipe · {{ lista.paginator.count }} registro{{ lista.paginator.count|pluralize:"s" }}</p>
         <h1>Categorias</h1>
-        <p>Lista contendo todas as categorias/tipos de denúncias</p>
+        <p>Tipos de ocorrência disponíveis no formulário de denúncia.</p>
     </div>
     {% if perms.core.add_categoria %}<a class="botao botao--primario" href="{% url 'categoria_cadastro' %}">Nova categoria</a>{% endif %}
-</div>
+</header>
 
-<div class="tabela" tabindex="0" role="region" aria-label="Categorias">
+<div class="tabela tabela-rn" tabindex="0" role="region" aria-label="Categorias">
 <table>
     <thead>
         <tr><th scope="col">ID</th><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Ícone</th><th scope="col">Cor</th><th scope="col" class="tabela__acoes">Ações</th></tr>

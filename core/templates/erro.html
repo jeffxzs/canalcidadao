@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ titulo }} | Canal Cidadão</title>
+    <link rel="stylesheet" href="{% static 'core/style.css' %}">
+    <script src="{% static 'core/app.js' %}" defer></script>
+</head>
+<body>
+<main class="conteudo">
+    <div class="leitura-rn">
+        <header class="cais">
+            <div>
+                <p class="localidade">Canal Cidadão · {{ codigo }}</p>
+                <h1>{{ titulo }}</h1>
+            </div>
+            {% include 'litoral.html' %}
+        </header>
+        <p>{{ aviso }}</p>
+        <a class="botao botao--primario" href="{% url 'inicial' %}">Voltar ao início</a>
+    </div>
+</main>
+</body>
+</html>

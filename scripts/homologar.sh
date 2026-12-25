@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Ensaio local. Trabalha somente em uma pasta temporária e usa nomes sintéticos.
 set -euo pipefail
+export DJANGO_DB_ENGINE=sqlite CIDADAON_RESPONSAVEL='Ensaio local'
+export CIDADAON_CONTATO=teste@example.invalid CIDADAON_RETENCAO='Dados temporários deste ensaio.'
 cd "$(dirname "$0")/.."
 umask 0077
 pasta=$(mktemp -d)

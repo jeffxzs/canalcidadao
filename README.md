@@ -13,7 +13,7 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 ## Funcionalidades
 
 - Cadastro, edição, listagem e remoção de categorias, bairros e usuários.
-- Banco de dados SQLite configurado no Django.
+- SQLite por padrão e PostgreSQL opcional em homologação e produção.
 - Modelos para denúncias, anexos, notificações e histórico de status.
 
 ## Como executar
@@ -52,11 +52,15 @@ no ambiente do serviço. O projeto não carrega arquivos .env automaticamente.
 | --- | --- |
 | DJANGO_SECRET_KEY | Chave aleatória exclusiva e persistente, com pelo menos 50 caracteres. Gere uma vez com `python -c "import secrets; print(secrets.token_urlsafe(64))"` e guarde no gerenciador de segredos. |
 | DJANGO_ALLOWED_HOSTS | Domínios separados por vírgulas, sem protocolo, porta ou curinga. |
-| DJANGO_DB_PATH | Caminho absoluto para o SQLite persistente fora do repositório, em diretório privado gravável pelo serviço. |
+| CIDADAON_RESPONSAVEL | Nome público do órgão responsável pelo tratamento dos dados. |
+| CIDADAON_CONTATO | E-mail público válido para solicitações de privacidade. |
+| CIDADAON_RETENCAO | Texto aprovado com prazos e critérios de retenção e descarte, incluindo fotos e cópias. |
+| DJANGO_DB_ENGINE | `sqlite` por padrão ou `postgresql` com [configuração específica](docs/operacao.md#postgresql). |
+| DJANGO_DB_PATH | Apenas no SQLite. Caminho absoluto para o SQLite persistente fora do repositório, em diretório privado gravável pelo serviço. |
 | DEFAULT_FROM_EMAIL | Endereço de remetente autorizado pelo provedor. |
 | SMTP_HOST | Servidor SMTP com STARTTLS. A porta padrão é 587, ajustável por SMTP_PORT. |
 | SMTP_USER e SMTP_PASSWORD | Forneça ambos quando o provedor exigir autenticação. |
-| DJANGO_TRUST_PROXY | Opcional. Use 1 somente quando o proxy controlado pela equipe substituir X-Forwarded-Proto e impedir acesso direto ao aplicativo. |
+| DJANGO_TRUST_PROXY | Opcional. Use 1 somente quando o Caddy em 127.0.0.1 substituir X-Forwarded-Proto e X-CidadaOn-IP e o acesso direto ao aplicativo estiver restrito. |
 
 Antes de liberar tráfego, confirme o destino do banco, faça backup e valide a restauração.
 Execute `python manage.py check --deploy`, `python manage.py migrate` e
@@ -93,21 +97,22 @@ Com o ambiente virtual ativo, instale as versões utilizadas com
 uma base temporária para ensaiar a configuração de implantação. O workflow
 em `.github/workflows/qualidade.yml` executa esse roteiro em push e pull request.
 
-Em produção, cada processo contabiliza POSTs por origem direta e rota a cada minuto
+Em produção, cada processo contabiliza POSTs por origem e rota a cada minuto
 em cache local. Os valores iniciais em `canalcidadao/common.py` são 15 por login,
 5 cadastros, 10 por tipo de envio e 30 consultas. O retorno 429 inclui Retry-After.
 No desenvolvimento os limites ficam desativados. O identificador do formulário
 vale duas horas. O protocolo de acompanhamento não usa esse prazo.
 
-Antes de usar proxy, valide que o servidor de aplicação fornece o IP correto em
-REMOTE_ADDR. Se todos compartilharem o IP do proxy, compartilharão a cota.
+Sem proxy, a origem é REMOTE_ADDR. Com DJANGO_TRUST_PROXY=1, somente conexões
+de 127.0.0.1 podem usar o IP único enviado pelo Caddy. Valores inválidos
+recaem na cota do próprio proxy. Veja o [ensaio do proxy](docs/operacao.md#proxy-local).
 O middleware ignora X-Forwarded-For. Aplique também limites de corpo, tempo e
 taxa na borda, incluindo múltiplos processos. Dimensione para redes compartilhadas.
 Teste com a foto máxima de 5 MiB mais os campos e o envelope multipart.
 
 ### Concorrência no SQLite
 
-Em desenvolvimento, produção e testes de navegador, as transações explícitas usam `IMMEDIATE`. Assim, dois envios concorrentes aguardam a reserva de escrita antes de consultar o protocolo. O SQLite continua com um escritor por vez. Mantenha transações curtas, inclusive a leitura consistente dos indicadores. A geração de PDF e CSV ocorre fora da transação. Sob carga, monitore a latência e erros de bloqueio antes de ampliar o uso.
+Quando o banco é SQLite, as transações explícitas usam `IMMEDIATE`. Assim, dois envios concorrentes aguardam a reserva de escrita antes de consultar o protocolo. O SQLite continua com um escritor por vez. Mantenha transações curtas, inclusive a leitura consistente dos indicadores. A geração de PDF e CSV ocorre fora da transação. Sob carga, monitore a latência e erros de bloqueio antes de ampliar o uso.
 
 ### Cópia e recuperação do SQLite
 

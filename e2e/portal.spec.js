@@ -16,7 +16,7 @@ async function verificar(page) {
 }
 
 for (const tema of ['claro', 'escuro']) {
-  for (const caminho of ['/', '/transparencia/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
+  for (const caminho of ['/', '/privacidade/', '/transparencia/', '/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
     test(`${tema} ${caminho}`, async ({ page }) => {
       expect((await page.goto(caminho)).status()).toBe(200);
       const botao = page.getByRole('button', { name: 'Tema ' + tema });
@@ -378,4 +378,20 @@ test('atalhos da equipe e recorte municipal preservam a categoria', async ({ con
   await page.getByRole('link', { name: 'Todos os municípios' }).click();
   await expect(page.locator('#id_municipio')).toHaveValue('');
   await expect(page.locator('#id_categoria option:checked')).toHaveText('Limpeza');
+});
+
+test('cadastros da equipe respeitam a largura e o espaço entre título e formulário', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  if (page.viewportSize().width < 700) await page.setViewportSize({ width: 320, height: 800 });
+  for (const path of ['/categorias/', '/bairros/', '/usuarios/', '/categorias/cadastro/']) {
+    expect((await page.goto(path)).status()).toBe(200);
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+    if (path === '/categorias/cadastro/') {
+      const texto = await page.locator('.edicao-rn .cabecalho__texto p').boundingBox();
+      const form = await page.locator('.edicao-rn form').boundingBox();
+      expect(form.y - texto.y - texto.height).toBeLessThan(48);
+    }
+    await verificar(page);
+  }
 });

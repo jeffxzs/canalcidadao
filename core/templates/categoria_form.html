@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% block titulo %}{% if editando %}Editar categoria{% else %}Nova categoria{% endif %} | Denúncias{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
+<nav class="voltar-rn" aria-label="Voltar à lista"><a href="{% url 'categoria_lista' %}">← Categorias</a></nav>
+<div class="estreito edicao-rn pilha">
     <div class="cabecalho__texto">
         <h1>{% if editando %}Editar categoria{% else %}Nova categoria{% endif %}</h1>
-        <p>Área de cadastro de novas categorias/tipos de denúncias</p>
+        <p>Use o nome que o cidadão verá ao registrar uma denúncia.</p>
     </div>
 
     {# Form card with actions at the bottom #}

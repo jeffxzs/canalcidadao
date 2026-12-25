@@ -14,6 +14,7 @@
     {% else %}
     <p>Evite incluir seu nome ou outros dados pessoais. Ao enviar, guarde o protocolo para acompanhar o atendimento.</p>
     {% endif %}
+    <p class="ajuda"><a href="{% url 'privacidade' %}">Como seus dados são usados</a></p>
     <form class="formulario relato" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.non_field_errors }}
