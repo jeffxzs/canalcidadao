@@ -1349,3 +1349,15 @@ code {
 }
 .dados-consulta dt { color: var(--muted-2); }
 .dados-consulta dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.preferencia-email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding-block: 18px;
+    margin-bottom: 28px;
+    border-block: 1px solid var(--line-2);
+}
+.preferencia-email div { flex: 1 1 24rem; }
+.preferencia-email p { margin: 4px 0 0; color: var(--muted-2); font-size: .92rem; }

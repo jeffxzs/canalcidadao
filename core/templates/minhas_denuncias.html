@@ -13,6 +13,17 @@
     <a class="botao botao--primario" href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a>
     <a href="{% url 'denuncia_consulta' %}">Consultar protocolo anônimo</a>
 </div>
+<form method="post" class="preferencia-email">
+    {% csrf_token %}
+    <div>
+        <strong>Avisos por e-mail · {% if avisos_email %}ativados{% else %}desativados{% endif %}</strong>
+        <p>Receba um link para o portal quando a equipe atualizar sua denúncia. O relato fica fora do e-mail.</p>
+    </div>
+    <button class="botao botao--secundario" name="avisos_email" type="submit"
+            value="{% if avisos_email %}desativar{% else %}ativar{% endif %}">
+        {% if avisos_email %}Desativar avisos{% else %}Ativar avisos{% endif %}
+    </button>
+</form>
 {% if avisos %}
 {# Unread notifications; count stays inline text so tests can match it #}
 <section class="avisos" id="avisos">

@@ -98,6 +98,9 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   await page.setViewportSize(tela);
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
+  await page.getByRole("button", { name: "Ativar avisos" }).click();
+  await page.getByRole("button", { name: "Desativar avisos" }).click();
+  await expect(page.getByRole("button", { name: "Ativar avisos" })).toBeVisible();
   await verificar(page);
   await page.getByRole('link', { name: 'Alterar senha' }).click();
   await verificar(page);

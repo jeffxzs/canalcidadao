@@ -136,3 +136,16 @@ class AreaCidadaoTests(TestCase):
         denuncia.save()
         evento()
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_preferencia_email_do_titular(self):
+        url = reverse('minhas_denuncias')
+        self.client.force_login(self.ana.conta)
+        for valor, esperado in [('ativar', True), ('desativar', False)]:
+            self.assertRedirects(self.client.post(url, {
+                'avisos_email': valor, 'usuario': self.bia.pk,
+            }), url)
+            self.ana.refresh_from_db()
+            self.bia.refresh_from_db()
+            self.assertEqual(self.ana.avisos_email, esperado)
+            self.assertFalse(self.bia.avisos_email)
+        self.assertEqual(self.client.post(url, {'avisos_email': 'outro'}).status_code, 400)

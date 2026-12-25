@@ -15,6 +15,7 @@ from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError, Q
+from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -217,11 +218,22 @@ def avisos_pendentes(perfil):
 
 @never_cache
 @login_required
+@require_http_methods(['GET', 'POST'])
 def minhas_denuncias(request):
     perfil = get_object_or_404(Usuario, conta=request.user)
+    if request.method == 'POST':
+        escolha = request.POST.get('avisos_email')
+        if escolha not in ('ativar', 'desativar'):
+            return HttpResponseBadRequest('Preferência inválida.')
+        perfil.avisos_email = escolha == 'ativar'
+        perfil.save(update_fields=['avisos_email'])
+        messages.success(request, 'Avisos por e-mail ativados.' if perfil.avisos_email
+                         else 'Avisos por e-mail desativados.')
+        return redirect('minhas_denuncias')
     denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
     avisos = avisos_pendentes(perfil)
     return render(request, 'minhas_denuncias.html', {
+        'avisos_email': perfil.avisos_email,
         'denuncias': Paginator(denuncias.order_by('-data_atualizacao', '-pk'), 12).get_page(request.GET.get('pagina')),
         'avisos': Paginator(avisos.order_by('-data_envio', '-pk'), 10).get_page(request.GET.get('avisos')),
     })
