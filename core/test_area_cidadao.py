@@ -57,6 +57,7 @@ class AreaCidadaoTests(TestCase):
         for _ in range(2):
             self.client.post(url, {
                 'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Nota restrita',
+                'resposta_cidadao': 'Vistoria marcada para sexta-feira.',
             })
         aviso = Notificacao.objects.get()
         self.assertEqual(aviso.usuario, self.ana)
@@ -69,6 +70,7 @@ class AreaCidadaoTests(TestCase):
         detalhe = self.client.post(leitura, follow=True)
         self.assertContains(detalhe, 'Recebida → Em análise')
         self.assertNotContains(detalhe, 'Nota restrita')
+        self.assertContains(detalhe, 'Vistoria marcada para sexta-feira.')
         aviso.refresh_from_db()
         self.assertTrue(aviso.lida)
 

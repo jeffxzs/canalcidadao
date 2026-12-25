@@ -220,6 +220,12 @@ class AtualizacaoStatusForm(forms.Form):
         widget=forms.Textarea(attrs={'rows': 3, 'placeholder': 'O que motivou a mudança?'}),
     )
 
+    resposta_cidadao = forms.CharField(
+        label='Resposta ao cidadão (opcional)', required=False, max_length=1000,
+        help_text='Visível no acompanhamento. Não inclua dados pessoais ou anotações internas.',
+        widget=forms.Textarea(attrs={'rows': 3, 'placeholder': 'Qual foi a providência ou o próximo passo?'}),
+    )
+
     def clean_status(self):
         status = self.cleaned_data['status']
         if status == self.cleaned_data.get('anterior'):

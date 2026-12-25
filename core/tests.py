@@ -202,6 +202,8 @@ class PainelDenunciasTests(TestCase):
         resposta = self.client.post(reverse("denuncia_consulta"), {"protocolo": self.denuncia.protocolo})
         etapa = resposta.context["etapas"].get()
         self.assertEqual(etapa["resposta_cidadao"], "Em vistoria")
+        self.assertContains(resposta, "Em vistoria")
+        self.assertNotContains(resposta, "Interna")
         self.assertNotIn("justificativa", etapa)
         self.assertNotIn("operador", etapa)
 

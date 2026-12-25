@@ -258,6 +258,7 @@ class DenunciaAdmin(admin.ModelAdmin):
                     evento = denuncia.historicos.create(
                         operador=request.user, status_antigo=dados['anterior'],
                         status_novo=dados['status'], justificativa=dados['justificativa'],
+                        resposta_cidadao=dados['resposta_cidadao'],
                     )
                     if dados.get('foto'):
                         denuncia.anexos.create(resolucao=evento, **dados['foto'])

@@ -18,6 +18,7 @@
             {% elif andamento.status == 'Resolvida' %}<p>A equipe registrou a solução. Se o problema continuar, você pode pedir a reabertura abaixo.</p>
             {% elif andamento.status == 'Arquivada' %}<p>A equipe arquivou o registro. Se houver uma nova ocorrência, registre outra denúncia.</p>{% endif %}
         </section>
+        {% for etapa in etapas %}{% include "resposta_cidadao.html" with mostrar_data=True %}{% endfor %}
         {% include 'retorno.html' %}
         {% elif consultado %}
         <p role="status" class="nota nota--alerta">Protocolo não encontrado. Confira o código e tente novamente.</p>
