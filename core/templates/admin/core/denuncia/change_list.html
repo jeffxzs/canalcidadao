@@ -49,3 +49,12 @@
     </section>
     {% if pontos %}{% include "mapa.html" with painel=True %}{% elif malha %}<p>Nenhuma denúncia com ponto nos filtros atuais.</p>{% endif %}
 {% endblock %}
+
+{% block result_list %}
+    <div class="colunas-fila" hidden>
+        <button type="button" aria-controls="result_list">← Primeiras colunas</button>
+        <button type="button" aria-controls="result_list">Últimas colunas →</button>
+    </div>
+    {{ block.super }}
+    <script defer src="{% static 'core/colunas.js' %}"></script>
+{% endblock %}

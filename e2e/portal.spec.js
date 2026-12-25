@@ -395,3 +395,17 @@ test('cadastros da equipe respeitam a largura e o espaço entre título e formul
     await verificar(page);
   }
 });
+
+test('fila permite alcançar a última coluna sem deslocar a página', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/core/denuncia/');
+  const caixa = page.locator('#changelist .results');
+  await expect(caixa).toHaveAttribute('tabindex', '0', { timeout: 1500 });
+  await expect(page.locator('.field-destino_prazo').first()).toHaveCSS('overflow-wrap', 'normal');
+  await page.getByRole('button', { name: 'Últimas colunas' }).click();
+  await expect.poll(() => caixa.evaluate(e => e.scrollWidth - e.clientWidth - e.scrollLeft)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Primeiras colunas' }).click();
+  await expect.poll(() => caixa.evaluate(e => e.scrollLeft)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+});
