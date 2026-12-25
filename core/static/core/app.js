@@ -103,6 +103,23 @@
                 atualizar();
             });
         });
+        const reenviar = document.querySelector('[data-espera]');
+        if (reenviar && Number(reenviar.dataset.espera) > 0) {
+            const prazo = document.getElementById('prazo-reenvio');
+            const fim = Date.now() + Number(reenviar.dataset.espera) * 1000;
+            reenviar.disabled = true;
+            const intervalo = setInterval(() => {
+                const segundos = Math.ceil((fim - Date.now()) / 1000);
+                if (segundos > 0) {
+                    prazo.textContent = 'Aguarde ' + segundos + ' s.';
+                    return;
+                }
+                clearInterval(intervalo);
+                reenviar.disabled = false;
+                prazo.textContent = 'Disponível agora.';
+            }, 1000);
+        }
+
         var imprimir = document.querySelector('[data-imprimir]');
         if (imprimir && typeof window.print === 'function') {
             imprimir.hidden = false;

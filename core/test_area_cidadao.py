@@ -57,6 +57,7 @@ class AreaCidadaoTests(TestCase):
         for _ in range(2):
             self.client.post(url, {
                 'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Nota restrita',
+                'resposta_cidadao': 'Vistoria marcada para sexta-feira.',
             })
         aviso = Notificacao.objects.get()
         self.assertEqual(aviso.usuario, self.ana)
@@ -69,6 +70,7 @@ class AreaCidadaoTests(TestCase):
         detalhe = self.client.post(leitura, follow=True)
         self.assertContains(detalhe, 'Recebida → Em análise')
         self.assertNotContains(detalhe, 'Nota restrita')
+        self.assertContains(detalhe, 'Vistoria marcada para sexta-feira.')
         aviso.refresh_from_db()
         self.assertTrue(aviso.lida)
 
@@ -101,3 +103,49 @@ class AreaCidadaoTests(TestCase):
         self.assertNotContains(self.client.get('/'), 'aviso não lido')
         self.client.logout()
         self.assertNotContains(self.client.get('/'), 'aviso não lido')
+
+    def test_email_opcional_apos_confirmar(self):
+        from unittest.mock import patch
+        from django.core import mail
+
+        denuncia = self.registrar()
+        conta = self.ana.conta
+        conta.email = 'ana@example.org'
+        conta.save()
+
+        def evento():
+            with self.captureOnCommitCallbacks(execute=True):
+                denuncia.historicos.create(status_antigo='Recebida', status_novo='Em análise',
+                                           justificativa='Nota restrita', resposta_cidadao='Resposta privada')
+
+        evento()
+        self.assertEqual(len(mail.outbox), 0)
+        Usuario.objects.filter(pk=self.ana.pk).update(avisos_email=True)
+        with self.settings(ALLOWED_HOSTS=['portal.example.org']):
+            evento()
+        aviso, = mail.outbox
+        self.assertEqual(aviso.to, [conta.email])
+        self.assertIn('https://portal.example.org/minhas-denuncias/', aviso.body)
+        for texto in ('Nota restrita', 'Resposta privada', denuncia.descricao, str(denuncia.protocolo)):
+            self.assertNotIn(texto, aviso.body)
+        with patch('core.avisos.send_mail', side_effect=OSError):
+            evento()
+        self.assertEqual(denuncia.historicos.count(), 3)
+        denuncia.anonima = True
+        denuncia.usuario = None
+        denuncia.save()
+        evento()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_preferencia_email_do_titular(self):
+        url = reverse('minhas_denuncias')
+        self.client.force_login(self.ana.conta)
+        for valor, esperado in [('ativar', True), ('desativar', False)]:
+            self.assertRedirects(self.client.post(url, {
+                'avisos_email': valor, 'usuario': self.bia.pk,
+            }), url)
+            self.ana.refresh_from_db()
+            self.bia.refresh_from_db()
+            self.assertEqual(self.ana.avisos_email, esperado)
+            self.assertFalse(self.bia.avisos_email)
+        self.assertEqual(self.client.post(url, {'avisos_email': 'outro'}).status_code, 400)

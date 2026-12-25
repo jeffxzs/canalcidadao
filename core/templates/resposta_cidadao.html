@@ -1,0 +1,7 @@
+{% if etapa.resposta_cidadao %}
+<div class="resposta-equipe">
+    <strong>Resposta da equipe</strong>
+    {% if mostrar_data %}<time datetime="{{ etapa.data_alteracao|date:'c' }}">{{ etapa.data_alteracao|date:"d/m/Y · H:i" }}</time>{% endif %}
+    <p>{{ etapa.resposta_cidadao|linebreaksbr }}</p>
+</div>
+{% endif %}

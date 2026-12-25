@@ -1,5 +1,8 @@
 from ipaddress import ip_address
 from time import time
+from unicodedata import normalize
+
+from django.db import connection
 
 from django.conf import settings
 from django.core.cache import cache
@@ -27,6 +30,27 @@ def origem_limite(request):
     return par
 
 
+def contar(chave, minuto):
+    if getattr(settings, 'LIMITES_COMPARTILHADOS', False):
+        # Uma única operação atômica entre os processos do PostgreSQL.
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO contador_temporario (chave, minuto, total) VALUES (%s, %s, 1)
+                ON CONFLICT (chave) DO UPDATE SET total = contador_temporario.total + 1
+                RETURNING total
+            """, [chave, minuto])
+            total = cursor.fetchone()[0]
+            if total == 1:
+                cursor.execute("DELETE FROM contador_temporario WHERE minuto < %s", [minuto - 1])
+            return total
+    if not cache.add(chave, 1, timeout=65):
+        try:
+            return cache.incr(chave)
+        except ValueError:
+            cache.add(chave, 1, timeout=65)  # Expirou entre as duas operações.
+    return 1
+
+
 class LimitePostMiddleware(MiddlewareMixin):
     """Janela fixa por rota e origem validada."""
 
@@ -40,16 +64,15 @@ class LimitePostMiddleware(MiddlewareMixin):
         minuto, segundos = divmod(int(time()), 60)
         origem = salted_hmac('limite-post', origem_limite(request)).hexdigest()
         chave = f'post:{rota}:{minuto}:{origem}'
-        if cache.add(chave, 1, timeout=65):
-            return None
-        try:
-            total = cache.incr(chave)
-        except ValueError:
-            # O contador foi removido entre add e incr.
-            cache.add(chave, 1, timeout=65)
-            return None
-        if total <= limite:
-            return None
+        if contar(chave, minuto) <= limite:
+            if rota not in ('login', 'admin:login'):
+                return None
+            nome = normalize('NFKC', request.POST.get('username', '')).strip().casefold()
+            if not nome:
+                return None
+            conta = salted_hmac('limite-login', nome).hexdigest()
+            if contar(f'conta:{minuto}:{conta}', minuto) <= settings.LIMITE_LOGIN_CONTA:
+                return None
         espera = 60 - segundos
         pagina = render_to_string('erro.html', {
             'codigo': '429', 'titulo': 'Muitas tentativas',

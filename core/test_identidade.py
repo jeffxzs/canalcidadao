@@ -20,6 +20,42 @@ class ConfirmacaoTests(TestCase):
         self.assertNotIn(self.dados['password1'], str(dict(self.client.session)))
         return re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
 
+    @patch('core.views.time', return_value=100)
+    def test_reenvio_limitado_e_codigo_substituido(self, relogio):
+        url = reverse('confirmar_cadastro')
+        antigo = self.iniciar()
+        def reenviar(instante):
+            relogio.return_value = instante
+            self.assertRedirects(self.client.post(url, {'acao': 'reenviar'}), url)
+        self.assertContains(self.client.get(url), 'Reenviar código')
+        reenviar(159)
+        self.assertEqual(len(mail.outbox), 1)
+        reenviar(160)
+        self.assertEqual(len(mail.outbox), 2)
+        self.client.post(url, {'codigo': antigo})
+        self.assertFalse(get_user_model().objects.exists())
+        reenviar(220)
+        reenviar(280)
+        self.assertContains(self.client.get(url), 'Limite de reenvios atingido')
+        self.assertEqual(len(mail.outbox), 3)
+        novo = re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
+        self.assertRedirects(self.client.post(url, {'codigo': novo}), '/')
+
+    @patch('core.views.time', return_value=100)
+    def test_reenvio_preserva_a_mesma_resposta_para_conta_existente(self, relogio):
+        email = self.dados['email']
+        get_user_model().objects.create_user(username=email, email=email)
+        self.client.post(reverse('cadastro'), self.dados)
+        url = reverse('confirmar_cadastro')
+        for instante in (160, 220):
+            relogio.return_value = instante
+            resposta = self.client.post(url, {'acao': 'reenviar'}, follow=True)
+            self.assertContains(resposta, 'Confira sua caixa de entrada')
+        self.assertContains(resposta, 'Limite de reenvios atingido')
+        self.assertFalse(self.client.session['cadastro_pendente']['assinatura'])
+        for mensagem in mail.outbox:
+            self.assertNotRegex(mensagem.body, r'\d{8}')
+
     def test_codigo_unico(self):
         codigo = self.iniciar()
         url = reverse('confirmar_cadastro')

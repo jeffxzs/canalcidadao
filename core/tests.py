@@ -31,6 +31,11 @@ class DenunciaAnonimaTests(TestCase):
             'envio': formulario['envio'].value(),
         }
 
+    def test_opcoes_preservam_valores(self):
+        self.assertEqual(Denuncia.Status.values, ["Recebida", "Em análise", "Em atendimento", "Resolvida", "Arquivada"])
+        self.assertEqual(Denuncia.Prioridade.values, ["Baixa", "Normal", "Alta"])
+        self.assertContains(self.client.get(self.envio), "Goianinha · Canguaretama · Natal / RN")
+
     def test_envia_sem_conta_e_consulta_status_atual(self):
         comprovante = self.client.post(self.envio, {
             **self.dados, 'usuario': 1, 'anonima': 'false', 'status': 'Resolvida',
@@ -40,6 +45,12 @@ class DenunciaAnonimaTests(TestCase):
         self.assertTrue(denuncia.anonima)
         self.assertEqual(denuncia.status, 'Recebida')
         self.assertContains(comprovante, denuncia.protocolo)
+        from base64 import b64decode
+        imagem = Image.open(BytesIO(b64decode(str(comprovante.context["qr_png"]))))
+        self.assertEqual(imagem.format, "PNG")
+        self.assertEqual(imagem.width, imagem.height)
+        self.assertEqual(imagem.getpixel((0, 0)), 255)
+        self.assertContains(comprovante, "data:image/png;base64,")
         self.assertIn('no-store', comprovante['Cache-Control'])
 
         denuncia.status = 'Em análise'
@@ -47,7 +58,14 @@ class DenunciaAnonimaTests(TestCase):
         resultado = self.client.post(self.consulta, {
             'protocolo': f' {str(denuncia.protocolo).upper()} ',
         })
+        self.assertEqual(resultado.context['andamento'], {
+            'status': 'Em análise', 'categoria': denuncia.categoria.nome,
+            'data_criacao': denuncia.data_criacao, 'data_atualizacao': denuncia.data_atualizacao,
+        })
         self.assertContains(resultado, 'Em análise')
+        self.assertContains(resultado, denuncia.categoria.nome)
+        self.assertContains(resultado, 'Última atualização')
+        self.assertContains(resultado, 'Registrada em')
         self.assertNotContains(resultado, self.dados['descricao'])
         self.assertNotContains(resultado, self.dados['endereco'])
         self.assertIn('no-store', resultado['Cache-Control'])
@@ -58,6 +76,12 @@ class DenunciaAnonimaTests(TestCase):
         denuncia = Denuncia.objects.get()
         self.assertEqual(denuncia.descricao, self.dados['descricao'])
         self.assertContains(comprovante, denuncia.protocolo)
+        from base64 import b64decode
+        imagem = Image.open(BytesIO(b64decode(str(comprovante.context["qr_png"]))))
+        self.assertEqual(imagem.format, "PNG")
+        self.assertEqual(imagem.width, imagem.height)
+        self.assertEqual(imagem.getpixel((0, 0)), 255)
+        self.assertContains(comprovante, "data:image/png;base64,")
 
     def test_envio_invalido_nao_cria_denuncia(self):
         resposta = self.client.post(self.envio, {**self.dados, 'descricao': ' '})
@@ -176,6 +200,17 @@ class PainelDenunciasTests(TestCase):
             categoria=Categoria.objects.create(nome='Pavimentação'),
         )
         cls.detalhe = reverse('admin:core_denuncia_change', args=[cls.denuncia.pk])
+
+    def test_resposta_publica_isolada(self):
+        self.denuncia.historicos.create(status_antigo="Recebida", status_novo="Em análise",
+                                        justificativa="Interna", resposta_cidadao="Em vistoria")
+        resposta = self.client.post(reverse("denuncia_consulta"), {"protocolo": self.denuncia.protocolo})
+        etapa = resposta.context["etapas"].get()
+        self.assertEqual(etapa["resposta_cidadao"], "Em vistoria")
+        self.assertContains(resposta, "Em vistoria")
+        self.assertNotContains(resposta, "Interna")
+        self.assertNotIn("justificativa", etapa)
+        self.assertNotIn("operador", etapa)
 
     def test_painel_restrito(self):
         for url in [self.lista, self.detalhe]:

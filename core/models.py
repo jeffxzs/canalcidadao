@@ -43,6 +43,7 @@ class Bairro(models.Model):
 
 
 class Usuario(models.Model):
+    avisos_email = models.BooleanField(default=False, editable=False)
     conta = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.CASCADE, related_name='perfil_cidadao', editable=False,
@@ -141,6 +142,19 @@ class RegraTriagem(models.Model):
 
 
 class Denuncia(models.Model):
+    class Status(models.TextChoices):
+        RECEBIDA = 'Recebida', 'Recebida'
+        ANALISE = 'Em análise', 'Em análise'
+        ATENDIMENTO = 'Em atendimento', 'Em atendimento'
+        RESOLVIDA = 'Resolvida', 'Resolvida'
+        ARQUIVADA = 'Arquivada', 'Arquivada'
+
+    class Prioridade(models.TextChoices):
+        BAIXA = 'Baixa', 'Baixa'
+        NORMAL = 'Normal', 'Normal'
+        ALTA = 'Alta', 'Alta'
+
+
     responsavel = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True,
         editable=False, related_name='denuncias_atribuidas',
@@ -314,6 +328,7 @@ class HistoricoStatus(models.Model):
     )
 
     justificativa = models.TextField()
+    resposta_cidadao = models.TextField("Resposta ao cidadão", blank=True, default="")
     data_alteracao = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -396,3 +411,12 @@ class ResumoPrazo(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['conta', 'dia'], name='resumo_unico_por_conta_dia'),
         ]
+
+
+class ContadorTemporario(models.Model):
+    chave = models.CharField(primary_key=True, max_length=160)
+    minuto = models.BigIntegerField(db_index=True)
+    total = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = 'contador_temporario'

@@ -52,9 +52,9 @@
     <main id="conteudo" class="conteudo" tabindex="-1">
         {% if messages %}
         {# Flash messages, colored by their level (success, warning, error) #}
-        <ul class="mensagens" role="status">
+        <div role="status"><ul class="mensagens">
             {% for m in messages %}<li class="mensagem--{{ m.tags }}">{{ m }}</li>{% endfor %}
-        </ul>
+        </ul></div>
         {% endif %}
         {% block conteudo %}{% endblock %}
     </main>

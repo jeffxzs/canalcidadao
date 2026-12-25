@@ -7,16 +7,12 @@ from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core import signing
 from django_otp import verify_token
 from django_otp.plugins.otp_totp.models import TOTPDevice
-from django.db.models import Q
 from PIL import Image, ImageOps
 from .models import (
     Categoria,
     Bairro,
     Usuario,
     Denuncia,
-    Anexo,
-    HistoricoStatus,
-    Notificacao
 )
 
 
@@ -39,8 +35,6 @@ class CadastroCidadaoForm(BaseUserCreationForm):
 
     def clean_email(self):
         email = self._meta.model.normalize_username(self.cleaned_data['email']).lower()
-        if self._meta.model.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
-            raise forms.ValidationError('Este e-mail já está cadastrado.')
         self.instance.username = email
         return email
 
@@ -76,6 +70,7 @@ class EntrarForm(LoginComSegundoFator):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['username'].widget.attrs.pop('autofocus', None)
         self.fields['username'].label = 'E-mail ou usuário da equipe'
 
     def clean_username(self):
@@ -108,24 +103,6 @@ class UsuarioForm(forms.ModelForm):
             'cpf',
             'tipo_usuario',
             'ativo'
-        ]
-
-
-class DenunciaForm(forms.ModelForm):
-    class Meta:
-        model = Denuncia
-        fields = [
-            'usuario',
-            'anonima',
-            'descricao',
-            'status',
-            'prioridade',
-            'latitude',
-            'longitude',
-            'endereco',
-            'categoria',
-            'bairro',
-            'avaliacao'
         ]
 
 
@@ -217,16 +194,6 @@ class ConsultaProtocoloForm(forms.Form):
     )
 
 
-class AnexoForm(forms.ModelForm):
-    class Meta:
-        model = Anexo
-        fields = [
-            'denuncia',
-            'nome_arquivo',
-            'caminho_arquivo'
-        ]
-
-
 class AtualizacaoStatusForm(forms.Form):
     foto = forms.FileField(
         label='Foto da resolução (opcional)', required=False,
@@ -237,7 +204,7 @@ class AtualizacaoStatusForm(forms.Form):
     def clean(self):
         dados = super().clean()
         if dados.get('foto'):
-            if dados.get('status') != 'Resolvida':
+            if dados.get('status') != Denuncia.Status.RESOLVIDA:
                 self.add_error('foto', 'Anexe uma foto apenas ao resolver a denúncia.')
             else:
                 dados['foto'] = limpar_foto(dados['foto'], 'foto-da-resolucao')
@@ -247,15 +214,17 @@ class AtualizacaoStatusForm(forms.Form):
     anterior = forms.CharField(widget=forms.HiddenInput, max_length=50)
     status = forms.ChoiceField(label='Novo status', choices=[
         ('', 'Selecione uma etapa'),
-        ('Recebida', 'Recebida'),
-        ('Em análise', 'Em análise'),
-        ('Em atendimento', 'Em atendimento'),
-        ('Resolvida', 'Resolvida'),
-        ('Arquivada', 'Arquivada'),
+        *Denuncia.Status.choices,
     ])
     justificativa = forms.CharField(
         label='Justificativa interna', max_length=1000,
         widget=forms.Textarea(attrs={'rows': 3, 'placeholder': 'O que motivou a mudança?'}),
+    )
+
+    resposta_cidadao = forms.CharField(
+        label='Resposta ao cidadão (opcional)', required=False, max_length=1000,
+        help_text='Visível no acompanhamento. Não inclua dados pessoais ou anotações internas.',
+        widget=forms.Textarea(attrs={'rows': 3, 'placeholder': 'Qual foi a providência ou o próximo passo?'}),
     )
 
     def clean_status(self):
@@ -263,31 +232,6 @@ class AtualizacaoStatusForm(forms.Form):
         if status == self.cleaned_data.get('anterior'):
             raise forms.ValidationError('Escolha uma etapa diferente da atual.')
         return status
-
-
-class HistoricoStatusForm(forms.ModelForm):
-    class Meta:
-        model = HistoricoStatus
-        fields = [
-            'denuncia',
-            'status_antigo',
-            'status_novo',
-            'usuario_alteracao',
-            'justificativa'
-        ]
-
-
-class NotificacaoForm(forms.ModelForm):
-    class Meta:
-        model = Notificacao
-        fields = [
-            'usuario',
-            'denuncia',
-            'titulo',
-            'mensagem',
-            'tipo',
-            'lida'
-        ]
 
 
 class ConfirmarCadastroForm(forms.Form):

@@ -65,3 +65,17 @@ class EngenhariaTests(TestCase):
             self.assertIn('no-store', resposta['Cache-Control'])
         with patch('core.middleware.time', return_value=120):
             self.assertEqual(self.client.post(url).status_code, 200)
+
+    @override_settings(LIMITES_POST={'login': 15, 'admin:login': 15}, LIMITE_LOGIN_CONTA=2)
+    @patch('core.middleware.time', return_value=119)
+    def test_conta_compartilha_limite_entre_ips_e_rotas(self, relogio):
+        def enviar(ip, nome='login', conta='Ana@example.com'):
+            return self.client.post(reverse(nome), {'username': conta}, REMOTE_ADDR=ip)
+        self.assertEqual(enviar('192.0.2.1').status_code, 200)
+        self.assertEqual(enviar('192.0.2.2', 'admin:login').status_code, 200)
+        bloqueio = enviar('192.0.2.3', conta='  ANA@example.com ')
+        self.assertEqual(bloqueio.status_code, 429)
+        self.assertEqual(bloqueio['Retry-After'], '1')
+        self.assertEqual(enviar('192.0.2.3', conta='outra').status_code, 200)
+        relogio.return_value = 120
+        self.assertEqual(enviar('192.0.2.3').status_code, 200)

@@ -13,11 +13,17 @@
         <section class="resultado" role="status">
             <h2>Andamento</h2>
             <p class="status" data-status="{{ andamento.status|slugify }}">{{ andamento.status }}</p>
+            <dl class="dados-consulta">
+                <div><dt>Categoria</dt><dd>{{ andamento.categoria }}</dd></div>
+                <div><dt>Registrada em</dt><dd><time datetime="{{ andamento.data_criacao|date:'c' }}">{{ andamento.data_criacao|date:"d/m/Y · H:i" }}</time></dd></div>
+                <div><dt>Última atualização</dt><dd><time datetime="{{ andamento.data_atualizacao|date:'c' }}">{{ andamento.data_atualizacao|date:"d/m/Y · H:i" }}</time></dd></div>
+            </dl>
             {% if andamento.status == 'Recebida' %}<p>A denúncia foi registrada. Guarde o protocolo para consultar as próximas etapas.</p>
             {% elif andamento.status == 'Em análise' %}<p>A equipe está analisando o caso. Consulte novamente com o mesmo protocolo.</p>
             {% elif andamento.status == 'Resolvida' %}<p>A equipe registrou a solução. Se o problema continuar, você pode pedir a reabertura abaixo.</p>
             {% elif andamento.status == 'Arquivada' %}<p>A equipe arquivou o registro. Se houver uma nova ocorrência, registre outra denúncia.</p>{% endif %}
         </section>
+        {% for etapa in etapas %}{% include "resposta_cidadao.html" with mostrar_data=True %}{% endfor %}
         {% include 'retorno.html' %}
         {% elif consultado %}
         <p role="status" class="nota nota--alerta">Protocolo não encontrado. Confira o código e tente novamente.</p>

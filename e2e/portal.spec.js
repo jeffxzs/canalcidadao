@@ -40,6 +40,9 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   const codigo = page.locator('main code');
   await expect(codigo).toHaveText(/^[0-9a-f-]{36}$/);
   const protocolo = await codigo.innerText();
+  const qr = page.getByRole("img", { name: "QR Code com o número do protocolo" });
+  await expect(qr).toHaveAttribute("src", /^data:image\/png;base64,/);
+  expect(await qr.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
   await page.evaluate(() => {
     window.impressoes = 0;
     window.print = () => { window.impressoes += 1; };
@@ -51,6 +54,7 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   await expect(page.locator('.topo')).toBeHidden();
   await expect(page.locator('[data-imprimir]')).toBeHidden();
   await expect(codigo).toBeVisible();
+  await expect(qr).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   await verificar(page);
   await page.getByRole('link', { name: 'Acompanhar pelo protocolo' }).click();
@@ -58,6 +62,9 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   await page.getByRole('button', { name: 'Consultar andamento' }).click();
   await expect(page.locator('main')).toContainText('Recebida');
   await expect(page.locator('main')).not.toContainText('Rua de Teste');
+  await expect(page.locator('.dados-consulta')).toContainText('Limpeza');
+  await expect(page.locator('.dados-consulta time')).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText('Lixeira quebrada na praça');
   await verificar(page);
 });
 
@@ -78,6 +85,7 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   await page.locator('#id_password2').fill(senha);
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reenviar código" })).toBeDisabled();
   await verificar(page);
   const pasta = process.env.CIDADAON_TEST_MAIL;
   const mensagem = fs.readdirSync(pasta).map(nome => fs.readFileSync(pasta + '/' + nome, 'utf8'))
@@ -95,6 +103,9 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   await page.setViewportSize(tela);
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
+  await page.getByRole("button", { name: "Ativar avisos" }).click();
+  await page.getByRole("button", { name: "Desativar avisos" }).click();
+  await expect(page.getByRole("button", { name: "Ativar avisos" })).toBeVisible();
   await verificar(page);
   await page.getByRole('link', { name: 'Alterar senha' }).click();
   await verificar(page);
@@ -394,4 +405,33 @@ test('cadastros da equipe respeitam a largura e o espaço entre título e formul
     }
     await verificar(page);
   }
+});
+
+test('fila permite alcançar a última coluna sem deslocar a página', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/core/denuncia/');
+  const caixa = page.locator('#changelist .results');
+  await expect(caixa).toHaveAttribute('tabindex', '0', { timeout: 1500 });
+  await expect(page.locator('.field-destino_prazo').first()).toHaveCSS('overflow-wrap', 'normal');
+  await page.getByRole('button', { name: 'Últimas colunas' }).click();
+  await expect.poll(() => caixa.evaluate(e => e.scrollWidth - e.clientWidth - e.scrollLeft)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Primeiras colunas' }).click();
+  await expect.poll(() => caixa.evaluate(e => e.scrollLeft)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+});
+
+test('transparência mantém margens equilibradas', async ({ page }) => {
+  await page.goto('/transparencia/');
+  const bloco = await page.locator('main .estreito').boundingBox();
+  expect(Math.abs(2 * bloco.x + bloco.width - page.viewportSize().width)).toBeLessThanOrEqual(1);
+});
+
+test('entrada preserva o atalho para conteúdo antes dos campos', async ({ page }) => {
+  await page.goto('/entrar/');
+  await expect(page.locator('#id_username')).not.toHaveAttribute('autofocus', '', { timeout: 800 });
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused({ timeout: 1000 });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
 });

@@ -41,6 +41,7 @@
                 <li>
                     <span class="linha-tempo__evento">{{ etapa.status_antigo }} → {{ etapa.status_novo }}</span>
                     <span class="linha-tempo__data num">{{ etapa.data_alteracao|date:"d/m/Y H:i" }}</span>
+                    {% include "resposta_cidadao.html" %}
                 </li>
             {% endfor %}
             <li>

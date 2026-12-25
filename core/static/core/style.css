@@ -1326,3 +1326,61 @@ code {
     .tabela-rn td, .tabela-rn th { padding-inline: 10px; }
 }
 @media print { .rodape-portal { display: none; } }
+
+.resposta-equipe {
+    border-inline-start: 3px solid var(--brand);
+    padding: 12px 16px;
+    margin-block: 8px;
+    background: var(--brand-soft);
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.resposta-equipe time { display: block; color: var(--muted-2); font-size: .875rem; }
+.resposta-equipe p { margin: 6px 0 0; line-height: 1.55; }
+
+.dados-consulta { margin: 4px 0; width: 100%; font-size: .91rem; }
+.dados-consulta div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    border-top: 1px solid var(--line);
+    padding-block: 10px;
+}
+.dados-consulta dt { color: var(--muted-2); }
+.dados-consulta dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.preferencia-email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding-block: 18px;
+    margin-bottom: 28px;
+    border-block: 1px solid var(--line-2);
+}
+.preferencia-email div { flex: 1 1 24rem; }
+.preferencia-email p { margin: 4px 0 0; color: var(--muted-2); font-size: .92rem; }
+
+.transparencia { margin-inline: auto; }
+
+.recibo .protocolo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 148px;
+    align-items: center;
+    gap: 24px;
+}
+.recibo__qr { margin: 0; text-align: center; }
+.recibo__qr img { display: block; margin: auto; image-rendering: pixelated; }
+.recibo__qr figcaption { margin-top: 6px; color: var(--muted-2); font-size: .875rem; }
+@media screen and (max-width: 720px) {
+    .recibo .protocolo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media print {
+    .recibo .protocolo button { display: none; }
+    .recibo__qr figcaption { color: black; }
+}
+
+.reenvio { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-block: 14px; }
+.reenvio button:disabled { background: var(--surface-2); color: var(--muted-2); cursor: not-allowed; }
+#prazo-reenvio { font-variant-numeric: tabular-nums; }

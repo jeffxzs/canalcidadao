@@ -1,4 +1,5 @@
 from functools import wraps
+from math import ceil
 from secrets import randbelow
 from smtplib import SMTPException
 from time import time
@@ -14,12 +15,14 @@ from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
+from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from .comprovante import qr_png
 from .encaminhamento import triar_nova
 from .retorno import contexto_retorno
 from .escopo import global_autorizado
@@ -52,21 +55,28 @@ def cadastro(request):
         conta = form.save(commit=False)
         codigo = f'{randbelow(10**8):08d}'
         request.session.pop('cadastro_pendente', None)
+        existente = get_user_model().objects.filter(
+            Q(username__iexact=conta.email) | Q(email__iexact=conta.email)
+        ).exists()
+        if existente:
+            assunto = 'Tentativa de cadastro no Canal Cidadão'
+            texto = ('Já existe uma conta associada a este endereço. Use a opção de recuperar '
+                     'senha no portal se necessário. Se não fez o pedido, ignore a mensagem.')
+        else:
+            assunto = 'Confirme seu cadastro no Canal Cidadão'
+            texto = (f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
+                     'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.')
         try:
-            enviado = send_mail(
-                'Confirme seu cadastro no Canal Cidadão',
-                f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
-                'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.',
-                None, [conta.email],
-            )
+            enviado = send_mail(assunto, texto, None, [conta.email])
         except (OSError, SMTPException):
             enviado = False
         if enviado:
             request.session.cycle_key()
             request.session['cadastro_pendente'] = {
                 'nome': conta.first_name, 'email': conta.email, 'senha': conta.password,
-                'assinatura': salted_hmac('cadastro', codigo).hexdigest(),
+                'assinatura': '' if existente else salted_hmac('cadastro', codigo).hexdigest(),
                 'expira': time() + 600, 'tentativas': 5,
+                'reenviar_apos': time() + 60, 'reenvios': 0,
             }
             request.session.set_expiry(600)
             return redirect('confirmar_cadastro')
@@ -85,6 +95,35 @@ def confirmar_cadastro(request):
         request.session.pop('cadastro_pendente', None)
         messages.error(request, 'Confirmação expirada. Faça o cadastro novamente.')
         return redirect('cadastro')
+    if request.method == 'POST' and request.POST.get('acao') == 'reenviar':
+        agora = time()
+        if pendente.get('reenvios', 2) < 2 and agora >= pendente['reenviar_apos']:
+            pendente['reenvios'] += 1
+            pendente['reenviar_apos'] = agora + 60
+            request.session.modified = True
+            if pendente['assinatura']:
+                novo = f'{randbelow(10**8):08d}'
+                assinatura = salted_hmac('cadastro', novo).hexdigest()
+                if constant_time_compare(assinatura, pendente['assinatura']):
+                    novo = f'{(int(novo) + 1) % 10**8:08d}'
+                    assinatura = salted_hmac('cadastro', novo).hexdigest()
+                assunto = 'Confirme seu cadastro no Canal Cidadão'
+                texto = (f'Código de confirmação: {novo}\nO prazo original permanece válido. '
+                         'Não compartilhe este código.')
+            else:
+                assinatura = ''
+                assunto = 'Tentativa de cadastro no Canal Cidadão'
+                texto = 'Já existe uma conta associada a este endereço. Entre no portal ou recupere sua senha.'
+            try:
+                enviado = send_mail(assunto, texto, None, [pendente['email']])
+            except (OSError, SMTPException):
+                enviado = False
+            if enviado:
+                pendente['assinatura'] = assinatura
+                messages.success(request, 'Confira sua caixa de entrada e a pasta de spam.')
+            else:
+                messages.error(request, 'Não foi possível reenviar. O prazo original continua valendo.')
+        return redirect('confirmar_cadastro')
     form = ConfirmarCadastroForm(request.POST if request.method == 'POST' else None)
     if form.is_valid():
         assinatura = salted_hmac('cadastro', form.cleaned_data['codigo']).hexdigest()
@@ -115,7 +154,10 @@ def confirmar_cadastro(request):
             request.session.set_expiry(0)
             messages.success(request, 'E-mail confirmado e conta criada.')
             return redirect('inicial')
-    return render(request, 'confirmar_cadastro.html', {'form': form})
+    return render(request, 'confirmar_cadastro.html', {
+        'form': form, 'restantes': 2 - pendente.get('reenvios', 2),
+        'espera': max(0, ceil(pendente.get('reenviar_apos', 0) - time())),
+    })
 
 
 @never_cache
@@ -160,7 +202,7 @@ def registrar_denuncia(request, perfil):
                     protocolo=protocolo,
                     usuario=perfil,
                     anonima=perfil is None,
-                    defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
+                    defaults={**dados, 'status': Denuncia.Status.RECEBIDA, 'prioridade': Denuncia.Prioridade.NORMAL},
                 )
                 if criada:
                     triar_nova(denuncia)
@@ -170,12 +212,15 @@ def registrar_denuncia(request, perfil):
                 if criada:
                     messages.success(request, 'Denúncia registrada. Acompanhe as atualizações nesta página.')
                 return redirect('minha_denuncia', pk=denuncia.pk)
-            return render(request, 'denuncia_comprovante.html', {'protocolo': denuncia.protocolo, 'modo_anonimo': True})
+            return render(request, 'denuncia_comprovante.html', {
+                'protocolo': denuncia.protocolo, 'modo_anonimo': True, 'qr_png': qr_png(denuncia.protocolo),
+            })
     else:
         form = RegistroDenunciaForm(perfil=perfil)
 
     return render(request, 'denuncia_form.html', {
         'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None, 'malha': MALHA,
+        'municipios': [nome for _, nome in MUNICIPIOS],
     })
 
 
@@ -185,14 +230,31 @@ def avisos_pendentes(perfil):
 
 @never_cache
 @login_required
+@require_http_methods(['GET', 'POST'])
 def minhas_denuncias(request):
     perfil = get_object_or_404(Usuario, conta=request.user)
+    if request.method == 'POST':
+        escolha = request.POST.get('avisos_email')
+        if escolha not in ('ativar', 'desativar'):
+            return HttpResponseBadRequest('Preferência inválida.')
+        perfil.avisos_email = escolha == 'ativar'
+        perfil.save(update_fields=['avisos_email'])
+        messages.success(request, 'Avisos por e-mail ativados.' if perfil.avisos_email
+                         else 'Avisos por e-mail desativados.')
+        return redirect('minhas_denuncias')
     denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
     avisos = avisos_pendentes(perfil)
     return render(request, 'minhas_denuncias.html', {
+        'avisos_email': perfil.avisos_email,
         'denuncias': Paginator(denuncias.order_by('-data_atualizacao', '-pk'), 12).get_page(request.GET.get('pagina')),
         'avisos': Paginator(avisos.order_by('-data_envio', '-pk'), 10).get_page(request.GET.get('avisos')),
     })
+
+
+def etapas_publicas(denuncia):
+    return denuncia.historicos.order_by('-data_alteracao', '-pk').values(
+        'status_antigo', 'status_novo', 'data_alteracao', 'resposta_cidadao',
+    )
 
 
 @never_cache
@@ -202,14 +264,11 @@ def minha_denuncia(request, pk):
         Denuncia.objects.select_related('categoria', 'bairro'),
         pk=pk, usuario__conta=request.user, anonima=False,
     )
-    etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
-        'status_antigo', 'status_novo', 'data_alteracao',
-    )
     return render(request, 'minha_denuncia.html', {
-        'denuncia': denuncia, 'etapas': etapas, 'malha': MALHA,
+        'denuncia': denuncia, 'etapas': etapas_publicas(denuncia), 'malha': MALHA,
         **contexto_retorno(denuncia),
         'evidencias': denuncia.anexos.filter(
-            resolucao__denuncia_id=pk, resolucao__status_novo='Resolvida', conteudo__isnull=False,
+            resolucao__denuncia_id=pk, resolucao__status_novo=Denuncia.Status.RESOLVIDA, conteudo__isnull=False,
         ).values('pk', 'resolucao__data_alteracao').order_by('-pk'),
         'pontos': [ponto(denuncia)] if denuncia.latitude is not None else [],
     })
@@ -238,9 +297,15 @@ def denuncia_consulta(request):
         registro = Denuncia.objects.filter(
             protocolo=form.cleaned_data['protocolo'],
             anonima=True, usuario__isnull=True,
-        ).only('status', 'anonima', 'avaliacao').first()
+        ).select_related('categoria').only(
+            'status', 'anonima', 'avaliacao', 'categoria__nome', 'data_criacao', 'data_atualizacao',
+        ).first()
         if registro:
-            contexto['andamento'] = {'status': registro.status}
+            contexto['etapas'] = etapas_publicas(registro)
+            contexto['andamento'] = {
+                'status': registro.status, 'categoria': registro.categoria.nome,
+                'data_criacao': registro.data_criacao, 'data_atualizacao': registro.data_atualizacao,
+            }
             contexto.update(contexto_retorno(registro))
         contexto['consultado'] = True
 

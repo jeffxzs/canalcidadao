@@ -35,6 +35,11 @@ call_command('collectstatic', interactive=False, verbosity=0)
 PYTHON
 python manage.py check --deploy
 python manage.py migrate --noinput -v 0
+# Processos independentes precisam enxergar a mesma janela de tentativas.
+for esperado in 1 2; do
+    python manage.py shell -c "from core.middleware import contar; assert contar('ensaio:conta', 10) == $esperado"
+done
+python manage.py shell -c "from core.middleware import contar; assert contar('ensaio:outra', 12) == 1"
 python manage.py shell -c "from scripts.ensaio_operacional import popular; popular(300)"
 contagens="SELECT (SELECT count(*) FROM bairro), (SELECT count(*) FROM denuncia),
     (SELECT count(*) FROM historico_status), (SELECT count(*) FROM anexo)"

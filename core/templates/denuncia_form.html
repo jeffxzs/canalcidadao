@@ -4,7 +4,7 @@
 <div class="jornada">
     <header class="cais">
         <div>
-            <p class="localidade">Goianinha · Canguaretama · Natal / RN</p>
+            <p class="localidade">{{ municipios|join:' · ' }} / RN</p>
             <h1>Registrar denúncia <em>{% if perfil %}com minha conta{% else %}anônima{% endif %}</em></h1>
         </div>
         {% include 'paisagem_rn.html' %}
