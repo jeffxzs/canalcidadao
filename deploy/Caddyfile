@@ -1,0 +1,8 @@
+{$CIDADAON_DOMINIO} {
+    request_body {
+        max_size 8MB
+    }
+    reverse_proxy 127.0.0.1:8010 {
+        header_up X-Forwarded-Proto https
+    }
+}

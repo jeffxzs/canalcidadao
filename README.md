@@ -7,6 +7,7 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 - [Arquitetura, testes e continuidade](docs/continuidade.md)
 - [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
 - [Operação e restauração](docs/operacao.md)
+- [Ensaio de hospedagem, e-mail e recuperação](docs/operacao.md#homologação-local-com-https-e-correio-de-teste)
 - [Demonstração com dados fictícios](https://gleidsonxsz.github.io/cidadaon-demo/)
 
 ## Funcionalidades
