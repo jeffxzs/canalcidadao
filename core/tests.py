@@ -62,6 +62,9 @@ class DenunciaAnonimaTests(TestCase):
             'data_criacao': denuncia.data_criacao, 'data_atualizacao': denuncia.data_atualizacao,
         })
         self.assertContains(resultado, 'Em análise')
+        self.assertContains(resultado, denuncia.categoria.nome)
+        self.assertContains(resultado, 'Última atualização')
+        self.assertContains(resultado, 'Registrada em')
         self.assertNotContains(resultado, self.dados['descricao'])
         self.assertNotContains(resultado, self.dados['endereco'])
         self.assertIn('no-store', resultado['Cache-Control'])

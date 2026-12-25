@@ -1337,3 +1337,15 @@ code {
 }
 .resposta-equipe time { display: block; color: var(--muted-2); font-size: .875rem; }
 .resposta-equipe p { margin: 6px 0 0; line-height: 1.55; }
+
+.dados-consulta { margin: 4px 0; width: 100%; font-size: .91rem; }
+.dados-consulta div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    border-top: 1px solid var(--line);
+    padding-block: 10px;
+}
+.dados-consulta dt { color: var(--muted-2); }
+.dados-consulta dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

@@ -58,6 +58,9 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   await page.getByRole('button', { name: 'Consultar andamento' }).click();
   await expect(page.locator('main')).toContainText('Recebida');
   await expect(page.locator('main')).not.toContainText('Rua de Teste');
+  await expect(page.locator('.dados-consulta')).toContainText('Limpeza');
+  await expect(page.locator('.dados-consulta time')).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText('Lixeira quebrada na praça');
   await verificar(page);
 });
 
