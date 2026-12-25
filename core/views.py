@@ -74,6 +74,7 @@ def cadastro(request):
                 'nome': conta.first_name, 'email': conta.email, 'senha': conta.password,
                 'assinatura': '' if existente else salted_hmac('cadastro', codigo).hexdigest(),
                 'expira': time() + 600, 'tentativas': 5,
+                'reenviar_apos': time() + 60, 'reenvios': 0,
             }
             request.session.set_expiry(600)
             return redirect('confirmar_cadastro')
@@ -92,6 +93,27 @@ def confirmar_cadastro(request):
         request.session.pop('cadastro_pendente', None)
         messages.error(request, 'Confirmação expirada. Faça o cadastro novamente.')
         return redirect('cadastro')
+    if request.method == 'POST' and request.POST.get('acao') == 'reenviar':
+        agora = time()
+        if (pendente.get('reenvios', 2) < 2 and agora >= pendente['reenviar_apos']
+                and pendente['assinatura']):
+            pendente['reenvios'] += 1
+            pendente['reenviar_apos'] = agora + 60
+            request.session.modified = True
+            novo = f'{randbelow(10**8):08d}'
+            assinatura = salted_hmac('cadastro', novo).hexdigest()
+            if not constant_time_compare(assinatura, pendente['assinatura']):
+                try:
+                    enviado = send_mail(
+                        'Confirme seu cadastro no Canal Cidadão',
+                        f'Código de confirmação: {novo}\nO prazo original permanece válido. '
+                        'Não compartilhe este código.', None, [pendente['email']],
+                    )
+                except (OSError, SMTPException):
+                    enviado = False
+                if enviado:
+                    pendente['assinatura'] = assinatura
+        return redirect('confirmar_cadastro')
     form = ConfirmarCadastroForm(request.POST if request.method == 'POST' else None)
     if form.is_valid():
         assinatura = salted_hmac('cadastro', form.cleaned_data['codigo']).hexdigest()

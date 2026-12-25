@@ -20,6 +20,25 @@ class ConfirmacaoTests(TestCase):
         self.assertNotIn(self.dados['password1'], str(dict(self.client.session)))
         return re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
 
+    @patch('core.views.time', return_value=100)
+    def test_reenvio_limitado_e_codigo_substituido(self, relogio):
+        url = reverse('confirmar_cadastro')
+        antigo = self.iniciar()
+        def reenviar(instante):
+            relogio.return_value = instante
+            self.assertRedirects(self.client.post(url, {'acao': 'reenviar'}), url)
+        reenviar(159)
+        self.assertEqual(len(mail.outbox), 1)
+        reenviar(160)
+        self.assertEqual(len(mail.outbox), 2)
+        self.client.post(url, {'codigo': antigo})
+        self.assertFalse(get_user_model().objects.exists())
+        reenviar(220)
+        reenviar(280)
+        self.assertEqual(len(mail.outbox), 3)
+        novo = re.search(r'\b[0-9]{8}\b', mail.outbox[-1].body).group()
+        self.assertRedirects(self.client.post(url, {'codigo': novo}), '/')
+
     def test_codigo_unico(self):
         codigo = self.iniciar()
         url = reverse('confirmar_cadastro')
