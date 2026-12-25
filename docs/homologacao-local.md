@@ -50,7 +50,7 @@ Em outro terminal, com o ambiente ativo, execute `bash scripts/fila_ao_vivo.sh` 
 
 ## Continuidade
 
-O processo verifica se a última cópia tem 24 horas ou mais. Na primeira execução e quando o prazo vencer, gera um arquivo PostgreSQL em formato custom, restaura em outra base temporária do mesmo cluster e consulta os totais de denúncias, históricos e anexos. A cópia é publicada depois da conferência. A restauração temporária é descartada. Os arquivos antigos permanecem no disco. Monitore espaço e idade das cópias. Na indisponibilidade dos serviços, confira o terminal e o horário do painel.
+O processo verifica a idade da última cópia e se o arquivo está presente, é regular e tem conteúdo. Se a cópia falhar, o painel sinaliza a pendência e o supervisor tenta novamente em cinco minutos. A verificação periódica não detecta toda corrupção posterior. Na primeira execução e quando o prazo vencer, gera um arquivo PostgreSQL em formato custom, restaura em outra base temporária do mesmo cluster e consulta os totais de denúncias, históricos e anexos. A cópia é publicada depois da conferência. A restauração temporária é descartada. Os arquivos antigos permanecem no disco. Monitore espaço e idade das cópias. Na indisponibilidade dos serviços, confira o terminal e o horário do painel.
 
 No Fedora configurado para o projeto, o KDE inicia o ambiente no login gráfico por meio de `~/.config/autostart/cidadaon-rn.desktop`. A entrada executa `../homologacao-rn/iniciar-login.sh` e registra a saída em `../homologacao-rn/inicio.log`. Esses arquivos são locais. Se mudar a pasta do projeto, ajuste o caminho absoluto na entrada. Para desativar os próximos inícios, desmarque **CidadaOn 1.0 — Homologação** em Inicialização automática no KDE.
 

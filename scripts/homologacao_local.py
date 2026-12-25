@@ -3,6 +3,7 @@ import argparse
 import fcntl
 import getpass
 import os
+import re
 import secrets
 import signal
 import ssl
@@ -30,7 +31,30 @@ def publicar(destino, texto):
 
 
 def pendente(arquivo, agora=None):
-    return not arquivo.exists() or (time.time() if agora is None else agora) - arquivo.stat().st_mtime >= 86400
+    try:
+        idade = (time.time() if agora is None else agora) - arquivo.stat().st_mtime
+        if not 0 <= idade < 86400:
+            return True
+        nome = arquivo.read_text().partition(' ')[0]
+        if not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:-[0-9]{6})?', nome):
+            return True
+        dump = arquivo.parent / 'copias' / (nome + '.dump')
+        return dump.is_symlink() or not dump.is_file() or dump.stat().st_size == 0
+    except (OSError, UnicodeError):
+        return True
+
+
+def acompanhar_copia(ultima, tentar_em):
+    if not pendente(ultima):
+        return 0, ultima.read_text()
+    if time.monotonic() >= tentar_em:
+        try:
+            backup()
+            return 0, ultima.read_text()
+        except (OSError, subprocess.CalledProcessError, RuntimeError) as erro:
+            print(f'Falha na cópia local: {type(erro).__name__}', file=sys.stderr)
+            tentar_em = time.monotonic() + 300
+    return tentar_em, 'Cópia pendente. Confira o registro de execução. Nova tentativa em até 5 min.'
 
 
 def executar(*args, **kwargs):
@@ -214,9 +238,9 @@ def iniciar(somente_backup=False):
         caddy = iniciar_processo('caddy', 'run', '--config', 'Caddyfile', cwd=PASTA)
         tls = ssl.create_default_context(cafile=str(CERT))
         ultima = PASTA / 'ultima.txt'
+        tentar_em = 0
         while all(p.poll() is None for p in (pg, web, caddy)):
-            if pendente(ultima):
-                backup()
+            tentar_em, situacao = acompanhar_copia(ultima, tentar_em)
             try:
                 with urlopen(URL + '/saude/prontidao/', context=tls, timeout=4) as resposta:
                     estado = str(resposta.status)
@@ -234,7 +258,7 @@ Município     |   Total   |   Abertas   |   Resolvidas
 {linhas}
 
 Última cópia restaurada e conferida
-{ultima.read_text()}
+{situacao}
 """)
             time.sleep(5)
         raise RuntimeError('Serviço interrompido')

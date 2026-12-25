@@ -81,6 +81,19 @@ class DenunciaAnonimaTests(TestCase):
         Image.new('RGB', (12, 12), 'blue').save(arquivo, format='PNG', pnginfo=metadados)
         return SimpleUploadedFile('nome-original.png', arquivo.getvalue(), 'image/png')
 
+    def test_limite_relato(self):
+        self.client.post(self.envio, {**self.dados, 'descricao': 'a' * 5001})
+        self.assertFalse(Denuncia.objects.exists())
+        self.client.post(self.envio, {**self.dados, 'descricao': 'a' * 5000})
+        self.assertEqual(len(Denuncia.objects.get().descricao), 5000)
+
+    def test_limite_uma_foto_por_pedido(self):
+        resposta = self.client.post(self.envio, {
+            **self.dados, 'foto': [self.foto_png(), self.foto_png()],
+        })
+        self.assertEqual(resposta.status_code, 400)
+        self.assertFalse(Denuncia.objects.exists())
+
     def test_foto_e_limpa_e_reenvio_nao_duplica(self):
         self.client.post(self.envio, {**self.dados, 'foto': self.foto_png()})
         self.client.post(self.envio, {**self.dados, 'foto': self.foto_png()})
