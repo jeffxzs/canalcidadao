@@ -40,6 +40,9 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   const codigo = page.locator('main code');
   await expect(codigo).toHaveText(/^[0-9a-f-]{36}$/);
   const protocolo = await codigo.innerText();
+  const qr = page.getByRole("img", { name: "QR Code com o número do protocolo" });
+  await expect(qr).toHaveAttribute("src", /^data:image\/png;base64,/);
+  expect(await qr.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
   await page.evaluate(() => {
     window.impressoes = 0;
     window.print = () => { window.impressoes += 1; };
@@ -51,6 +54,7 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   await expect(page.locator('.topo')).toBeHidden();
   await expect(page.locator('[data-imprimir]')).toBeHidden();
   await expect(codigo).toBeVisible();
+  await expect(qr).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   await verificar(page);
   await page.getByRole('link', { name: 'Acompanhar pelo protocolo' }).click();

@@ -1363,3 +1363,20 @@ code {
 .preferencia-email p { margin: 4px 0 0; color: var(--muted-2); font-size: .92rem; }
 
 .transparencia { margin-inline: auto; }
+
+.recibo .protocolo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 148px;
+    align-items: center;
+    gap: 24px;
+}
+.recibo__qr { margin: 0; text-align: center; }
+.recibo__qr img { display: block; margin: auto; image-rendering: pixelated; }
+.recibo__qr figcaption { margin-top: 6px; color: var(--muted-2); font-size: .875rem; }
+@media screen and (max-width: 720px) {
+    .recibo .protocolo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media print {
+    .recibo .protocolo button { display: none; }
+    .recibo__qr figcaption { color: black; }
+}

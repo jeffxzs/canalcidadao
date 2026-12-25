@@ -50,6 +50,7 @@ class DenunciaAnonimaTests(TestCase):
         self.assertEqual(imagem.format, "PNG")
         self.assertEqual(imagem.width, imagem.height)
         self.assertEqual(imagem.getpixel((0, 0)), 255)
+        self.assertContains(comprovante, "data:image/png;base64,")
         self.assertIn('no-store', comprovante['Cache-Control'])
 
         denuncia.status = 'Em análise'
@@ -80,6 +81,7 @@ class DenunciaAnonimaTests(TestCase):
         self.assertEqual(imagem.format, "PNG")
         self.assertEqual(imagem.width, imagem.height)
         self.assertEqual(imagem.getpixel((0, 0)), 255)
+        self.assertContains(comprovante, "data:image/png;base64,")
 
     def test_envio_invalido_nao_cria_denuncia(self):
         resposta = self.client.post(self.envio, {**self.dados, 'descricao': ' '})
