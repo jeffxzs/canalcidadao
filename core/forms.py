@@ -7,7 +7,6 @@ from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core import signing
 from django_otp import verify_token
 from django_otp.plugins.otp_totp.models import TOTPDevice
-from django.db.models import Q
 from PIL import Image, ImageOps
 from .models import (
     Categoria,
@@ -39,8 +38,6 @@ class CadastroCidadaoForm(BaseUserCreationForm):
 
     def clean_email(self):
         email = self._meta.model.normalize_username(self.cleaned_data['email']).lower()
-        if self._meta.model.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
-            raise forms.ValidationError('Este e-mail já está cadastrado.')
         self.instance.username = email
         return email
 

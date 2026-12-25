@@ -14,7 +14,7 @@ from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -52,20 +52,26 @@ def cadastro(request):
         conta = form.save(commit=False)
         codigo = f'{randbelow(10**8):08d}'
         request.session.pop('cadastro_pendente', None)
+        existente = get_user_model().objects.filter(
+            Q(username__iexact=conta.email) | Q(email__iexact=conta.email)
+        ).exists()
+        if existente:
+            assunto = 'Tentativa de cadastro no Canal Cidadão'
+            texto = ('Já existe uma conta associada a este endereço. Use a opção de recuperar '
+                     'senha no portal se necessário. Se não fez o pedido, ignore a mensagem.')
+        else:
+            assunto = 'Confirme seu cadastro no Canal Cidadão'
+            texto = (f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
+                     'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.')
         try:
-            enviado = send_mail(
-                'Confirme seu cadastro no Canal Cidadão',
-                f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
-                'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.',
-                None, [conta.email],
-            )
+            enviado = send_mail(assunto, texto, None, [conta.email])
         except (OSError, SMTPException):
             enviado = False
         if enviado:
             request.session.cycle_key()
             request.session['cadastro_pendente'] = {
                 'nome': conta.first_name, 'email': conta.email, 'senha': conta.password,
-                'assinatura': salted_hmac('cadastro', codigo).hexdigest(),
+                'assinatura': '' if existente else salted_hmac('cadastro', codigo).hexdigest(),
                 'expira': time() + 600, 'tentativas': 5,
             }
             request.session.set_expiry(600)

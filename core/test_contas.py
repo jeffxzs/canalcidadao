@@ -82,7 +82,13 @@ class ContasTests(TestCase):
         self.confirmar()
         self.client.logout()
         resposta = self.client.post(reverse('cadastro'), {**self.dados, 'email': 'ana@example.com'})
-        self.assertTrue(resposta.context['form'].has_error('email'))
+        self.assertRedirects(resposta, reverse('confirmar_cadastro'))
+        self.assertEqual(mail.outbox[-1].to, ['ana@example.com'])
+        self.assertIn('Já existe', mail.outbox[-1].body)
+        self.assertNotRegex(mail.outbox[-1].body, r'\d{8}')
+        self.client.post(reverse('confirmar_cadastro'), {'codigo': '12345678'})
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(get_user_model().objects.count(), 1)
         self.assertEqual(Usuario.objects.count(), 1)
 
     def test_login_equipe_e_conta_inativa(self):
