@@ -41,8 +41,8 @@ from .models import (
 admin.site.unregister(TOTPDevice)
 admin.site.login_form = LoginAdminForm
 admin.site.login_template = 'admin/login_equipe.html'
-admin.site.site_header = 'Canal Cidadão'
-admin.site.site_title = 'Canal Cidadão'
+admin.site.site_header = 'CidadaOn · Piloto acadêmico'
+admin.site.site_title = 'CidadaOn'
 admin.site.index_title = 'Administração'
 admin.site.index_template = 'admin/inicio_equipe.html'
 

@@ -118,3 +118,11 @@ class EngenhariaTests(TestCase):
             equipe.user_permissions.remove(permissao)
             self.assertNotContains(self.client.get('/'), painel)
             self.assertEqual(self.client.get(painel).status_code, 403)
+
+    def test_piloto_identificado_antes_do_envio(self):
+        for url in ('/', reverse('cadastro'), reverse('denuncia_anonima'), reverse('login')):
+            pagina = self.client.get(url)
+            self.assertContains(pagina, 'CidadaOn')
+            self.assertContains(pagina, 'Piloto acadêmico')
+            self.assertContains(pagina, 'Use apenas dados fictícios')
+        self.assertContains(self.client.get(reverse('admin:login')), 'CidadaOn')

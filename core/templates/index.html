@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block titulo %}Canal Cidadão | Rio Grande do Norte{% endblock %}
+{% block titulo %}CidadaOn | Rio Grande do Norte{% endblock %}
 {% block conteudo %}
 {% if total_avisos %}
 <a class="aviso-inicio" href="{% url 'minhas_denuncias' %}#avisos">{{ total_avisos }} aviso{{ total_avisos|pluralize }} não lido{{ total_avisos|pluralize }} <span>Ver avisos →</span></a>
@@ -8,7 +8,7 @@
     <div>
         <p class="inicio__cidades">{{ municipios|join:" · " }} / RN</p>
         <h1 id="titulo-inicio">O que precisa de atenção <em>no seu bairro?</em></h1>
-        <p>Da luz do poste ao buraco na rua, conte o que aconteceu e acompanhe a resposta por aqui.</p>
+        <p>Simule o registro de um problema no bairro e acompanhe a resposta da equipe.</p>
     </div>
     {% include 'paisagem_rn.html' %}
 </section>

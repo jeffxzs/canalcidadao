@@ -59,11 +59,11 @@ def cadastro(request):
             Q(username__iexact=conta.email) | Q(email__iexact=conta.email)
         ).exists()
         if existente:
-            assunto = 'Tentativa de cadastro no Canal Cidadão'
+            assunto = 'Tentativa de cadastro no CidadaOn'
             texto = ('Já existe uma conta associada a este endereço. Use a opção de recuperar '
                      'senha no portal se necessário. Se não fez o pedido, ignore a mensagem.')
         else:
-            assunto = 'Confirme seu cadastro no Canal Cidadão'
+            assunto = 'Confirme seu cadastro no CidadaOn'
             texto = (f'Código de confirmação: {codigo}\nValidade de 10 minutos. '
                      'Não compartilhe o código. Se não solicitou o cadastro, ignore a mensagem.')
         try:
@@ -107,12 +107,12 @@ def confirmar_cadastro(request):
                 if constant_time_compare(assinatura, pendente['assinatura']):
                     novo = f'{(int(novo) + 1) % 10**8:08d}'
                     assinatura = salted_hmac('cadastro', novo).hexdigest()
-                assunto = 'Confirme seu cadastro no Canal Cidadão'
+                assunto = 'Confirme seu cadastro no CidadaOn'
                 texto = (f'Código de confirmação: {novo}\nO prazo original permanece válido. '
                          'Não compartilhe este código.')
             else:
                 assinatura = ''
-                assunto = 'Tentativa de cadastro no Canal Cidadão'
+                assunto = 'Tentativa de cadastro no CidadaOn'
                 texto = 'Já existe uma conta associada a este endereço. Entre no portal ou recupere sua senha.'
             try:
                 enviado = send_mail(assunto, texto, None, [pendente['email']])

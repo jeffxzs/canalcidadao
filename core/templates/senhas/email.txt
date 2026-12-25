@@ -1,4 +1,4 @@
-Recebemos um pedido para redefinir sua senha no Canal Cidadão.
+Recebemos um pedido para redefinir sua senha no CidadaOn.
 
 Use este link em até 30 minutos. Ele só pode ser usado uma vez.
 {{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}

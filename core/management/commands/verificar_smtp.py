@@ -37,7 +37,7 @@ class Command(BaseCommand):
                 if destino:
                     mensagem = EmailMessage(
                         'CidadaOn | Teste de entrega',
-                        'Mensagem de homologação do Canal Cidadão. Nenhuma ação é necessária.',
+                        'Mensagem de homologação do CidadaOn. Nenhuma ação é necessária.',
                         to=[destino],
                     )
                     if transporte.send_messages([mensagem]) != 1:
