@@ -119,7 +119,11 @@ def confirmar_cadastro(request):
 
 @never_cache
 def inicial(request):
-    return render(request, 'index.html', {'municipios': [nome for _, nome in MUNICIPIOS]})
+    perfil = getattr(request.user, 'perfil_cidadao', None)
+    return render(request, 'index.html', {
+        'municipios': [nome for _, nome in MUNICIPIOS],
+        'total_avisos': avisos_pendentes(perfil).count() if perfil else 0,
+    })
 
 
 @never_cache
@@ -168,12 +172,16 @@ def registrar_denuncia(request, perfil):
     })
 
 
+def avisos_pendentes(perfil):
+    return perfil.notificacoes.filter(denuncia__usuario=perfil, denuncia__anonima=False, lida=False)
+
+
 @never_cache
 @login_required
 def minhas_denuncias(request):
     perfil = get_object_or_404(Usuario, conta=request.user)
     denuncias = perfil.denuncias.filter(anonima=False).select_related('categoria', 'bairro')
-    avisos = perfil.notificacoes.filter(denuncia__usuario=perfil, denuncia__anonima=False, lida=False)
+    avisos = avisos_pendentes(perfil)
     return render(request, 'minhas_denuncias.html', {
         'denuncias': Paginator(denuncias.order_by('-data_atualizacao', '-pk'), 12).get_page(request.GET.get('pagina')),
         'avisos': Paginator(avisos.order_by('-data_envio', '-pk'), 10).get_page(request.GET.get('avisos')),

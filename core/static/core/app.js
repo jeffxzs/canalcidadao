@@ -57,6 +57,11 @@
 
     document.addEventListener('DOMContentLoaded', function () {
     
+        var imprimir = document.querySelector('[data-imprimir]');
+        if (imprimir && typeof window.print === 'function') {
+            imprimir.hidden = false;
+            imprimir.addEventListener('click', function () { window.print(); });
+        }
         marcarBotoes(temaAtual);
         document.addEventListener('click', function (evento) {
             var botaoTema = evento.target.closest('[data-tema]');

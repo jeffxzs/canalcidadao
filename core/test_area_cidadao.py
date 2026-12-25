@@ -88,3 +88,16 @@ class AreaCidadaoTests(TestCase):
         self.assertEqual(len(pagina.context['denuncias']), 1)
         self.assertEqual(len(pagina.context['avisos']), 2)
         self.assertContains(pagina, 'pagina=1&amp;avisos=2')
+
+    def test_inicio_conta_apenas_avisos_privados_do_titular(self):
+        denuncia = self.registrar()
+        for pessoa in (self.ana, self.bia):
+            Notificacao.objects.create(usuario=pessoa, denuncia=denuncia, titulo='Assunto reservado')
+        pagina = self.client.get('/')
+        self.assertContains(pagina, '1 aviso não lido')
+        self.assertNotContains(pagina, 'Assunto reservado')
+        self.assertIn('no-store', pagina['Cache-Control'])
+        self.client.force_login(self.bia.conta)
+        self.assertNotContains(self.client.get('/'), 'aviso não lido')
+        self.client.logout()
+        self.assertNotContains(self.client.get('/'), 'aviso não lido')

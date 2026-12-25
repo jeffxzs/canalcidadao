@@ -12,7 +12,7 @@
 
 {% if avisos %}
 {# Unread notifications; count stays inline text so tests can match it #}
-<section class="avisos">
+<section class="avisos" id="avisos">
     <h2 class="titulo-secao num">Notificações não lidas ({{ avisos.paginator.count }})</h2>
     {% for aviso in avisos %}
         <form class="aviso" method="post" action="{% url 'ler_notificacao' aviso.pk %}">

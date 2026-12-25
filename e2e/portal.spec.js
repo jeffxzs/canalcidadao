@@ -40,6 +40,18 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   const codigo = page.locator('main code');
   await expect(codigo).toHaveText(/^[0-9a-f-]{36}$/);
   const protocolo = await codigo.innerText();
+  await page.evaluate(() => {
+    window.impressoes = 0;
+    window.print = () => { window.impressoes += 1; };
+  });
+  await page.getByRole('button', { name: 'Tema claro' }).click();
+  await page.getByRole('button', { name: 'Imprimir ou salvar em PDF' }).click();
+  expect(await page.evaluate(() => window.impressoes)).toBe(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.topo')).toBeHidden();
+  await expect(page.locator('[data-imprimir]')).toBeHidden();
+  await expect(codigo).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
   await verificar(page);
   await page.getByRole('link', { name: 'Acompanhar pelo protocolo' }).click();
   await page.getByLabel('Protocolo').fill(protocolo);
@@ -73,6 +85,14 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   const codigo = mensagem.split(/\r?\n\r?\n/)[1].match(/: (\d{8})/)[1];
   await page.getByLabel('Código de confirmação').fill(codigo);
   await page.getByRole('button', { name: 'Confirmar cadastro' }).click();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Registrar denúncia com minha conta/ })).toBeVisible();
+  await verificar(page);
+  const tela = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.locator('.topo__usuario').evaluate(el => { el.textContent = 'A'.repeat(120); });
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+  await page.setViewportSize(tela);
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
   await verificar(page);
@@ -287,6 +307,9 @@ test('início apresenta cobertura e mantém os dois caminhos em telas estreitas'
   for (const cidade of ['Natal', 'Goianinha', 'Canguaretama']) {
     await expect(principal).toContainText(cidade, { timeout: 2000 });
   }
+  await principal.locator('summary').click();
+  await expect(principal.getByText(/Evite incluir nomes/)).toBeVisible();
+  await expect(page.locator('link[href*="fonts.googleapis"]')).toHaveCount(0);
   for (const width of [320, 768, 1366]) {
     await page.setViewportSize({ width, height: 820 });
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', width);
