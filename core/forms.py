@@ -151,6 +151,12 @@ class RegistroDenunciaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['bairro'].queryset = Bairro.objects.exclude(municipio='').order_by('municipio', 'nome')
         self.fields['bairro'].label = 'Bairro e município'
+        self.fields['bairro'].empty_label = 'Escolha o bairro e o município'
+        self.fields['categoria'].empty_label = 'Escolha a categoria'
+        self.fields['descricao'].widget.attrs.update({
+            'rows': 4, 'placeholder': 'Ex.: O poste perto da praça está apagado há três noites.',
+        })
+        self.fields['endereco'].widget.attrs['placeholder'] = 'Rua, número ou ponto de referência'
         self.salt_envio = self.SALT_ENVIO if perfil is None else f'core.denuncia-conta.{perfil.pk}'
         if not self.is_bound:
             self.initial['envio'] = signing.dumps(uuid4().hex, salt=self.salt_envio)

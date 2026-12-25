@@ -1,30 +1,37 @@
 {% extends 'base.html' %}
 {% block titulo %}Acompanhar denúncia | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
-    <div class="cabecalho__texto">
-        <h1>Acompanhar denúncia</h1>
-        <p>Informe o protocolo recebido no envio da denúncia.</p>
+<div class="auth consulta">
+    <div class="auth__painel">
+        <p class="localidade">Registro anônimo</p>
+        <h1>Acompanhar <em>denúncia</em></h1>
+        <p class="auth__descricao">Use o código do comprovante. Por privacidade, a consulta mostra apenas a situação do atendimento.</p>
+        {% include 'paisagem_rn.html' %}
     </div>
-
-    {# Lookup form #}
-    <form class="cartao formulario" method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <div class="acoes">
-            <button class="botao botao--primario" type="submit">Consultar andamento</button>
-        </div>
-    </form>
-
-    {# Result: current status badge, or not-found notice #}
-    {% if andamento %}
-        <section class="cartao">
+    <div class="auth__form">
+        {% if andamento %}
+        <section class="resultado" role="status">
             <h2>Andamento</h2>
-            <p>Status atual: <span class="status" data-status="{{ andamento.status|slugify }}">{{ andamento.status }}</span></p>
+            <p class="status" data-status="{{ andamento.status|slugify }}">{{ andamento.status }}</p>
+            {% if andamento.status == 'Recebida' %}<p>A denúncia foi registrada. Guarde o protocolo para consultar as próximas etapas.</p>
+            {% elif andamento.status == 'Em análise' %}<p>A equipe está analisando o caso. Consulte novamente com o mesmo protocolo.</p>
+            {% elif andamento.status == 'Resolvida' %}<p>A equipe registrou a solução. Se o problema continuar, você pode pedir a reabertura abaixo.</p>
+            {% elif andamento.status == 'Arquivada' %}<p>A equipe arquivou o registro. Se houver uma nova ocorrência, registre outra denúncia.</p>{% endif %}
         </section>
-        {% include "retorno.html" %}
-    {% elif consultado %}
-        <p class="vazio" role="status">Protocolo não encontrado.</p>
-    {% endif %}
+        {% include 'retorno.html' %}
+        {% elif consultado %}
+        <p role="status" class="nota nota--alerta">Protocolo não encontrado. Confira o código e tente novamente.</p>
+        {% endif %}
+        <form class="formulario" method="post">
+            {% csrf_token %}
+            {% if andamento %}<h2>Consultar outro protocolo</h2>{% else %}<h2>Informe seu código</h2>{% endif %}
+            {{ form.as_p }}
+            <button class="botao botao--primario" type="submit">Consultar andamento</button>
+        </form>
+        <p class="auth__rodape">Fez o registro com uma conta?
+            {% if user.perfil_cidadao %}<a href="{% url 'minhas_denuncias' %}">Ver minhas denúncias</a>
+            {% else %}<a href="{% url 'login' %}">Entrar na conta</a>{% endif %}
+        </p>
+    </div>
 </div>
 {% endblock %}

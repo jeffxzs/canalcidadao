@@ -1,33 +1,54 @@
 {% extends 'base.html' %}
 {% block titulo %}Registrar denúncia | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
-    {# Title changes for signed-in vs anonymous reports #}
-    <div class="cabecalho__texto">
-        {% if perfil %}
-        <h1>Registrar denúncia com minha conta</h1>
-        <p>Esta denúncia ficará vinculada à sua conta. Se preferir, <a href="{% url 'denuncia_anonima' %}">envie de forma anônima</a>.</p>
-        {% else %}
-        <h1>Registrar denúncia anônima</h1>
-        <p>Descreva a ocorrência e indique onde aconteceu. Evite incluir seu nome ou outros dados pessoais na descrição.</p>
-        {% endif %}
-    </div>
-
-    {# Privacy reminder about photos #}
-    <p class="nota nota--alerta">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-        <span>A foto é opcional. Evite mostrar rostos, placas, documentos ou detalhes que possam identificar você ou outras pessoas.</span>
-    </p>
-
-    <form class="cartao formulario" method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <p>Atendimento em Goianinha, Canguaretama e Natal (RN). Se o bairro não estiver na lista, escolha “Outra localidade” do município e inclua o bairro no endereço.</p>
-        {{ form.as_p }}
-        {% include "mapa.html" with editar_mapa=True %}
-        {% if form.envio.errors %}<p><a href="{{ request.path }}">Abrir novo formulário</a></p>{% endif %}
-        <div class="acoes">
-            <button class="botao botao--primario" type="submit">Enviar denúncia</button>
+<div class="jornada">
+    <header class="cais">
+        <div>
+            <p class="localidade">Goianinha · Canguaretama · Natal / RN</p>
+            <h1>Registrar denúncia <em>{% if perfil %}com minha conta{% else %}anônima{% endif %}</em></h1>
         </div>
+        {% include 'paisagem_rn.html' %}
+    </header>
+    {% if perfil %}
+    <p>Esta denúncia ficará vinculada à sua conta. Se preferir, <a href="{% url 'denuncia_anonima' %}">envie de forma anônima</a>.</p>
+    {% else %}
+    <p>Evite incluir seu nome ou outros dados pessoais. Ao enviar, guarde o protocolo para acompanhar o atendimento.</p>
+    {% endif %}
+    <form class="formulario relato" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for campo in form.hidden_fields %}{{ campo }}{{ campo.errors }}{% endfor %}
+        {% if form.envio.errors %}<a href="{{ request.path }}">Abrir novo formulário</a>{% endif %}
+        <fieldset>
+            <legend><span>01</span> O que aconteceu?</legend>
+            <div class="campo">{{ form.categoria.as_field_group }}</div>
+            <div class="campo">{{ form.descricao.as_field_group }}</div>
+        </fieldset>
+        <fieldset>
+            <legend><span>02</span> Onde aconteceu?</legend>
+            <div class="campo">{{ form.bairro.as_field_group }}</div>
+            <p class="ajuda">Se o bairro não estiver na lista, escolha “Outra localidade” do município e inclua o bairro no endereço.</p>
+            <div class="campo">{{ form.endereco.as_field_group }}</div>
+            {% include 'mapa.html' with editar_mapa=True %}
+        </fieldset>
+        <fieldset>
+            <legend><span>03</span> Quer incluir uma foto?</legend>
+            <p class="ajuda">A foto é opcional. Evite mostrar rostos, placas, documentos ou detalhes que possam identificar você ou outras pessoas.</p>
+            <div class="campo">
+                {{ form.foto.errors }}
+                {{ form.foto.label_tag }}
+                <div class="anexo">
+                    <span class="anexo__escolher">
+                        <span aria-hidden="true" hidden>Escolher foto</span>
+                        {{ form.foto }}
+                    </span>
+                    <span data-arquivo role="status"></span>
+                    <button type="button" class="botao botao--secundario" data-remover-foto hidden>Remover foto</button>
+                </div>
+                <span class="helptext" id="{{ form.foto.auto_id }}_helptext">{{ form.foto.help_text }}</span>
+            </div>
+        </fieldset>
+        <button class="botao botao--primario" type="submit">Enviar denúncia</button>
     </form>
 </div>
 {% endblock %}

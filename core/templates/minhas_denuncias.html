@@ -1,15 +1,18 @@
 {% extends 'base.html' %}
 {% block titulo %}Minhas denúncias | Canal Cidadão{% endblock %}
 {% block conteudo %}
-{# Page title with main action on the right #}
-<div class="cabecalho">
-    <div class="cabecalho__texto">
-        <h1>Minhas denúncias</h1>
+<header class="cais">
+    <div>
+        <p class="localidade">Área do cidadão</p>
+        <h1>Minhas <em>denúncias</em></h1>
         {% if not user.is_staff and not user.is_superuser %}<a href="{% url 'password_change' %}">Alterar senha</a>{% endif %}
     </div>
+    {% include 'paisagem_rn.html' %}
+</header>
+<div class="conta-acoes">
     <a class="botao botao--primario" href="{% url 'denuncia_identificada' %}">Registrar denúncia com minha conta</a>
+    <a href="{% url 'denuncia_consulta' %}">Consultar protocolo anônimo</a>
 </div>
-
 {% if avisos %}
 {# Unread notifications; count stays inline text so tests can match it #}
 <section class="avisos" id="avisos">
@@ -47,5 +50,4 @@
     {% endfor %}
 </div>
 {% include 'paginacao.html' with pagina=denuncias titulo='Denúncias' %}
-<p class="rodape-equipe">Enviou uma denúncia anônima? <a href="{% url 'denuncia_consulta' %}">Consulte pelo protocolo</a>.</p>
 {% endblock %}

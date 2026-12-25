@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 {% block titulo %}Denúncia #{{ denuncia.pk }} | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
+<div class="jornada pilha detalhe">
     <a href="{% url 'minhas_denuncias' %}">← Voltar às minhas denúncias</a>
 
     {# Report header: status, title, place #}
-    <div class="pilha pilha--justa">
+    <div class="cais cais--detalhe">
         <span><span class="status" data-status="{{ denuncia.status|slugify }}">{{ denuncia.status }}</span></span>
         <h1>Denúncia #{{ denuncia.pk }} · {{ denuncia.categoria }}</h1>
-        <p class="registro__meta">{{ denuncia.endereco }} · {{ denuncia.bairro }}</p>
+        <p class="endereco">{{ denuncia.endereco }} · {{ denuncia.bairro }}</p>
     </div>
 
     {% if denuncia.protocolo %}

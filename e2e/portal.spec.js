@@ -320,3 +320,38 @@ test('início apresenta cobertura e mantém os dois caminhos em telas estreitas'
   await principal.getByRole('link', { name: /Acompanhar pelo protocolo/ }).click();
   await expect(page).toHaveURL(/\/denuncias\/consultar\/$/);
 });
+
+test('senha visível sob demanda e orientação de registro em tela estreita', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const caminho of ['/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
+    await page.goto(caminho);
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+    if (caminho === '/entrar/' || caminho === '/cadastro/') {
+      const senha = page.locator('#id_password, #id_password1');
+      const mostrar = page.getByRole('button', { name: 'Mostrar senha', exact: true });
+      await senha.fill('exemplo');
+      await mostrar.click();
+      await expect(senha).toHaveAttribute('type', 'text');
+      await page.getByRole('button', { name: 'Ocultar senha', exact: true }).click();
+      await expect(senha).toHaveAttribute('type', 'password');
+      await expect(senha).toHaveValue('exemplo');
+    }
+    if (caminho === '/denuncias/anonima/') {
+      await expect(page.getByRole('group', { name: /Onde aconteceu/ })).toBeVisible();
+    }
+  }
+});
+
+test('foto opcional pode ser retirada antes de enviar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/denuncias/anonima/');
+  const arquivo = page.getByLabel('Foto da ocorrência');
+  const nome = 'imagem'.repeat(25) + '.png';
+  await arquivo.setInputFiles({ name: nome, mimeType: 'image/png', buffer: Buffer.from('teste') });
+  await expect(page.locator('[data-arquivo]')).toHaveText(nome);
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+  await page.getByRole('button', { name: 'Remover foto' }).click();
+  await expect(arquivo).toHaveValue('');
+  await expect(arquivo).toBeFocused();
+  await expect(page.locator('[data-arquivo]')).toHaveText('Nenhuma foto selecionada');
+});
