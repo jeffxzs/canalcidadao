@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block conteudo %}
+<div class="auth">
+    <div class="auth__painel">
+        <p class="localidade">Rio Grande do Norte</p>
+        <h1>{% block chamada %}{% endblock %}</h1>
+        <p class="auth__descricao">{% block orientacao %}{% endblock %}</p>
+        {% include 'litoral.html' %}
+    </div>
+    <div class="auth__form">
+        {% block acesso %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

@@ -1,13 +1,19 @@
 {% extends "admin/change_form.html" %}
 {% load static %}
 {% block nav-sidebar %}{% endblock %}
-{% block extrastyle %}
+{% block responsive %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'core/painel.css' %}">
 {% endblock %}
 {% block content_title %}
     {% if original %}
-        <h1>Denúncia #{{ original.pk }} <span class="etapa" data-status="{{ original.status }}">{{ original.status }}</span></h1>
+        <header class="faixa-rn detalhe-rn">
+            <div>
+                <p>{{ original.bairro.municipio|default:"Sem município" }} · {{ original.categoria }}</p>
+                <h1>Denúncia <em>#{{ original.pk }}</em></h1>
+            </div>
+            <span class="etapa" data-status="{{ original.status }}">{{ original.status }}</span>
+        </header>
     {% else %}{{ block.super }}{% endif %}
 {% endblock %}
 {% block content_subtitle %}{% endblock %}

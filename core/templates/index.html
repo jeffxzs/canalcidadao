@@ -1,11 +1,14 @@
 {% extends 'base.html' %}
-{% block titulo %}Início | Denúncias{% endblock %}
+{% block titulo %}Canal Cidadão | Rio Grande do Norte{% endblock %}
 {% block conteudo %}
+{% if total_avisos %}
+<a class="aviso-inicio" href="{% url 'minhas_denuncias' %}#avisos">{{ total_avisos }} aviso{{ total_avisos|pluralize }} não lido{{ total_avisos|pluralize }} <span>Ver avisos →</span></a>
+{% endif %}
 <section class="inicio" aria-labelledby="titulo-inicio">
     <div>
         <p class="inicio__cidades">{{ municipios|join:" · " }} / RN</p>
-        <h1 id="titulo-inicio">O que precisa de atenção no seu bairro?</h1>
-        <p>Informe o problema e acompanhe a resposta da equipe responsável.</p>
+        <h1 id="titulo-inicio">O que precisa de atenção <em>no seu bairro?</em></h1>
+        <p>Da luz do poste ao buraco na rua, conte o que aconteceu e acompanhe a resposta por aqui.</p>
     </div>
     {% include 'paisagem_rn.html' %}
 </section>
@@ -29,7 +32,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>
             </span>
             <span class="acao__titulo">Registrar denúncia anônima</span>
-            <span class="acao__texto">Sem cadastro. Guarde o protocolo para consultar a resposta.</span>
+            <span class="acao__texto">Sem cadastro. A foto é opcional.</span>
         </a>
     </li>
     <li>
@@ -38,11 +41,16 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             </span>
             <span class="acao__titulo">Acompanhar pelo protocolo</span>
-            <span class="acao__texto">Consulte a situação da denúncia e avalie a solução.</span>
+            <span class="acao__texto">Veja a resposta e avalie o atendimento.</span>
         </a>
     </li>
 </ul>
 
+<details class="orientacao">
+    <summary>Como funciona o registro anônimo?</summary>
+    <p>O registro fica separado da sua conta. Evite incluir nomes, rostos, placas ou outras pistas sobre sua identidade na descrição e na foto.</p>
+    <p>Guarde o protocolo em um lugar privado. Quem tiver o código poderá consultar o andamento, avaliar e pedir a reabertura do caso.</p>
+</details>
 <div class="inicio__links">
     <a href="{% url 'transparencia' %}">Transparência por município</a>
     {% if not user.is_authenticated %}

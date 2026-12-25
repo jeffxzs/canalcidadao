@@ -1,8 +1,8 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load static l10n %}
 {% block nav-sidebar %}{% endblock %}
 {% block bodyclass %}{{ block.super }} app-core model-denuncia territorial{% endblock %}
-{% block extrastyle %}
+{% block responsive %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'core/painel.css' %}">
     <link rel="stylesheet" href="{% static 'core/territorio.css' %}">
@@ -14,23 +14,32 @@
     {% endif %}
 {% endblock %}
 {% block breadcrumbs %}
-<nav aria-label="Navegação estrutural"><div class="breadcrumbs">
-    <a href="{% url 'admin:index' %}">Administração</a> ›
-    <a href="{% url 'admin:core_denuncia_changelist' %}">Denúncias</a> › Inteligência territorial
-</div></nav>
+<ol class="breadcrumbs">
+    <li><a href="{% url 'admin:index' %}">Administração</a></li>
+    <li><a href="{% url 'admin:core_denuncia_changelist' %}">Denúncias</a></li>
+    <li aria-current="page">Inteligência territorial</li>
+</ol>
 {% endblock %}
 {% block content_title %}{% endblock %}
 {% block content %}
 <div class="territorio">
-    <header class="territorio-topo">
+    <header class="faixa-rn territorio-topo">
         <div>
-            <h1>Inteligência territorial</h1>
-            <p>Rio Grande do Norte · Status atual por data de cadastro</p>
+            <p>Rio Grande do Norte · Data de cadastro</p>
+            <h1>Inteligência <em>territorial</em></h1>
+            {% if dados %}
+            <nav aria-label="Seções do relatório">
+                <a href="#municipios">Municípios</a>
+                <a href="#prazos">Secretarias</a>
+                {% if pode_mapear %}<a href="#calor-municipal">Mapa de calor</a>{% endif %}
+                <a href="#distribuicao">Categorias e bairros</a>
+            </nav>
+            {% endif %}
         </div>
         {% if dados and pode_exportar %}
-        <div class="arquivos">
-            <a class="button" href="{% querystring formato='pdf' %}">Baixar PDF</a>
-            <a class="button" href="{% querystring formato='csv' %}">Baixar CSV</a>
+        <div class="arquivos atalhos-rn">
+            <a href="{% querystring formato='pdf' %}">Baixar PDF</a>
+            <a href="{% querystring formato='csv' %}">Baixar CSV</a>
         </div>
         {% endif %}
     </header>
@@ -50,36 +59,39 @@
         <div class="quadro"><dt>Taxa de resolução</dt><dd>{% if r.taxa != None %}{{ r.taxa }}%{% else %}—{% endif %}</dd><dd>{{ r.resolvidas }} resolvidas de {{ r.total }}</dd></div>
         <div class="quadro"><dt>Tempo médio até resolução</dt><dd>{% if r.horas != None %}{{ r.horas }} h{% else %}—{% endif %}</dd><dd>{{ r.amostra }} com histórico válido</dd></div>
     </dl>
-    <section class="quadro">
-        <h2>Comparativo por município</h2>
-        <div class="rolagem" tabindex="0" role="region" aria-label="Indicadores municipais">
-            <table>
-                <thead><tr><th scope="col">Município</th><th scope="col">Total</th><th scope="col">Em aberto</th><th scope="col">Resolvidas</th><th scope="col">Arquivadas</th><th scope="col">Com ponto</th><th scope="col">Resolução</th></tr></thead>
-                <tbody>{% for c in dados.cidades %}
-                    <tr><th scope="row">{{ c.nome }}</th><td>{{ c.total }}</td><td>{{ c.abertas }}</td><td>{{ c.resolvidas }}</td><td>{{ c.arquivadas }}</td><td>{{ c.localizadas }}</td>
-                    <td>{% if c.taxa != None %}{{ c.taxa }}%{% else %}—{% endif %}</td></tr>
-                {% endfor %}</tbody>
-            </table>
-        </div>
-        <p class="legenda">A taxa inclui arquivadas no total. O tempo vai do cadastro à última resolução registrada das denúncias atualmente resolvidas.</p>
-    </section>
-    {% include 'admin/core/denuncia/desempenho.html' %}
     <div class="dupla">
         <section class="quadro">
             <h2>Evolução mensal</h2>
-            <p>Cadastros por mês · até 12 meses do período</p>
+            <p>Cadastros por mês, até os últimos 12 meses do período</p>
             <div class="rolagem" role="region" aria-label="Cadastros por mês" tabindex="0">
                 <div class="colunas">
                     {% for mes in dados.meses %}
-                    <div><b>{{ mes.total }}</b><span style="height:{{ mes.percentual }}%" aria-hidden="true"></span><small title="{{ mes.nome }}">{{ mes.nome|slice:":3" }}{{ mes.nome|slice:"-2:" }}</small></div>
+                    <div><b>{{ mes.total }}</b><span {% if mes.total %}class="com-volume"{% endif %} style="height:{{ mes.percentual }}%" aria-hidden="true"></span><small title="{{ mes.nome }}">{{ mes.nome|slice:":3" }}{{ mes.nome|slice:"-2:" }}</small></div>
                     {% endfor %}
                 </div>
             </div>
         </section>
         {% include 'admin/core/denuncia/barras.html' with titulo='Status atual' linhas=dados.situacoes %}
     </div>
+    <section class="quadro" id="municipios">
+        <div class="titulo-recorte">
+            <h2>Comparativo por município</h2>
+            {% if filtros.municipio.value %}<a href="{% querystring municipio=None %}#municipios">Todos os municípios</a>{% endif %}
+        </div>
+        <div class="rolagem" tabindex="0" role="region" aria-label="Indicadores municipais">
+            <table>
+                <thead><tr><th scope="col">Município</th><th scope="col">Total</th><th scope="col">Em aberto</th><th scope="col">Resolvidas</th><th scope="col">Arquivadas</th><th scope="col">Com ponto</th><th scope="col">Resolução</th></tr></thead>
+                <tbody>{% for c in dados.cidades %}
+                    <tr><th scope="row">{% if filtros.municipio.value %}{{ c.nome }}{% else %}<a aria-label="Filtrar por {{ c.nome }}" href="{% querystring municipio=c.filtro %}#municipios">{{ c.nome }}</a>{% endif %}</th><td>{{ c.total }}</td><td>{{ c.abertas }}</td><td>{{ c.resolvidas }}</td><td>{{ c.arquivadas }}</td><td>{{ c.localizadas }}</td>
+                    <td>{% if c.taxa != None %}<meter min="0" max="100" value="{{ c.taxa|unlocalize }}" aria-hidden="true"></meter> {{ c.taxa }}%{% else %}—{% endif %}</td></tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+        <p class="legenda">A taxa inclui arquivadas no total. O tempo vai do cadastro à última resolução registrada das denúncias atualmente resolvidas.</p>
+    </section>
+    {% include 'admin/core/denuncia/desempenho.html' %}
     {% if pode_mapear %}
-    <section class="quadro">
+    <section class="quadro" id="calor-municipal">
         <h2>Mapa de calor</h2>
         {% if calor %}
         <p>{{ r.localizadas }} de {{ r.total }} denúncias com ponto. A intensidade indica concentração relativa, agrupada em células de aproximadamente 1,1 km.</p>
@@ -97,7 +109,7 @@
         {% endif %}
     </section>
     {% endif %}
-    <div class="dupla">
+    <div class="dupla" id="distribuicao">
         {% include 'admin/core/denuncia/barras.html' with titulo='Categorias' linhas=dados.categorias %}
         {% include 'admin/core/denuncia/barras.html' with titulo='Localidades mais frequentes' linhas=dados.bairros %}
     </div>

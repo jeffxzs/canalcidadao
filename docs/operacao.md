@@ -98,3 +98,34 @@ Execute `python manage.py check --deploy` com a conta de serviço, o ambiente de
 | cidadaon.W002 | Revisar a propriedade e as permissões do arquivo. O modo recomendado é 0600. |
 
 Os avisos de modo não comprovam acesso indevido. Revise também diretórios superiores, ACLs, contexto SELinux e proteção do volume. Não aplique mudanças recursivas em diretórios compartilhados.
+
+## Homologação local com HTTPS e correio de teste
+
+Em Linux, com Python, OpenSSL, curl e as portas locais 15879 e 18443 livres, use um ambiente virtual descartável na raiz:
+
+```bash
+python3 -m venv .venv-ensaio
+source .venv-ensaio/bin/activate
+python -m pip install -r deploy/requirements-ensaio.txt
+python -m pip check
+bash scripts/homologar.sh
+```
+
+O script usa um diretório temporário protegido e substitui as configurações de banco e correio. Cria 300 denúncias sintéticas, publica uma cópia no diretório temporário, verifica a integridade e a idade e restaura em outro arquivo. A aplicação lê o arquivo recuperado. A conferência exige 300 denúncias, 225 alterações de situação e 30 anexos. O ensaio não acessa o banco de desenvolvimento ou uma caixa real.
+
+O servidor SMTP temporário exige STARTTLS. O primeiro diagnóstico abre e fecha a conexão sem entrega. O segundo precisa entregar uma única mensagem à caixa em memória. O Gunicorn responde apenas em loopback com um certificado temporário verificado pelo curl. O teste exige HTTP 200 na página inicial, nas rotas de saúde e em dois recursos estáticos. O script encerra os serviços e remove os dados temporários ao sair. A automação de qualidade inclui este ensaio.
+
+Para homologar um provedor externo, configure as variáveis SMTP descritas no README em ambiente privado. Execute primeiro `python manage.py verificar_smtp`. Só com uma caixa autorizada, defina `CIDADAON_EMAIL_TESTE` e execute `python manage.py verificar_smtp --enviar-teste`. A mensagem tem assunto “CidadaOn | Teste de entrega” e não contém informações sobre denúncias. Confirme o recebimento com o titular antes de habilitar avisos. A confirmação SMTP sozinha não comprova a chegada à caixa.
+
+## Servidor de homologação municipal
+
+O arranjo proposto usa Linux, systemd, Gunicorn com um processo e quatro threads, WhiteNoise para arquivos estáticos e Caddy como proxy HTTPS. Use servidor com armazenamento persistente. O Django continua com SQLite. Não compartilhe o arquivo entre réplicas.
+
+1. Instale o código em /opt/cidadaon e crie o ambiente .venv nesse diretório. Instale `python -m pip install -r deploy/requirements.txt`. O usuário de serviço cidadaon deve ler o código e escrever somente nos diretórios de dados necessários. Mantenha o diretório /var/lib/cidadaon privado (0700).
+2. Configure /etc/cidadaon/aplicacao.env conforme o README, restrito ao administrador. Use um segredo próprio, domínio exato, e-mail institucional de teste e banco em /var/lib/cidadaon. O serviço seleciona canalcidadao.homologacao. Não sobrescreva essa variável no arquivo. Habilite DJANGO_TRUST_PROXY=1 somente atrás do proxy controlado. Restrinja o acesso direto à porta 8010.
+3. Antes da atualização, recupere uma cópia em ambiente separado. Com a configuração carregada e umask 0077, rode `python manage.py migrate` como usuário do serviço e `python manage.py check --deploy`. Na preparação da versão, execute `python manage.py collectstatic --noinput` com permissão de escrita em staticfiles. Deixe os arquivos legíveis pelo serviço. Confira o relatório de `python manage.py verificar_triagem`.
+4. Revise deploy/systemd/cidadaon-web.service e deploy/Caddyfile. Defina CIDADAON_DOMINIO para o processo do Caddy, valide o arquivo com `caddy validate --config deploy/Caddyfile --adapter caddyfile` e confira a unidade com `systemd-analyze verify deploy/systemd/cidadaon-web.service` no servidor preparado. Valide DNS, certificados, permissões SELinux, limite de upload e sanitização de logs antes de liberar o acesso.
+5. Teste /saude/, /saude/prontidao/, CSS, cadastro, recuperação, segundo fator e acesso de contas de municípios distintos. O limitador atual usa REMOTE_ADDR. Atrás do proxy, usuários podem compartilhar a mesma cota. Meça o efeito e valide o limite por origem no proxy antes do piloto. Não confie em cabeçalhos fornecidos pelo navegador.
+6. Configure os agendamentos e uma cópia protegida fora do servidor. Restaure em máquina separada. Em falha, suspenda as escritas e retorne à versão anterior com uma base compatível verificada, preservando o arquivo original. Registre o tempo de recuperação e confira as diferenças antes de reabrir.
+
+O ensaio local não instala o serviço, não configura domínio nem valida o provedor externo. Não reutilize o certificado temporário.

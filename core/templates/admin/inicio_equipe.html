@@ -1,0 +1,30 @@
+{% extends "admin/index.html" %}
+{% load static atendimento %}
+{% block responsive %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
+{% endblock %}
+{% block content_title %}
+<header class="faixa-rn">
+    <div>
+        <p>Canal Cidadão · Rio Grande do Norte</p>
+        <h1>Área da <em>equipe</em></h1>
+        {% if perms.core.view_denuncia or perms.core.change_denuncia %}
+        <nav class="atalhos-rn" aria-label="Atendimento">
+            <a href="{% url 'admin:core_denuncia_changelist' %}">Abrir fila de denúncias</a>
+            <a href="{% url 'admin:core_denuncia_territorio' %}">Inteligência territorial</a>
+        </nav>
+        {% endif %}
+    </div>
+    {% include 'litoral.html' %}
+</header>
+{% prazos_equipe request as prazos %}
+{% if prazos %}
+{% url 'admin:core_denuncia_changelist' as fila %}
+<nav class="alertas-prazo" aria-label="Prazos da equipe">
+    <a href="{{ fila }}?sla=vencido"><strong>{{ prazos.vencido }}</strong> Prazo vencido</a>
+    <a href="{{ fila }}?sla=breve"><strong>{{ prazos.breve }}</strong> Vence em até 24 h</a>
+    <a href="{{ fila }}?sla=pendente"><strong>{{ prazos.pendente }}</strong> Sem encaminhamento</a>
+</nav>
+{% endif %}
+{% endblock %}

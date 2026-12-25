@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 {% block titulo %}{{ titulo }} | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
+<div class="jornada pilha">
     {% if validlink == False %}
         <h1>Link inválido ou expirado</h1>
         <p>O link pode ter expirado ou já ter sido usado.</p>
         <a href="{% url 'password_reset' %}">Solicitar novo link</a>
     {% else %}
-        <div class="cabecalho__texto">
+        <div class="cais cais--detalhe">
             <h1>{{ titulo }}</h1>
             <p>{{ mensagem }}</p>
         </div>

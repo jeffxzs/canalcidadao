@@ -1,5 +1,14 @@
 {% extends "admin/login.html" %}
+{% load static %}
+{% block responsive %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
+{% endblock %}
 {% block content %}
+<header class="faixa-rn">
+    <div><h1>Acesso da <em>equipe</em></h1></div>
+    {% include 'paisagem_rn.html' %}
+</header>
 <div id="content-main">
     <form action="{{ app_path }}" method="post" id="login-form">
         {% csrf_token %}

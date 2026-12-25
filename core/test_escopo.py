@@ -40,6 +40,16 @@ class EscopoTests(TestCase):
         self.s.save()
         self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 0)
 
+    def test_prazos_na_entrada_respeitam_municipio_e_permissao(self):
+        inicio = reverse('admin:index')
+        AcessoMunicipal.objects.create(conta=self.user, municipio='Natal')
+        self.assertRedirects(self.client.get(inicio), self.lista)
+        self.assertEqual(self.client.get(self.lista).context["alertas"]["pendente"], 1)
+        self.user.user_permissions.add(Permission.objects.get(codename="abrangencia_global"))
+        self.assertContains(self.client.get(inicio), "<strong>2</strong> Sem encaminhamento")
+        self.user.user_permissions.remove(Permission.objects.get(codename='view_denuncia'))
+        self.assertNotContains(self.client.get(inicio), 'Prazos da equipe')
+
     def test_acesso_direto(self):
         self.s.servidores.add(self.user)
         d = self.casos[-1]

@@ -1,14 +1,14 @@
-{% extends 'base.html' %}
+{% extends 'acesso.html' %}
 {% block titulo %}Confirmar e-mail | Canal Cidadão{% endblock %}
-{% block conteudo %}
-<div class="estreito pilha">
-    <h1>Confirme seu e-mail</h1>
-    <p>Digite neste navegador o código de oito números que enviamos. Ele vale por 10 minutos. Confira também a pasta de spam.</p>
-    <form class="cartao formulario" method="post">
+{% block chamada %}Confirme <em>seu e-mail</em>{% endblock %}
+{% block orientacao %}Volte a este navegador depois de abrir a mensagem. O código vale por 10 minutos.{% endblock %}
+{% block acesso %}
+    <h2>Digite os oito números</h2>
+    <form class="formulario" method="post">
         {% csrf_token %}
         {{ form.as_p }}
         <button class="botao botao--primario" type="submit">Confirmar cadastro</button>
     </form>
+    <p>Não recebeu? Confira a pasta de spam.</p>
     <a href="{% url 'cadastro' %}">Refazer cadastro e solicitar outro código</a>
-</div>
 {% endblock %}

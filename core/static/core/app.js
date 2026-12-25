@@ -57,6 +57,57 @@
 
     document.addEventListener('DOMContentLoaded', function () {
     
+        var anexo = document.querySelector('.relato .anexo');
+        if (anexo) {
+            var foto = anexo.querySelector('input[type=file]');
+            var nome = anexo.querySelector('[data-arquivo]');
+            var remover = anexo.querySelector('[data-remover-foto]');
+            var escolher = anexo.querySelector('.anexo__escolher span');
+            function atualizarFoto() {
+                var arquivo = foto.files[0];
+                nome.textContent = arquivo ? arquivo.name : 'Nenhuma foto selecionada';
+                remover.hidden = !arquivo;
+                escolher.textContent = arquivo ? 'Trocar foto' : 'Escolher foto';
+            }
+            foto.addEventListener('change', atualizarFoto);
+            remover.addEventListener('click', function () {
+                foto.value = '';
+                atualizarFoto();
+                foto.focus();
+            });
+            atualizarFoto();
+            escolher.hidden = false;
+            anexo.classList.add('anexo--ativo');
+        }
+        document.querySelectorAll('.auth #id_password, .auth #id_password1, .auth #id_password2').forEach(function (campo) {
+            var linha = document.createElement('span');
+            var alternar = document.createElement('button');
+            linha.className = 'senha';
+            campo.before(linha);
+            linha.append(campo, alternar);
+            alternar.type = 'button';
+            alternar.setAttribute('aria-controls', campo.id);
+            function atualizar() {
+                var oculta = campo.type === 'password';
+                alternar.textContent = oculta ? 'Mostrar' : 'Ocultar';
+                alternar.setAttribute('aria-label', alternar.textContent +
+                    (campo.id === 'id_password2' ? ' confirmação de senha' : ' senha'));
+            }
+            atualizar();
+            alternar.addEventListener('click', function () {
+                campo.type = campo.type === 'password' ? 'text' : 'password';
+                atualizar();
+            });
+            window.addEventListener('pagehide', function () {
+                campo.type = 'password';
+                atualizar();
+            });
+        });
+        var imprimir = document.querySelector('[data-imprimir]');
+        if (imprimir && typeof window.print === 'function') {
+            imprimir.hidden = false;
+            imprimir.addEventListener('click', function () { window.print(); });
+        }
         marcarBotoes(temaAtual);
         document.addEventListener('click', function (evento) {
             var botaoTema = evento.target.closest('[data-tema]');

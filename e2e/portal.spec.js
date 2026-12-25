@@ -40,6 +40,18 @@ test('denúncia sem foto, recibo e consulta pública', async ({ page }) => {
   const codigo = page.locator('main code');
   await expect(codigo).toHaveText(/^[0-9a-f-]{36}$/);
   const protocolo = await codigo.innerText();
+  await page.evaluate(() => {
+    window.impressoes = 0;
+    window.print = () => { window.impressoes += 1; };
+  });
+  await page.getByRole('button', { name: 'Tema claro' }).click();
+  await page.getByRole('button', { name: 'Imprimir ou salvar em PDF' }).click();
+  expect(await page.evaluate(() => window.impressoes)).toBe(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.topo')).toBeHidden();
+  await expect(page.locator('[data-imprimir]')).toBeHidden();
+  await expect(codigo).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
   await verificar(page);
   await page.getByRole('link', { name: 'Acompanhar pelo protocolo' }).click();
   await page.getByLabel('Protocolo').fill(protocolo);
@@ -73,6 +85,14 @@ test('cadastro, área privada, troca de senha e saída', async ({ page }, info) 
   const codigo = mensagem.split(/\r?\n\r?\n/)[1].match(/: (\d{8})/)[1];
   await page.getByLabel('Código de confirmação').fill(codigo);
   await page.getByRole('button', { name: 'Confirmar cadastro' }).click();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Registrar denúncia com minha conta/ })).toBeVisible();
+  await verificar(page);
+  const tela = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.locator('.topo__usuario').evaluate(el => { el.textContent = 'A'.repeat(120); });
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+  await page.setViewportSize(tela);
   await page.getByRole('link', { name: 'Minhas denúncias', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Minhas denúncias' })).toBeVisible();
   await verificar(page);
@@ -287,6 +307,9 @@ test('início apresenta cobertura e mantém os dois caminhos em telas estreitas'
   for (const cidade of ['Natal', 'Goianinha', 'Canguaretama']) {
     await expect(principal).toContainText(cidade, { timeout: 2000 });
   }
+  await principal.locator('summary').click();
+  await expect(principal.getByText(/Evite incluir nomes/)).toBeVisible();
+  await expect(page.locator('link[href*="fonts.googleapis"]')).toHaveCount(0);
   for (const width of [320, 768, 1366]) {
     await page.setViewportSize({ width, height: 820 });
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', width);
@@ -296,4 +319,63 @@ test('início apresenta cobertura e mantém os dois caminhos em telas estreitas'
   await page.goBack();
   await principal.getByRole('link', { name: /Acompanhar pelo protocolo/ }).click();
   await expect(page).toHaveURL(/\/denuncias\/consultar\/$/);
+});
+
+test('senha visível sob demanda e orientação de registro em tela estreita', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const caminho of ['/entrar/', '/cadastro/', '/denuncias/anonima/', '/denuncias/consultar/']) {
+    await page.goto(caminho);
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+    if (caminho === '/entrar/' || caminho === '/cadastro/') {
+      const senha = page.locator('#id_password, #id_password1');
+      const mostrar = page.getByRole('button', { name: 'Mostrar senha', exact: true });
+      await senha.fill('exemplo');
+      await mostrar.click();
+      await expect(senha).toHaveAttribute('type', 'text');
+      await page.getByRole('button', { name: 'Ocultar senha', exact: true }).click();
+      await expect(senha).toHaveAttribute('type', 'password');
+      await expect(senha).toHaveValue('exemplo');
+    }
+    if (caminho === '/denuncias/anonima/') {
+      await expect(page.getByRole('group', { name: /Onde aconteceu/ })).toBeVisible();
+    }
+  }
+});
+
+test('foto opcional pode ser retirada antes de enviar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/denuncias/anonima/');
+  const arquivo = page.getByLabel('Foto da ocorrência');
+  const nome = 'imagem'.repeat(25) + '.png';
+  await arquivo.setInputFiles({ name: nome, mimeType: 'image/png', buffer: Buffer.from('teste') });
+  await expect(page.locator('[data-arquivo]')).toHaveText(nome);
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+  await page.getByRole('button', { name: 'Remover foto' }).click();
+  await expect(arquivo).toHaveValue('');
+  await expect(arquivo).toBeFocused();
+  await expect(page.locator('[data-arquivo]')).toHaveText('Nenhuma foto selecionada');
+});
+
+test('atalhos da equipe e recorte municipal preservam a categoria', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/');
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  const prazos = page.getByRole('navigation', { name: 'Prazos da equipe' });
+  await prazos.getByRole('link', { name: /Prazo vencido/ }).click();
+  await expect(page).toHaveURL(/sla=vencido/);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Abrir fila de denúncias' }).click();
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  await page.getByRole('link', { name: 'Inteligência territorial' }).click();
+  await page.locator('#id_categoria').selectOption({ label: 'Limpeza' });
+  await page.locator('#id_inicio').fill('2020-01-01');
+  await page.getByText('Aplicar filtros').click();
+  await page.getByRole('link', { name: 'Filtrar por Natal' }).click();
+  await expect(page.locator('#id_municipio')).toHaveValue('Natal');
+  await expect(page.locator('#id_categoria option:checked')).toHaveText('Limpeza');
+  await expect(page.locator('#id_inicio')).toHaveValue('2020-01-01');
+  await page.getByRole('link', { name: 'Todos os municípios' }).click();
+  await expect(page.locator('#id_municipio')).toHaveValue('');
+  await expect(page.locator('#id_categoria option:checked')).toHaveText('Limpeza');
 });

@@ -1,26 +1,28 @@
 {% extends 'base.html' %}
 {% block titulo %}Denúncia recebida | Canal Cidadão{% endblock %}
 {% block conteudo %}
-<div class="estreito pilha">
-    {# Success header #}
-    <span class="icone-circulo" aria-hidden="true">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-    </span>
-    <h1>Denúncia recebida</h1>
+<div class="jornada pilha recibo">
+    <header class="cais">
+        <div>
+            <p class="localidade">Canal Cidadão</p>
+            <h1>Denúncia <em>recebida</em></h1>
+        </div>
+        {% include 'paisagem_rn.html' %}
+    </header>
 
-    {# Protocol number in large type, with copy button #}
     <section class="protocolo" aria-label="Seu protocolo">
-        <span class="protocolo__rotulo">Seu protocolo é</span>
+        <span class="protocolo__rotulo">Canal Cidadão · Protocolo de acompanhamento</span>
         <code class="protocolo__numero">{{ protocolo }}</code>
         <button class="botao botao--secundario" type="button" data-copiar="{{ protocolo }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>
             <span data-rotulo aria-live="polite">Copiar protocolo</span>
         </button>
+        <button type="button" class="botao botao--secundario" data-imprimir hidden>Imprimir ou salvar em PDF</button>
     </section>
 
     <p class="nota nota--alerta">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-        <span>Guarde o código em lugar seguro. Quem tiver esse código poderá consultar o status da denúncia.</span>
+        <span>Guarde o código em lugar seguro. Quem tiver esse código poderá consultar o status da denúncia, avaliar e pedir a reabertura.</span>
     </p>
 
     <div class="acoes">

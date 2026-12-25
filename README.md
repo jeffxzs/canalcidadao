@@ -7,6 +7,7 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 - [Arquitetura, testes e continuidade](docs/continuidade.md)
 - [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
 - [Operação e restauração](docs/operacao.md)
+- [Ensaio de hospedagem, e-mail e recuperação](docs/operacao.md#homologação-local-com-https-e-correio-de-teste)
 - [Demonstração com dados fictícios](https://gleidsonxsz.github.io/cidadaon-demo/)
 
 ## Funcionalidades
@@ -338,6 +339,17 @@ A taxa de cumprimento divide as resolvidas até o vencimento (inclusive) pelas r
 ### Triagem automática e servidores responsáveis
 
 Após `python manage.py migrate`, em **Administração → Regras de triagem**, selecione município, categoria e uma secretaria do mesmo município. Marque **Ativa** para habilitar o encaminhamento. Existe uma regra por par de município e categoria. A migração não instala regras nem distribui registros antigos.
+
+Para conferir a cobertura antes de uma homologação, execute na raiz do projeto:
+
+```bash
+python manage.py verificar_triagem
+python manage.py verificar_triagem --municipio Goianinha --exigir-automatica
+```
+
+O primeiro comando mostra quantas categorias têm destino automático em cada município. Para as demais, identifica a categoria e o motivo (regra ausente ou inativa, secretaria inativa ou de outro município). A consulta não lê denúncias nem modifica regras. O relatório verifica a configuração atual, sem avaliar a disponibilidade de servidores ou o andamento dos casos anteriores.
+
+Use `--exigir-automatica` quando a operação exigir cobertura total. Nesse modo, qualquer combinação que dependa de triagem manual produz código de saída diferente de zero. Sem categorias cadastradas, ambos os modos retornam erro. O filtro `--municipio` limita a conferência ao município escolhido.
 
 O portal e o cadastro pelo painel aplicam a regra na criação de uma denúncia aberta. Se não houver regra válida ou a secretaria estiver inativa, a denúncia permanece disponível para triagem manual. O reenvio do mesmo protocolo não cria novo encaminhamento. Edições posteriores de categoria e regras não alteram o destino. O histórico identifica a triagem automática e o prazo começa no encaminhamento. Importações diretas pelo ORM ou por SQL não executam essa etapa.
 

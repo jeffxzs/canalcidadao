@@ -44,6 +44,7 @@ admin.site.login_template = 'admin/login_equipe.html'
 admin.site.site_header = 'Canal Cidadão'
 admin.site.site_title = 'Canal Cidadão'
 admin.site.index_title = 'Administração'
+admin.site.index_template = 'admin/inicio_equipe.html'
 
 admin.site.register(Categoria)
 admin.site.register(Notificacao)

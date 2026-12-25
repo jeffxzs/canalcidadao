@@ -1,0 +1,26 @@
+[Unit]
+Description=CidadaOn - portal Django
+After=network.target
+RequiresMountsFor=/opt/cidadaon /var/lib/cidadaon
+
+[Service]
+User=cidadaon
+Group=cidadaon
+WorkingDirectory=/opt/cidadaon
+EnvironmentFile=/etc/cidadaon/aplicacao.env
+Environment=DJANGO_SETTINGS_MODULE=canalcidadao.homologacao PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/opt/cidadaon/.venv/bin/python manage.py migrate --check
+ExecStartPre=/opt/cidadaon/.venv/bin/python manage.py check --deploy
+ExecStart=/opt/cidadaon/.venv/bin/python -m gunicorn --bind 127.0.0.1:8010 --workers 1 --threads 4 --no-control-socket --umask 63 canalcidadao.wsgi:application
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cidadaon
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
