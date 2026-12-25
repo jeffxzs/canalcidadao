@@ -13,9 +13,6 @@ from .models import (
     Bairro,
     Usuario,
     Denuncia,
-    Anexo,
-    HistoricoStatus,
-    Notificacao
 )
 
 
@@ -108,24 +105,6 @@ class UsuarioForm(forms.ModelForm):
         ]
 
 
-class DenunciaForm(forms.ModelForm):
-    class Meta:
-        model = Denuncia
-        fields = [
-            'usuario',
-            'anonima',
-            'descricao',
-            'status',
-            'prioridade',
-            'latitude',
-            'longitude',
-            'endereco',
-            'categoria',
-            'bairro',
-            'avaliacao'
-        ]
-
-
 class RegistroDenunciaForm(forms.ModelForm):
     descricao = forms.CharField(
         label='Descrição da ocorrência', max_length=5000, widget=forms.Textarea,
@@ -214,16 +193,6 @@ class ConsultaProtocoloForm(forms.Form):
     )
 
 
-class AnexoForm(forms.ModelForm):
-    class Meta:
-        model = Anexo
-        fields = [
-            'denuncia',
-            'nome_arquivo',
-            'caminho_arquivo'
-        ]
-
-
 class AtualizacaoStatusForm(forms.Form):
     foto = forms.FileField(
         label='Foto da resolução (opcional)', required=False,
@@ -260,31 +229,6 @@ class AtualizacaoStatusForm(forms.Form):
         if status == self.cleaned_data.get('anterior'):
             raise forms.ValidationError('Escolha uma etapa diferente da atual.')
         return status
-
-
-class HistoricoStatusForm(forms.ModelForm):
-    class Meta:
-        model = HistoricoStatus
-        fields = [
-            'denuncia',
-            'status_antigo',
-            'status_novo',
-            'usuario_alteracao',
-            'justificativa'
-        ]
-
-
-class NotificacaoForm(forms.ModelForm):
-    class Meta:
-        model = Notificacao
-        fields = [
-            'usuario',
-            'denuncia',
-            'titulo',
-            'mensagem',
-            'tipo',
-            'lida'
-        ]
 
 
 class ConfirmarCadastroForm(forms.Form):
