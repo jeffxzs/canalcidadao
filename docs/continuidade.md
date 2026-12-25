@@ -59,7 +59,7 @@ O servidor usa Python e Django, com SQLite, Pillow, django-otp, Shapely e Report
 2. Em core/views.py, transaction.atomic e get_or_create distinguem o reenvio do mesmo formulário de dois pedidos independentes. A triagem e o anexo são criados apenas no primeiro registro. Não deduplicar indiscriminadamente por endereço.
 3. Categoria e Bairro contextualizam Denuncia. Usuario pode estar ausente no caso anônimo. Anexo, HistoricoStatus, Notificacao e Avaliacao preservam evidências e retorno. Secretaria, RegraTriagem, Atribuicao e Encaminhamento organizam o atendimento. AcessoMunicipal, Atividade e ResumoPrazo apoiam controle e operação. Confira as migrações até 0016 antes de mexer no esquema.
 4. Sem abrangência global, o filtro de denúncias considera os municípios concedidos OU as secretarias ativas vinculadas. Testar transferências e revogação em sessões abertas, inclusive em consultas e relatórios. Ocultar um botão não protege a rota.
-5. O cidadão pode avaliar uma resolução ou reabrir o caso antes da avaliação. A conclusão administrativa não comprova que o reparo ocorreu. Fotos, texto livre e coordenadas podem identificar pessoas mesmo sem conta.
+5. Na aplicação Django, o cidadão pode reabrir uma resolução mesmo depois de avaliá-la. A nota anterior fica no histórico e sai da média vigente. A conclusão administrativa não comprova que o reparo ocorreu. Fotos, texto livre e coordenadas podem identificar pessoas mesmo sem conta.
 6. Em /transparencia/ a aplicação publica totais municipais, sem consulta individual. O README registra mínimos de 10 casos, 5 resolvidos e 5 em outras situações para a taxa e 10 notas válidas para satisfação. Esses limites dependem da validação da gestão e não asseguram anonimato isoladamente.
 
 ## Roteiro de demonstração
@@ -76,6 +76,6 @@ A demonstração pública simula contas e atendimento na própria aba. Ela não 
 ## Ordem sugerida de continuidade
 
 1. Conferir a CI e repetir os testes de navegador após mudanças. Conferir o comportamento em celular e com teclado.
-2. Preparar homologação isolada. Seguir docs/operacao.md e README.md para canalcidadao.production, domínio, HTTPS, armazenamento persistente privado, correio, proteção de segredos e logs. Verificar SMTP, cadastro, segundo fator, recuperação, alertas e monitoramento de /saude/ e /saude/prontidao/. Os exemplos de systemd não provam ativação.
+2. Preparar homologação isolada. Execute `python manage.py verificar_triagem` e confirme com cada secretaria quais categorias devem ficar na fila manual. Seguir docs/operacao.md e README.md para canalcidadao.production, domínio, HTTPS, armazenamento persistente privado, correio, proteção de segredos e logs. Verificar SMTP, cadastro, segundo fator, recuperação, alertas e monitoramento de /saude/ e /saude/prontidao/. Os exemplos de systemd não provam ativação.
 3. Restaurar uma cópia externa em máquina separada, conferir integridade, histórico e anexos, medir o tempo de recuperação e registrar o resultado. Dimensionar concorrência real antes de mudar o SQLite.
 4. Validar com a gestão municipal as regras de acesso, retenção, fotos, textos, prazos e indicadores. Fazer piloto controlado com uma secretaria somente após aprovação. Medir tempo de resposta, reabertura e capacidade de consulta por protocolo. Adiar o redesign amplo até definição da equipe.
