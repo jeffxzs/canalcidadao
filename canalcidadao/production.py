@@ -103,3 +103,4 @@ MAILERS = {
         },
     },
 }
+LIMITES_COMPARTILHADOS = motor == 'postgresql'

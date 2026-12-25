@@ -397,3 +397,12 @@ class ResumoPrazo(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['conta', 'dia'], name='resumo_unico_por_conta_dia'),
         ]
+
+
+class ContadorTemporario(models.Model):
+    chave = models.CharField(primary_key=True, max_length=160)
+    minuto = models.BigIntegerField(db_index=True)
+    total = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = 'contador_temporario'
