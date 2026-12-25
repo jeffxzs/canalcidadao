@@ -1,7 +1,15 @@
 # CidadaOn 1.0 · decisão de liberação
 
 **Manter a homologação com dados fictícios. Adiar a abertura para denúncias reais.** O ensaio local passou. Ainda faltam evidências no servidor de destino e decisões do órgão responsável.
-Guia de implantação e ensaio atualizado em [Operação do piloto público](operacao.md#piloto-público-com-postgresql). Os resultados abaixo registram a rodada anterior ao merge do PR 10.
+Guia de implantação e ensaio atualizado em [Operação do piloto público](operacao.md#piloto-público-com-postgresql). A matriz de auditoria e as medições de carga registram a rodada anterior ao merge do PR 10.
+
+## Verificação local após o PR 10
+
+Com Python 3.15.3 e PostgreSQL 18.3, a recuperação em outro cluster local passou com a origem desligada. Os totais coincidiram em 49 bairros, 300 denúncias, 225 históricos e 30 fotos. A prontidão e o CSS administrativo retornaram HTTP 200 pelo cliente Django. A conferência de totais não compara cada registro individualmente.
+
+As suítes SQLite e PostgreSQL passaram com 146 aprovações e uma exclusão específica do motor por execução. Os 60 cenários Playwright passaram. Permanecem os avisos W005 e W021 e a necessidade de testar a recuperação em outra máquina.
+
+## Critérios para abrir o piloto
 
 
 1. **Gestão e privacidade** devem aprovar finalidades, acesso, retenção, descarte, atendimento de direitos e resposta a incidentes. Registrar quem pode consultar cada município e secretaria.
