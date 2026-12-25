@@ -102,3 +102,19 @@ class EngenhariaTests(TestCase):
             self.assertEqual(self.client.post(url, dict(dados, nome='Alterado')).status_code, 302)
             perfil.refresh_from_db()
             self.assertEqual((perfil.nome, perfil.cpf, perfil.senha_hash), ('Alterado', 'legado', 'anterior'))
+
+    def test_atalhos_de_gestao_respeitam_permissoes(self):
+        equipe = get_user_model().objects.create_user('central', is_staff=True)
+        sessao_global(self.client, equipe)
+        for recurso in ('categoria', 'bairro', 'usuario'):
+            permissao = Permission.objects.get(codename=f'view_{recurso}')
+            painel = reverse(f'admin:core_{recurso}_changelist')
+            equipe.user_permissions.add(permissao)
+            inicio = self.client.get('/')
+            self.assertContains(inicio, painel)
+            self.assertNotContains(inicio, reverse(f'{recurso}_lista'))
+            self.assertEqual(self.client.get(painel).status_code, 200)
+            self.assertEqual(self.client.get(reverse(f'{recurso}_lista')).status_code, 200)
+            equipe.user_permissions.remove(permissao)
+            self.assertNotContains(self.client.get('/'), painel)
+            self.assertEqual(self.client.get(painel).status_code, 403)

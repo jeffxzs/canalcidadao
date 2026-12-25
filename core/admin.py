@@ -25,7 +25,7 @@ from .geografia import MALHA, ponto
 from .territorio import Filtros, densidade, indicadores
 from .relatorios import exportar
 from .atividades import Acao, registrar
-from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
+from .forms import AtualizacaoStatusForm, BairroForm, CategoriaForm, LoginAdminForm, UsuarioForm
 from .models import (
     AcessoMunicipal,
     RegraTriagem,
@@ -46,7 +46,7 @@ admin.site.site_title = 'Canal Cidadão'
 admin.site.index_title = 'Administração'
 admin.site.index_template = 'admin/inicio_equipe.html'
 
-admin.site.register(Categoria)
+admin.site.register(Categoria, form=CategoriaForm)
 admin.site.register(Notificacao)
 
 
@@ -59,6 +59,7 @@ class BairroAdmin(admin.ModelAdmin):
 
 @admin.register(Usuario)
 class PerfilAdmin(admin.ModelAdmin):
+    form = UsuarioForm
     exclude = ('senha_hash', 'cpf')
     list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
 
