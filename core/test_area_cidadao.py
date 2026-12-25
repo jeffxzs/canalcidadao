@@ -101,3 +101,36 @@ class AreaCidadaoTests(TestCase):
         self.assertNotContains(self.client.get('/'), 'aviso não lido')
         self.client.logout()
         self.assertNotContains(self.client.get('/'), 'aviso não lido')
+
+    def test_email_opcional_apos_confirmar(self):
+        from unittest.mock import patch
+        from django.core import mail
+
+        denuncia = self.registrar()
+        conta = self.ana.conta
+        conta.email = 'ana@example.org'
+        conta.save()
+
+        def evento():
+            with self.captureOnCommitCallbacks(execute=True):
+                denuncia.historicos.create(status_antigo='Recebida', status_novo='Em análise',
+                                           justificativa='Nota restrita', resposta_cidadao='Resposta privada')
+
+        evento()
+        self.assertEqual(len(mail.outbox), 0)
+        Usuario.objects.filter(pk=self.ana.pk).update(avisos_email=True)
+        with self.settings(ALLOWED_HOSTS=['portal.example.org']):
+            evento()
+        aviso, = mail.outbox
+        self.assertEqual(aviso.to, [conta.email])
+        self.assertIn('https://portal.example.org/minhas-denuncias/', aviso.body)
+        for texto in ('Nota restrita', 'Resposta privada', denuncia.descricao, str(denuncia.protocolo)):
+            self.assertNotIn(texto, aviso.body)
+        with patch('core.avisos.send_mail', side_effect=OSError):
+            evento()
+        self.assertEqual(denuncia.historicos.count(), 3)
+        denuncia.anonima = True
+        denuncia.usuario = None
+        denuncia.save()
+        evento()
+        self.assertEqual(len(mail.outbox), 1)

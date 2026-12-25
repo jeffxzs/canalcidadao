@@ -43,6 +43,7 @@ class Bairro(models.Model):
 
 
 class Usuario(models.Model):
+    avisos_email = models.BooleanField(default=False, editable=False)
     conta = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.CASCADE, related_name='perfil_cidadao', editable=False,

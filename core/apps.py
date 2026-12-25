@@ -6,4 +6,4 @@ class CoreConfig(AppConfig):
     verbose_name = 'Atendimento municipal'
 
     def ready(self):
-        from . import verificacoes  # noqa: F401
+        from . import avisos, verificacoes  # noqa: F401
