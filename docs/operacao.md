@@ -101,7 +101,7 @@ Os avisos de modo não comprovam acesso indevido. Revise também diretórios sup
 
 ## Homologação local com HTTPS e correio de teste
 
-Em Linux, com Python, OpenSSL, curl e as portas locais 15879 e 18443 livres, use um ambiente virtual descartável na raiz:
+Em Linux, com Python, OpenSSL, curl e as portas locais 15879 e 18444 livres, use um ambiente virtual descartável na raiz:
 
 ```bash
 python3 -m venv .venv-ensaio

@@ -75,7 +75,7 @@ continuam dentro do site.
 
 ## Privacidade e permissões das denúncias
 
-O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta por protocolo mostra o status de denúncias anônimas e permite avaliar ou reabrir uma resolução. Mantenha o protocolo em sigilo.
+O relato aceita até 5.000 caracteres. Cada pedido de registro ou resolução aceita no máximo uma foto. O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta por protocolo mostra o status de denúncias anônimas e permite avaliar ou reabrir uma resolução. Mantenha o protocolo em sigilo.
 
 Para contas de equipe com acesso ao admin, configure os grupos conforme a função.
 

@@ -278,3 +278,13 @@ pyrightconfig.json
 /node_modules/
 /test-results/
 /playwright-report/
+
+# Materiais privados de implantação e homologação
+*.dump
+*.eml
+*.key
+*.pem
+*.p12
+*.pfx
+*.parcial
+/homologacao-rn/

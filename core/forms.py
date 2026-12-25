@@ -130,6 +130,10 @@ class DenunciaForm(forms.ModelForm):
 
 
 class RegistroDenunciaForm(forms.ModelForm):
+    descricao = forms.CharField(
+        label='Descrição da ocorrência', max_length=5000, widget=forms.Textarea,
+        help_text='Até 5.000 caracteres. Evite incluir dados pessoais.',
+    )
     envio = forms.CharField(widget=forms.HiddenInput, max_length=150)
     foto = forms.FileField(
         label='Foto da ocorrência (opcional)',
@@ -145,7 +149,7 @@ class RegistroDenunciaForm(forms.ModelForm):
         model = Denuncia
         fields = ['descricao', 'endereco', 'bairro', 'categoria', 'latitude', 'longitude']
         widgets = {'latitude': forms.HiddenInput(), 'longitude': forms.HiddenInput()}
-        labels = {'descricao': 'Descrição da ocorrência', 'endereco': 'Endereço da ocorrência'}
+        labels = {'endereco': 'Endereço da ocorrência'}
 
     def __init__(self, *args, perfil=None, **kwargs):
         super().__init__(*args, **kwargs)

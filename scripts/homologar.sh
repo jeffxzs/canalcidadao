@@ -41,16 +41,16 @@ print("Registros, históricos e anexos restaurados:", totais)'
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=portal.example.org \
     -addext 'subjectAltName=DNS:portal.example.org,DNS:localhost,IP:127.0.0.1' -keyout "$pasta/key" -out "$pasta/cert" 2>"$pasta/openssl.log"
 python -m scripts.smtp_ensaio "$pasta"
-python -m gunicorn --workers 1 --threads 4 --no-control-socket --umask 63 --bind 127.0.0.1:18443 \
+python -m gunicorn --workers 1 --threads 4 --no-control-socket --umask 63 --bind 127.0.0.1:18444 \
     --certfile "$pasta/cert" --keyfile "$pasta/key" canalcidadao.wsgi:application &
 pid=$!
 for tentativa in {1..30}; do
     kill -0 "$pid"
-    if curl --resolve portal.example.org:18443:127.0.0.1 --noproxy '*' -4fs --max-time 2 --cacert "$pasta/cert" https://portal.example.org:18443/saude/ >/dev/null; then break; fi
+    if curl --resolve portal.example.org:18444:127.0.0.1 --noproxy '*' -4fs --max-time 2 --cacert "$pasta/cert" https://portal.example.org:18444/saude/ >/dev/null; then break; fi
     sleep 0.3
 done
 for rota in / /saude/ /saude/prontidao/ /static/core/style.css /static/core/fontes/inter.woff2; do
-    codigo=$(curl --resolve portal.example.org:18443:127.0.0.1 --noproxy '*' -4sS --max-time 5 --cacert "$pasta/cert" -o /dev/null -w '%{http_code}' "https://portal.example.org:18443$rota")
+    codigo=$(curl --resolve portal.example.org:18444:127.0.0.1 --noproxy '*' -4sS --max-time 5 --cacert "$pasta/cert" -o /dev/null -w '%{http_code}' "https://portal.example.org:18444$rota")
     echo "$rota $codigo"
     test "$codigo" = 200
 done

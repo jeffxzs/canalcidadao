@@ -91,6 +91,9 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'inicial'
 LOGOUT_REDIRECT_URL = 'inicial'
 
+# Uma evidência por formulário de registro ou resolução.
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
+
 LIMITES_POST = {
     'retorno': 30,
     'password_reset': 5, 'password_reset_confirm': 10, 'password_change': 10,
