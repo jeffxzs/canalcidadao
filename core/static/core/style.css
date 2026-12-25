@@ -1361,3 +1361,5 @@ code {
 }
 .preferencia-email div { flex: 1 1 24rem; }
 .preferencia-email p { margin: 4px 0 0; color: var(--muted-2); font-size: .92rem; }
+
+.transparencia { margin-inline: auto; }

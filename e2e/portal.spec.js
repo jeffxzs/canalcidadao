@@ -415,3 +415,9 @@ test('fila permite alcançar a última coluna sem deslocar a página', async ({ 
   await expect.poll(() => caixa.evaluate(e => e.scrollLeft)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
 });
+
+test('transparência mantém margens equilibradas', async ({ page }) => {
+  await page.goto('/transparencia/');
+  const bloco = await page.locator('main .estreito').boundingBox();
+  expect(Math.abs(2 * bloco.x + bloco.width - page.viewportSize().width)).toBeLessThanOrEqual(1);
+});
