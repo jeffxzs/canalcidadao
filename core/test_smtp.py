@@ -45,3 +45,29 @@ class SmtpTests(SimpleTestCase):
             call_command('verificar_smtp')
         self.assertNotIn('sigilo', str(erro.exception))
         smtp.return_value.sendmail.assert_not_called()
+
+    @override_settings(MAILERS=configuracao(), DEFAULT_FROM_EMAIL='origem@example.org')
+    def test_teste_explicito_so_para_caixa_configurada(self, smtp):
+        with patch.dict('os.environ', CIDADAON_EMAIL_TESTE='destino@example.org'):
+            saida = StringIO()
+            call_command('verificar_smtp', enviar_teste=True, stdout=saida)
+        smtp.return_value.sendmail.assert_called_once()
+        self.assertEqual(smtp.return_value.sendmail.call_args.args[1], ['destino@example.org'])
+        self.assertNotIn('destino@example.org', saida.getvalue())
+
+    @override_settings(MAILERS=configuracao())
+    def test_caixa_invalida_nao_conecta(self, smtp):
+        with patch.dict('os.environ', CIDADAON_EMAIL_TESTE='sem-endereco'):
+            with self.assertRaisesMessage(CommandError, 'CIDADAON_EMAIL_TESTE'):
+                call_command('verificar_smtp', enviar_teste=True)
+        smtp.assert_not_called()
+
+    @override_settings(MAILERS=configuracao(), DEFAULT_FROM_EMAIL='origem@example.org')
+    def test_falha_no_envio_nao_expoe_caixa_ou_resposta(self, smtp):
+        smtp.return_value.sendmail.side_effect = OSError('resposta privada')
+        with patch.dict('os.environ', CIDADAON_EMAIL_TESTE='destino@example.org'):
+            with self.assertRaisesMessage(CommandError, 'SMTP') as erro:
+                call_command('verificar_smtp', enviar_teste=True)
+        self.assertNotIn('destino@example.org', str(erro.exception))
+        self.assertNotIn('resposta privada', str(erro.exception))
+        smtp.return_value.quit.assert_called_once()
