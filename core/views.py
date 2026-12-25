@@ -201,6 +201,12 @@ def minhas_denuncias(request):
     })
 
 
+def etapas_publicas(denuncia):
+    return denuncia.historicos.order_by('-data_alteracao', '-pk').values(
+        'status_antigo', 'status_novo', 'data_alteracao', 'resposta_cidadao',
+    )
+
+
 @never_cache
 @login_required
 def minha_denuncia(request, pk):
@@ -208,11 +214,8 @@ def minha_denuncia(request, pk):
         Denuncia.objects.select_related('categoria', 'bairro'),
         pk=pk, usuario__conta=request.user, anonima=False,
     )
-    etapas = denuncia.historicos.order_by('-data_alteracao', '-pk').values(
-        'status_antigo', 'status_novo', 'data_alteracao',
-    )
     return render(request, 'minha_denuncia.html', {
-        'denuncia': denuncia, 'etapas': etapas, 'malha': MALHA,
+        'denuncia': denuncia, 'etapas': etapas_publicas(denuncia), 'malha': MALHA,
         **contexto_retorno(denuncia),
         'evidencias': denuncia.anexos.filter(
             resolucao__denuncia_id=pk, resolucao__status_novo='Resolvida', conteudo__isnull=False,
@@ -246,6 +249,7 @@ def denuncia_consulta(request):
             anonima=True, usuario__isnull=True,
         ).only('status', 'anonima', 'avaliacao').first()
         if registro:
+            contexto['etapas'] = etapas_publicas(registro)
             contexto['andamento'] = {'status': registro.status}
             contexto.update(contexto_retorno(registro))
         contexto['consultado'] = True

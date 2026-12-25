@@ -314,6 +314,7 @@ class HistoricoStatus(models.Model):
     )
 
     justificativa = models.TextField()
+    resposta_cidadao = models.TextField("Resposta ao cidadão", blank=True, default="")
     data_alteracao = models.DateTimeField(auto_now_add=True)
 
     class Meta:

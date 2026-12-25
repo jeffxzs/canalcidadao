@@ -177,6 +177,15 @@ class PainelDenunciasTests(TestCase):
         )
         cls.detalhe = reverse('admin:core_denuncia_change', args=[cls.denuncia.pk])
 
+    def test_resposta_publica_isolada(self):
+        self.denuncia.historicos.create(status_antigo="Recebida", status_novo="Em análise",
+                                        justificativa="Interna", resposta_cidadao="Em vistoria")
+        resposta = self.client.post(reverse("denuncia_consulta"), {"protocolo": self.denuncia.protocolo})
+        etapa = resposta.context["etapas"].get()
+        self.assertEqual(etapa["resposta_cidadao"], "Em vistoria")
+        self.assertNotIn("justificativa", etapa)
+        self.assertNotIn("operador", etapa)
+
     def test_painel_restrito(self):
         for url in [self.lista, self.detalhe]:
             self.assertRedirects(self.client.get(url), reverse('admin:login') + '?next=' + url)
