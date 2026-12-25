@@ -247,10 +247,15 @@ def denuncia_consulta(request):
         registro = Denuncia.objects.filter(
             protocolo=form.cleaned_data['protocolo'],
             anonima=True, usuario__isnull=True,
-        ).only('status', 'anonima', 'avaliacao').first()
+        ).select_related('categoria').only(
+            'status', 'anonima', 'avaliacao', 'categoria__nome', 'data_criacao', 'data_atualizacao',
+        ).first()
         if registro:
             contexto['etapas'] = etapas_publicas(registro)
-            contexto['andamento'] = {'status': registro.status}
+            contexto['andamento'] = {
+                'status': registro.status, 'categoria': registro.categoria.nome,
+                'data_criacao': registro.data_criacao, 'data_atualizacao': registro.data_atualizacao,
+            }
             contexto.update(contexto_retorno(registro))
         contexto['consultado'] = True
 

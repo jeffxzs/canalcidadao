@@ -47,6 +47,10 @@ class DenunciaAnonimaTests(TestCase):
         resultado = self.client.post(self.consulta, {
             'protocolo': f' {str(denuncia.protocolo).upper()} ',
         })
+        self.assertEqual(resultado.context['andamento'], {
+            'status': 'Em análise', 'categoria': denuncia.categoria.nome,
+            'data_criacao': denuncia.data_criacao, 'data_atualizacao': denuncia.data_atualizacao,
+        })
         self.assertContains(resultado, 'Em análise')
         self.assertNotContains(resultado, self.dados['descricao'])
         self.assertNotContains(resultado, self.dados['endereco'])
