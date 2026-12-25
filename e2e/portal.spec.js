@@ -355,3 +355,27 @@ test('foto opcional pode ser retirada antes de enviar', async ({ page }) => {
   await expect(arquivo).toBeFocused();
   await expect(page.locator('[data-arquivo]')).toHaveText('Nenhuma foto selecionada');
 });
+
+test('atalhos da equipe e recorte municipal preservam a categoria', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  await page.goto('/admin/');
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  const prazos = page.getByRole('navigation', { name: 'Prazos da equipe' });
+  await prazos.getByRole('link', { name: /Prazo vencido/ }).click();
+  await expect(page).toHaveURL(/sla=vencido/);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Abrir fila de denúncias' }).click();
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  await page.getByRole('link', { name: 'Inteligência territorial' }).click();
+  await page.locator('#id_categoria').selectOption({ label: 'Limpeza' });
+  await page.locator('#id_inicio').fill('2020-01-01');
+  await page.getByText('Aplicar filtros').click();
+  await page.getByRole('link', { name: 'Filtrar por Natal' }).click();
+  await expect(page.locator('#id_municipio')).toHaveValue('Natal');
+  await expect(page.locator('#id_categoria option:checked')).toHaveText('Limpeza');
+  await expect(page.locator('#id_inicio')).toHaveValue('2020-01-01');
+  await page.getByRole('link', { name: 'Todos os municípios' }).click();
+  await expect(page.locator('#id_municipio')).toHaveValue('');
+  await expect(page.locator('#id_categoria option:checked')).toHaveText('Limpeza');
+});

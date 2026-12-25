@@ -2,13 +2,26 @@
 {% load static %}
 {% block nav-sidebar %}{% endblock %}
 
-{% block extrastyle %}
+{% block responsive %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'core/painel.css' %}">
 {% endblock %}
 
+{% block content_title %}
+<header class="faixa-rn">
+    <div>
+        <p>Atendimento municipal</p>
+        <h1>Painel de <em>denúncias</em></h1>
+        <nav class="atalhos-rn" aria-label="Filas de atendimento">
+            <a href="{% querystring atribuicao='minhas' p=None %}">Minhas em aberto</a>
+            <a href="{% querystring atribuicao='livres' p=None %}">Sem responsável</a>
+            <a href="{% url 'admin:core_denuncia_territorio' %}">Inteligência territorial</a>
+        </nav>
+    </div>
+    {% include 'paisagem_rn.html' %}
+</header>
+{% endblock %}
 {% block search %}
-    <p><a class="button" href="{% url 'admin:core_denuncia_territorio' %}">Inteligência territorial</a></p>
     {{ block.super }}
     {% if not request.GET.sla %}
     <nav class="alertas-prazo" aria-label="Prazos das denúncias abertas nesta consulta">
@@ -19,7 +32,6 @@
     {% else %}
     <p><a href="{% querystring sla=None p=None %}">Remover filtro de prazo</a></p>
     {% endif %}
-    {% if pontos %}{% include "mapa.html" with painel=True %}{% elif malha %}<p>Nenhuma denúncia com ponto nos filtros atuais.</p>{% endif %}
     <section class="resumo-denuncias" aria-label="Denúncias por status">
         {% if totais_status %}
             <dl>
@@ -35,4 +47,5 @@
             <a href="{% url 'admin:core_denuncia_changelist' %}">Limpar busca e filtros</a>
         {% endif %}
     </section>
+    {% if pontos %}{% include "mapa.html" with painel=True %}{% elif malha %}<p>Nenhuma denúncia com ponto nos filtros atuais.</p>{% endif %}
 {% endblock %}

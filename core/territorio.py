@@ -129,7 +129,7 @@ def indicadores(registros, filtros):
         if not codigo and codigo not in grupos and not filtros['municipio']:
             continue
         linha = grupos.get(codigo, dict.fromkeys(_contagens(), 0))
-        cidades.append(_indicadores(dict(linha, nome=nome)))
+        cidades.append(_indicadores(dict(linha, nome=nome, filtro=codigo or 'legado')))
 
     def distribuicao(campo):
         return _barras(list(registros.values(nome=F(campo)).annotate(total=Count('pk')).order_by('-total', 'nome')))
