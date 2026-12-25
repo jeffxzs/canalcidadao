@@ -189,7 +189,7 @@ def registrar_denuncia(request, perfil):
                     protocolo=protocolo,
                     usuario=perfil,
                     anonima=perfil is None,
-                    defaults={**dados, 'status': 'Recebida', 'prioridade': 'Normal'},
+                    defaults={**dados, 'status': Denuncia.Status.RECEBIDA, 'prioridade': Denuncia.Prioridade.NORMAL},
                 )
                 if criada:
                     triar_nova(denuncia)
@@ -207,6 +207,7 @@ def registrar_denuncia(request, perfil):
 
     return render(request, 'denuncia_form.html', {
         'form': form, 'perfil': perfil, 'modo_anonimo': perfil is None, 'malha': MALHA,
+        'municipios': [nome for _, nome in MUNICIPIOS],
     })
 
 
@@ -243,7 +244,7 @@ def minha_denuncia(request, pk):
         'denuncia': denuncia, 'etapas': etapas_publicas(denuncia), 'malha': MALHA,
         **contexto_retorno(denuncia),
         'evidencias': denuncia.anexos.filter(
-            resolucao__denuncia_id=pk, resolucao__status_novo='Resolvida', conteudo__isnull=False,
+            resolucao__denuncia_id=pk, resolucao__status_novo=Denuncia.Status.RESOLVIDA, conteudo__isnull=False,
         ).values('pk', 'resolucao__data_alteracao').order_by('-pk'),
         'pontos': [ponto(denuncia)] if denuncia.latitude is not None else [],
     })

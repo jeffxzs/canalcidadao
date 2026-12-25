@@ -142,6 +142,19 @@ class RegraTriagem(models.Model):
 
 
 class Denuncia(models.Model):
+    class Status(models.TextChoices):
+        RECEBIDA = 'Recebida', 'Recebida'
+        ANALISE = 'Em análise', 'Em análise'
+        ATENDIMENTO = 'Em atendimento', 'Em atendimento'
+        RESOLVIDA = 'Resolvida', 'Resolvida'
+        ARQUIVADA = 'Arquivada', 'Arquivada'
+
+    class Prioridade(models.TextChoices):
+        BAIXA = 'Baixa', 'Baixa'
+        NORMAL = 'Normal', 'Normal'
+        ALTA = 'Alta', 'Alta'
+
+
     responsavel = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True,
         editable=False, related_name='denuncias_atribuidas',

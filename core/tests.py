@@ -31,6 +31,11 @@ class DenunciaAnonimaTests(TestCase):
             'envio': formulario['envio'].value(),
         }
 
+    def test_opcoes_preservam_valores(self):
+        self.assertEqual(Denuncia.Status.values, ["Recebida", "Em análise", "Em atendimento", "Resolvida", "Arquivada"])
+        self.assertEqual(Denuncia.Prioridade.values, ["Baixa", "Normal", "Alta"])
+        self.assertContains(self.client.get(self.envio), "Goianinha · Canguaretama · Natal / RN")
+
     def test_envia_sem_conta_e_consulta_status_atual(self):
         comprovante = self.client.post(self.envio, {
             **self.dados, 'usuario': 1, 'anonima': 'false', 'status': 'Resolvida',

@@ -203,7 +203,7 @@ class AtualizacaoStatusForm(forms.Form):
     def clean(self):
         dados = super().clean()
         if dados.get('foto'):
-            if dados.get('status') != 'Resolvida':
+            if dados.get('status') != Denuncia.Status.RESOLVIDA:
                 self.add_error('foto', 'Anexe uma foto apenas ao resolver a denúncia.')
             else:
                 dados['foto'] = limpar_foto(dados['foto'], 'foto-da-resolucao')
@@ -213,11 +213,7 @@ class AtualizacaoStatusForm(forms.Form):
     anterior = forms.CharField(widget=forms.HiddenInput, max_length=50)
     status = forms.ChoiceField(label='Novo status', choices=[
         ('', 'Selecione uma etapa'),
-        ('Recebida', 'Recebida'),
-        ('Em análise', 'Em análise'),
-        ('Em atendimento', 'Em atendimento'),
-        ('Resolvida', 'Resolvida'),
-        ('Arquivada', 'Arquivada'),
+        *Denuncia.Status.choices,
     ])
     justificativa = forms.CharField(
         label='Justificativa interna', max_length=1000,

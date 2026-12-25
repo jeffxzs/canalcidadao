@@ -9,7 +9,7 @@ from django.utils import timezone
 from .atividades import Acao, registrar
 from .models import Denuncia, Notificacao, RegraTriagem, Secretaria
 
-ENCERRADAS = ('Resolvida', 'Arquivada')
+ENCERRADAS = (Denuncia.Status.RESOLVIDA, Denuncia.Status.ARQUIVADA)
 SITUACOES = {
     'pendente': 'Sem encaminhamento',
     'vencido': 'Prazo vencido',

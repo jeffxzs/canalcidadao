@@ -30,7 +30,7 @@ def ciclo(denuncia):
 
 
 def contexto_retorno(denuncia):
-    if denuncia.status != 'Resolvida':
+    if denuncia.status != Denuncia.Status.RESOLVIDA:
         return {}
     chave = signing.dumps([denuncia.pk, ciclo(denuncia), denuncia.anonima], salt=SALT)
     return {'chave_retorno': chave, 'pode_avaliar': denuncia.avaliacao is None, 'motivos': MOTIVOS}
@@ -53,7 +53,7 @@ def retorno(request):
     else:
         registros = registros.none()
     denuncia = get_object_or_404(registros, pk=pk)
-    if denuncia.status != 'Resolvida' or versao != ciclo(denuncia):
+    if denuncia.status != Denuncia.Status.RESOLVIDA or versao != ciclo(denuncia):
         return HttpResponse('O atendimento mudou. Consulte a denúncia novamente.', status=409)
     acao = request.POST.get('acao')
     if acao == 'avaliar':
@@ -69,9 +69,9 @@ def retorno(request):
         motivo = MOTIVOS.get(request.POST.get('motivo'))
         if not motivo:
             return HttpResponseBadRequest('Selecione o motivo da reabertura.')
-        Denuncia.objects.filter(pk=pk).update(status='Em análise', avaliacao=None, data_atualizacao=timezone.now())
+        Denuncia.objects.filter(pk=pk).update(status=Denuncia.Status.ANALISE, avaliacao=None, data_atualizacao=timezone.now())
         denuncia.historicos.create(
-            status_antigo='Resolvida', status_novo='Em análise', usuario_alteracao_id=denuncia.usuario_id,
+            status_antigo=Denuncia.Status.RESOLVIDA, status_novo=Denuncia.Status.ANALISE, usuario_alteracao_id=denuncia.usuario_id,
             justificativa='Reabertura pelo cidadão. ' + motivo,
         )
         mensagem = 'Denúncia reaberta e enviada para análise.'
@@ -89,7 +89,7 @@ def retorno(request):
 def foto_resolucao(request, pk, anexo):
     foto = get_object_or_404(
         Anexo, pk=anexo, denuncia_id=pk, denuncia__usuario__conta=request.user,
-        denuncia__anonima=False, resolucao__denuncia_id=pk, resolucao__status_novo='Resolvida',
+        denuncia__anonima=False, resolucao__denuncia_id=pk, resolucao__status_novo=Denuncia.Status.RESOLVIDA,
         conteudo__isnull=False,
     )
     return FileResponse(BytesIO(foto.conteudo), filename=foto.nome_arquivo, as_attachment=True,
@@ -102,9 +102,9 @@ def transparencia(request):
     dados = Denuncia.objects.filter(bairro__municipio__in=dict(MUNICIPIOS)).values(
         'bairro__municipio',
     ).annotate(
-        total=Count('pk'), resolvidas=Count('pk', filter=Q(status='Resolvida')),
-        votos=Count('avaliacao', filter=Q(status='Resolvida', avaliacao__range=(1, 5))),
-        media=Avg('avaliacao', filter=Q(status='Resolvida', avaliacao__range=(1, 5))),
+        total=Count('pk'), resolvidas=Count('pk', filter=Q(status=Denuncia.Status.RESOLVIDA)),
+        votos=Count('avaliacao', filter=Q(status=Denuncia.Status.RESOLVIDA, avaliacao__range=(1, 5))),
+        media=Avg('avaliacao', filter=Q(status=Denuncia.Status.RESOLVIDA, avaliacao__range=(1, 5))),
     ).filter(total__gte=10).order_by('bairro__municipio')
     linhas = []
     for item in dados:
