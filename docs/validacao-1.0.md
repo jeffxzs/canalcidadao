@@ -1,5 +1,7 @@
 # CidadaOn 1.0 · decisão de liberação
 
+**Etapa 1 · 25/12/2026** — [Revisão do piloto acadêmico e 14 controles](revisao-piloto-academico.md). Os registros abaixo são históricos.
+
 **Manter a homologação com dados fictícios. Adiar a abertura para denúncias reais.** O ensaio local passou. Ainda faltam evidências no servidor de destino e decisões do órgão responsável.
 Guia de implantação e ensaio atualizado em [Operação do piloto público](operacao.md#piloto-público-com-postgresql). A matriz de auditoria e as medições de carga registram a rodada anterior ao merge do PR 10.
 
