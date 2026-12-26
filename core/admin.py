@@ -248,8 +248,11 @@ class DenunciaAdmin(admin.ModelAdmin):
         if form.is_valid():
             dados = form.cleaned_data
             with transaction.atomic():
+                # Reconfira o acesso após validar a foto. A transferência pode manter o status.
+                visiveis = self.get_queryset(request).filter(pk=denuncia.pk)
                 alteradas = Denuncia.objects.filter(
-                    pk=denuncia.pk, status=dados['anterior'],
+                    pk=denuncia.pk, pk__in=visiveis.values('pk'), status=dados['anterior'],
+                    secretaria_id=denuncia.secretaria_id, bairro_id=denuncia.bairro_id,
                 ).update(status=dados['status'], avaliacao=None, data_atualizacao=timezone.now())
                 if alteradas:
                     registrar(request.user.pk, Acao.STATUS, 'core.denuncia', denuncia.pk)
@@ -270,7 +273,10 @@ class DenunciaAdmin(admin.ModelAdmin):
             if alteradas:
                 messages.success(request, 'Status atualizado e registrado no histórico.')
             else:
-                messages.warning(request, 'O status já mudou. Confira o histórico antes de atualizar.')
+                if not visiveis.exists():
+                    messages.warning(request, 'A denúncia não está mais na sua fila.')
+                    return redirect('admin:core_denuncia_changelist')
+                messages.warning(request, 'O atendimento mudou. Confira o histórico antes de atualizar.')
         else:
             for erros in form.errors.values():
                 messages.error(request, ' '.join(erros))

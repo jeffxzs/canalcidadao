@@ -1,5 +1,5 @@
 """A abrangência limita as operações já permitidas pelo Django."""
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 
 def global_autorizado(conta):
@@ -10,5 +10,7 @@ def denuncias_visiveis(registros, conta):
     if global_autorizado(conta):
         return registros
     cidades = conta.acessos_municipais.values('municipio')
-    setores = conta.secretarias.filter(ativa=True).values('pk')
-    return registros.filter(Q(bairro__municipio__in=cidades) | Q(secretaria_id__in=setores))
+    setores = conta.secretarias.filter(
+        ativa=True, pk=OuterRef('secretaria_id'), municipio=OuterRef('bairro__municipio'),
+    )
+    return registros.filter(Q(bairro__municipio__in=cidades) | Exists(setores))
