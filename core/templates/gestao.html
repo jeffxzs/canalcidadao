@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% load static atendimento %}
+{% block estilos_gestao %}
+    <link rel="stylesheet" href="{% static 'core/menu-equipe.css' %}">
+{% endblock %}
+{% block menu_gestao %}{% menu_equipe %}{% endblock %}

@@ -330,3 +330,80 @@ body.dashboard #content {
     outline: 2px solid var(--link-fg);
     outline-offset: -3px;
 }
+
+/* Cadastros, permissões e auditoria usam a mesma escala do atendimento. */
+#main > .content { min-width: 0; }
+#content .titles > h1 {
+    font: 700 clamp(1.5rem, 2.4vw, 2rem)/1.16 var(--titulo);
+    letter-spacing: -.035em;
+    color: var(--tinta);
+    overflow-wrap: anywhere;
+}
+#content .module caption, #changelist-filter h2, .module > h2 {
+    background: var(--header-bg);
+    color: white;
+    font: 600 1rem/1.4 var(--titulo);
+    text-transform: none;
+    letter-spacing: normal;
+    padding: 12px 16px;
+}
+#content .module caption a { color: white; }
+#changelist .results { overflow-x: auto; }
+#result_list tbody :is(td, th) { padding-block: 13px; vertical-align: middle; }
+#result_list tbody tr:hover { background: color-mix(in srgb, var(--papel) 91%, #398c80); }
+#content .object-tools a {
+    border-radius: 4px;
+    background-color: var(--button-bg);
+    color: white;
+    text-transform: none;
+    letter-spacing: 0;
+    font: 600 .875rem/1.5 var(--font-family-primary);
+    padding-block: 8px;
+}
+#content .object-tools a:hover { background-color: var(--button-hover-bg); }
+.change-form .form-row { padding: 14px 16px; overflow-wrap: anywhere; }
+.change-form .form-row :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; }
+.change-form .form-row :is(input:not([type=checkbox],[type=radio]), select) { min-height: 40px; }
+#content :is(input, select, textarea, button) { font-family: inherit; }
+@media (max-width: 767px) {
+    #content :is(input, select, textarea) { font-size: 16px; }
+    #content .object-tools a { min-height: 44px; box-sizing: border-box; padding-block: 11px; }
+    .change-form .form-row { padding: 12px; }
+}
+
+.relato-equipe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 24px;
+    background: var(--papel);
+    padding: 16px 20px;
+    border-left: 4px solid #dca134;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+.relato-equipe div { flex: 1 1 26rem; min-width: 0; }
+.relato-equipe p { margin: 6px 0 0; line-height: 1.55; max-width: 75ch; }
+.relato-equipe span strong { color: var(--destaque); }
+.detalhe-rn nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.detalhe-rn nav { margin-top: 6px; }
+.model-denuncia :is(#destino, #historico-atendimento, #atualizar, #denuncia_form) { scroll-margin-top: 18px; }
+.model-denuncia :target { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.model-denuncia .atendimento { align-items: start; }
+.model-denuncia .atendimento > * { padding: clamp(14px, 1.45vw, 20px); overflow-wrap: anywhere; }
+.model-denuncia .transicao textarea { height: 6.5rem; min-height: 5rem; resize: vertical; }
+.model-denuncia .encaminhamento p:last-child { margin-bottom: 0; }
+.model-denuncia .form-row textarea { width: min(100%, 48rem); height: 8rem; resize: vertical; }
+
+.model-denuncia.change-list #content .object-tools {
+    float: none;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 12px;
+}
+.model-denuncia.change-list #content .object-tools:empty { display: none; }
+@media (min-width: 1100px) {
+    .resumo-denuncias dl { grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); }
+    .resumo-denuncias dl > div { padding-inline: 8px; }
+}
+.model-denuncia.change-list #content .titles-and-tools { display: block; }

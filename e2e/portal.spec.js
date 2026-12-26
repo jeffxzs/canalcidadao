@@ -210,6 +210,7 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
   const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
   await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
   await page.goto('/admin/core/denuncia/territorio/');
+  await expect(page.locator('.distribuicao-status')).toContainText('do total', { timeout: 1000 });
   await verificar(page);
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -232,7 +233,12 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
 test('encaminha e transfere a denúncia mantendo o histórico', async ({ context, page, baseURL }, info) => {
   const ler = nome => fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/' + nome, 'utf8');
   await context.addCookies([{ name: 'sessionid', value: ler('equipe'), url: baseURL }]);
+  // A ficha abre no contexto do relato antes de qualquer ação.
   await page.goto('/admin/core/denuncia/' + ler(info.project.name) + '/change/');
+  const secoes = page.getByRole("navigation", { name: 'Seções da denúncia' });
+  await expect(secoes).toBeVisible({ timeout: 1000 });
+  await secoes.getByText('Histórico').click();
+  await expect(page.locator('#historico-atendimento')).toBeInViewport();
   const painel = page.locator('.encaminhamento');
   for (const secretaria of ['Obras', 'Serviços urbanos']) {
     await painel.getByLabel('Secretaria de destino').selectOption({ label: secretaria + ' · Natal' });
@@ -546,3 +552,33 @@ for (const tema of ['claro', 'escuro']) {
     await verificar(page);
   });
 }
+
+test('identidade da equipe também cobre os módulos de cadastro', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  for (const path of ['/admin/core/categoria/', '/admin/core/bairro/']) {
+    expect((await page.goto(path)).status()).toBe(200);
+    await expect(page.locator('#header')).toHaveCSS('background-color', 'rgb(7, 63, 64)', { timeout: 1000 });
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  }
+});
+
+test('menu da equipe respeita permissões e acompanha a página', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  for (const path of ['/admin/', '/admin/core/categoria/', '/admin/core/denuncia/territorio/', '/bairros/']) {
+    await page.goto(path);
+    const menu = page.getByRole('navigation', { name: 'Menu da equipe' });
+    await expect(menu).toBeVisible({ timeout: 1500 });
+    if (page.viewportSize().width < 1100) await menu.locator('summary').click();
+    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', path);
+    if (path === '/bairros/' && page.viewportSize().width >= 1100) {
+      const lateral = await menu.boundingBox();
+      const conteudo = await page.locator('#conteudo').boundingBox();
+      expect(conteudo.x).toBeGreaterThanOrEqual(lateral.x + lateral.width);
+      expect(conteudo.y).toBe(lateral.y);
+    }
+    await expect(menu.locator('[href="/admin/auth/user/"]')).toHaveCount(0);
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  }
+});

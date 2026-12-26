@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao.html' %}
 {% block titulo %}{% if editando %}Editar bairro{% else %}Novo bairro{% endif %} | Denúncias{% endblock %}
 {% block conteudo %}
 <nav class="voltar-rn" aria-label="Voltar à lista"><a href="{% url 'bairro_lista' %}">← Bairros</a></nav>

@@ -1,16 +1,17 @@
 {% extends "admin/change_form.html" %}
 {% load static %}
-{% block nav-sidebar %}{% endblock %}
-{% block responsive %}
-    {{ block.super }}
-    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
-{% endblock %}
 {% block content_title %}
     {% if original %}
         <header class="faixa-rn detalhe-rn">
             <div>
                 <p>{{ original.bairro.municipio|default:"Sem município" }} · {{ original.categoria }}</p>
                 <h1>Denúncia <em>#{{ original.pk }}</em></h1>
+                <nav aria-label="Seções da denúncia">
+                    <a href="#destino">Responsável e prazo</a>
+                    {% if form_status %}<a href="#atualizar">Atualizar status</a>{% endif %}
+                    <a href="#historico-atendimento">Histórico</a>
+                    <a href="#denuncia_form">Ficha completa</a>
+                </nav>
             </div>
             <span class="etapa" data-status="{{ original.status }}">{{ original.status }}</span>
         </header>
@@ -20,18 +21,25 @@
 {% block object-tools %}{% endblock %}
 {% block content %}
     {% if original %}
+    <section class="relato-equipe" aria-label="Resumo da ocorrência">
+        <div>
+            <strong>{{ original.bairro.nome }} · {{ original.data_criacao|date:"d/m/Y H:i" }}</strong>
+            <p>{{ original.descricao|truncatechars:240 }}</p>
+        </div>
+        <span>Prioridade <strong>{{ original.prioridade|default:"Não definida" }}</strong></span>
+    </section>
     {% if pontos %}{% include "mapa.html" %}{% endif %}
     {% include "admin/core/denuncia/encaminhamento.html" %}
     <div class="atendimento">
         {% if form_status %}
-        <form class="transicao" enctype="multipart/form-data" method="post" action="{% url 'admin:core_denuncia_status' original.pk %}">
+        <form id="atualizar" class="transicao" enctype="multipart/form-data" method="post" action="{% url 'admin:core_denuncia_status' original.pk %}">
             {% csrf_token %}
             <h2>Atualizar status</h2>
             {{ form_status.as_div }}
             <button type="submit" class="button">Registrar mudança</button>
         </form>
         {% endif %}
-        <section class="linha-tempo">
+        <section class="linha-tempo" id="historico-atendimento" tabindex="-1">
             <h2>Histórico de atendimento</h2>
             <ol>
                 {% for evento in eventos %}

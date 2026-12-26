@@ -86,3 +86,32 @@
     .filtros-territorio div:nth-child(n+3) { flex-basis: 45%; }
     .filtros-territorio button { flex: 1; }
 }
+
+.faixa-status { display: flex; gap: 2px; margin: 22px 0 12px; height: 16px; }
+.faixa-status span { background: var(--cor); border-radius: 2px; }
+.distribuicao-status dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--linha);
+}
+.distribuicao-status dt { overflow-wrap: anywhere; font-weight: 500; }
+.distribuicao-status dt::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 9px;
+    background: var(--cor);
+    border-radius: 2px;
+}
+.distribuicao-status dd { white-space: nowrap; }
+.distribuicao-status dd strong { display: inline-block; min-width: 4ch; margin-right: 12px; }
+.colunas { min-width: max-content; }
+.colunas div { flex-basis: 32px; }
+.colunas div:hover { background-color: color-mix(in srgb, var(--destaque) 8%, transparent); }
+@media (min-width: 1100px) and (max-width: 1299px) {
+    .dupla { grid-template-columns: minmax(0,1fr); }
+}

@@ -1,10 +1,8 @@
 {% extends "admin/base_site.html" %}
 {% load static l10n %}
-{% block nav-sidebar %}{% endblock %}
 {% block bodyclass %}{{ block.super }} app-core model-denuncia territorial{% endblock %}
 {% block responsive %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
     <link rel="stylesheet" href="{% static 'core/territorio.css' %}">
     {% if calor %}
         <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
@@ -71,7 +69,25 @@
                 </div>
             </div>
         </section>
-        {% include 'admin/core/denuncia/barras.html' with titulo='Status atual' linhas=dados.situacoes %}
+        <section class="quadro distribuicao-status">
+            <h2>Status atual</h2>
+            {% if dados.situacoes %}
+            <p>Participação aproximada do total filtrado</p>
+            <div class="faixa-status" aria-hidden="true">
+                {% for item in dados.situacoes %}
+                <span data-status="{{ item.nome }}" style="flex-grow:{{ item.total|unlocalize }}"></span>
+                {% endfor %}
+            </div>
+            <dl>
+                {% for item in dados.situacoes %}
+                <div data-status="{{ item.nome }}">
+                    <dt>{{ item.nome|default:"Sem classificação" }}</dt>
+                    <dd><strong>{{ item.total }}</strong> {% widthratio item.total r.total 100 %}%</dd>
+                </div>
+                {% endfor %}
+            </dl>
+            {% else %}<p>Sem registros</p>{% endif %}
+        </section>
     </div>
     <section class="quadro" id="municipios">
         <div class="titulo-recorte">

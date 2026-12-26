@@ -1,0 +1,8 @@
+{% extends "admin/base_site.html" %}
+{% load static atendimento %}
+{% block responsive %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
+    <link rel="stylesheet" href="{% static 'core/menu-equipe.css' %}">
+{% endblock %}
+{% block nav-sidebar %}{% menu_equipe %}{% endblock %}

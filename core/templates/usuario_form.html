@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao.html' %}
 {% block titulo %}{% if editando %}Editar usuário{% else %}Novo usuário{% endif %} | Denúncias{% endblock %}
 {% block conteudo %}
 <nav class="voltar-rn" aria-label="Voltar à lista"><a href="{% url 'usuario_lista' %}">← Usuários</a></nav>
