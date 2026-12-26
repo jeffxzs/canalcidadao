@@ -136,7 +136,7 @@ Antes de atualizar o serviço web e a rotina de alertas, configure no ambiente d
 
 1. O órgão responsável aprova finalidades, destinatários, canal de atendimento, prazos para registros, anexos, logs e cópias. Registre a decisão, o responsável e a data da próxima revisão. O aviso publicado em `/privacidade/` informa os critérios. A configuração não executa exclusões.
 2. Confira os links no cadastro e na denúncia. Faça uma denúncia anônima autenticado com uma conta de teste. Confira a ausência de vínculo na área do cidadão e a consulta por protocolo. O protocolo também permite avaliação e pedido de reabertura nas etapas previstas. Trate-o como informação confidencial.
-3. Confira o acesso de dois operadores de municípios diferentes, inclusive às fotos e aos relatórios. Valide a triagem com cada secretaria. Revise a necessidade de CPF em perfis internos sem login e os privilégios globais. O cadastro público pede nome e e-mail, além da senha.
+3. Confira o acesso de dois operadores de municípios diferentes, inclusive às fotos e aos relatórios. Valide a triagem com cada secretaria. Confirme a ausência de CPF nos formulários e revise os privilégios globais. O cadastro público pede nome e e-mail, além da senha.
 4. Teste o preenchimento manual sem GPS ou mapa. Verifique com o órgão os provedores de CEP, mapas, hospedagem e correio. Confira os registros do proxy e da infraestrutura para evitar guardar protocolos, tokens, formulários e imagens.
 5. Em incidente, restrinja o fluxo afetado, preserve as evidências com acesso limitado, acione os responsáveis técnico e institucional e registre datas, impacto, mitigação e decisões de comunicação. Revalide permissões e recuperação antes de reabrir.
 6. Só inicie o piloto após aprovar essas decisões, testar entrega e recuperação de e-mail, monitorar a prontidão e demonstrar a restauração externa. Cadastre dados reais em base separada da demonstração.
@@ -183,6 +183,12 @@ pg_restore --exit-on-error --no-owner --no-privileges --host="$HOST_RESTAURACAO"
 ```
 
 Reaplique os privilégios do ambiente de teste, faça as conferências de integridade e teste a aplicação apontada à cópia. Registre tempo de recuperação, perda máxima tolerada e responsável. O ensaio local de restauração SQLite não valida essa rotina.
+
+## Atualização do piloto acadêmico
+
+Em base isolada de testes, confirme o destino, faça uma cópia verificada e use `python manage.py migrate --plan`. A migração 0017 separa resposta pública e justificativa interna. A 0018 cria os contadores temporários. A 0019 guarda a preferência de avisos de e-mail, desligada por padrão. A retirada da coleta do CPF não exige apagar colunas. Confira a versão das dependências, aplique `migrate`, execute `migrate --check`, colete os estáticos e reinicie o processo. Valide a consulta sem dados pessoais e o envio de avisos somente em caixa de teste.
+
+O escopo atual é uma demonstração acadêmica. Para acesso aberto, prefira a demo estática isolada. A publicação do Django com formulários graváveis exige controles próprios de acesso, exclusão e retenção. Não reutilize contas, anexos ou credenciais da homologação. Antes de um atendimento oficial, revise os avisos de piloto em todas as telas e obtenha aceite institucional.
 
 ## Piloto público com PostgreSQL
 
