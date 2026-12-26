@@ -1384,3 +1384,18 @@ code {
 .reenvio { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-block: 14px; }
 .reenvio button:disabled { background: var(--surface-2); color: var(--muted-2); cursor: not-allowed; }
 #prazo-reenvio { font-variant-numeric: tabular-nums; }
+
+.aviso-piloto {
+    margin: 0;
+    padding: 9px 18px;
+    background: var(--brand-soft);
+    color: var(--ink);
+    text-align: center;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+.aviso-piloto strong { color: var(--brand-ink); margin-inline-end: .45em; }
+@media (max-width: 560px) {
+    .aviso-piloto { text-align: start; }
+    .aviso-piloto strong { display: block; }
+}

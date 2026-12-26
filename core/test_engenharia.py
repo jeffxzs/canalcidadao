@@ -79,3 +79,50 @@ class EngenhariaTests(TestCase):
         self.assertEqual(enviar('192.0.2.3', conta='outra').status_code, 200)
         relogio.return_value = 120
         self.assertEqual(enviar('192.0.2.3').status_code, 200)
+
+    def test_gestao_nao_coleta_nem_sobrescreve_documentos(self):
+        equipe = get_user_model().objects.create_user('gestao', is_staff=True)
+        equipe.user_permissions.add(*Permission.objects.filter(
+            codename__in=['add_usuario', 'change_usuario', 'view_usuario'],
+        ))
+        sessao_global(self.client, equipe)
+        dados = dict(nome='Perfil fictício', email='teste@example.invalid',
+                     tipo_usuario='Teste', ativo='on', cpf='ignorar', senha_hash='ignorar')
+        for criar, editar in [('usuario_cadastro', 'usuario_editar'),
+                              ('admin:core_usuario_add', 'admin:core_usuario_change')]:
+            url = reverse(criar)
+            self.assertNotContains(self.client.get(url), 'name="cpf"')
+            self.assertEqual(self.client.post(url, dados).status_code, 302)
+            perfil = Usuario.objects.latest('pk')
+            self.assertEqual((perfil.cpf, perfil.senha_hash), ('', ''))
+            perfil.cpf, perfil.senha_hash = 'legado', 'anterior'
+            perfil.save()
+            url = reverse(editar, args=[perfil.pk])
+            self.assertNotContains(self.client.get(url), 'name="cpf"')
+            self.assertEqual(self.client.post(url, dict(dados, nome='Alterado')).status_code, 302)
+            perfil.refresh_from_db()
+            self.assertEqual((perfil.nome, perfil.cpf, perfil.senha_hash), ('Alterado', 'legado', 'anterior'))
+
+    def test_atalhos_de_gestao_respeitam_permissoes(self):
+        equipe = get_user_model().objects.create_user('central', is_staff=True)
+        sessao_global(self.client, equipe)
+        for recurso in ('categoria', 'bairro', 'usuario'):
+            permissao = Permission.objects.get(codename=f'view_{recurso}')
+            painel = reverse(f'admin:core_{recurso}_changelist')
+            equipe.user_permissions.add(permissao)
+            inicio = self.client.get('/')
+            self.assertContains(inicio, painel)
+            self.assertNotContains(inicio, reverse(f'{recurso}_lista'))
+            self.assertEqual(self.client.get(painel).status_code, 200)
+            self.assertEqual(self.client.get(reverse(f'{recurso}_lista')).status_code, 200)
+            equipe.user_permissions.remove(permissao)
+            self.assertNotContains(self.client.get('/'), painel)
+            self.assertEqual(self.client.get(painel).status_code, 403)
+
+    def test_piloto_identificado_antes_do_envio(self):
+        for url in ('/', reverse('cadastro'), reverse('denuncia_anonima'), reverse('login')):
+            pagina = self.client.get(url)
+            self.assertContains(pagina, 'CidadaOn')
+            self.assertContains(pagina, 'Piloto acadêmico')
+            self.assertContains(pagina, 'Use apenas dados fictícios')
+        self.assertContains(self.client.get(reverse('admin:login')), 'CidadaOn')

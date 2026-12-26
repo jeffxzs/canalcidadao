@@ -25,7 +25,7 @@ from .geografia import MALHA, ponto
 from .territorio import Filtros, densidade, indicadores
 from .relatorios import exportar
 from .atividades import Acao, registrar
-from .forms import AtualizacaoStatusForm, BairroForm, LoginAdminForm
+from .forms import AtualizacaoStatusForm, BairroForm, CategoriaForm, LoginAdminForm, UsuarioForm
 from .models import (
     AcessoMunicipal,
     RegraTriagem,
@@ -41,12 +41,12 @@ from .models import (
 admin.site.unregister(TOTPDevice)
 admin.site.login_form = LoginAdminForm
 admin.site.login_template = 'admin/login_equipe.html'
-admin.site.site_header = 'Canal Cidadão'
-admin.site.site_title = 'Canal Cidadão'
+admin.site.site_header = 'CidadaOn · Piloto acadêmico'
+admin.site.site_title = 'CidadaOn'
 admin.site.index_title = 'Administração'
 admin.site.index_template = 'admin/inicio_equipe.html'
 
-admin.site.register(Categoria)
+admin.site.register(Categoria, form=CategoriaForm)
 admin.site.register(Notificacao)
 
 
@@ -59,10 +59,8 @@ class BairroAdmin(admin.ModelAdmin):
 
 @admin.register(Usuario)
 class PerfilAdmin(admin.ModelAdmin):
-    def get_exclude(self, request, obj=None):
-        pode_editar = self.has_change_permission(request, obj) if obj else self.has_add_permission(request)
-        return ('senha_hash',) if pode_editar else ('senha_hash', 'cpf')
-
+    form = UsuarioForm
+    exclude = ('senha_hash', 'cpf')
     list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
 
     def has_change_permission(self, request, obj=None):
@@ -250,8 +248,11 @@ class DenunciaAdmin(admin.ModelAdmin):
         if form.is_valid():
             dados = form.cleaned_data
             with transaction.atomic():
+                # Reconfira o acesso após validar a foto. A transferência pode manter o status.
+                visiveis = self.get_queryset(request).filter(pk=denuncia.pk)
                 alteradas = Denuncia.objects.filter(
-                    pk=denuncia.pk, status=dados['anterior'],
+                    pk=denuncia.pk, pk__in=visiveis.values('pk'), status=dados['anterior'],
+                    secretaria_id=denuncia.secretaria_id, bairro_id=denuncia.bairro_id,
                 ).update(status=dados['status'], avaliacao=None, data_atualizacao=timezone.now())
                 if alteradas:
                     registrar(request.user.pk, Acao.STATUS, 'core.denuncia', denuncia.pk)
@@ -272,7 +273,10 @@ class DenunciaAdmin(admin.ModelAdmin):
             if alteradas:
                 messages.success(request, 'Status atualizado e registrado no histórico.')
             else:
-                messages.warning(request, 'O status já mudou. Confira o histórico antes de atualizar.')
+                if not visiveis.exists():
+                    messages.warning(request, 'A denúncia não está mais na sua fila.')
+                    return redirect('admin:core_denuncia_changelist')
+                messages.warning(request, 'O atendimento mudou. Confira o histórico antes de atualizar.')
         else:
             for erros in form.errors.values():
                 messages.error(request, ' '.join(erros))

@@ -1,4 +1,5 @@
 from io import BytesIO
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -21,6 +22,35 @@ class RetornoTests(TestCase):
             categoria=Categoria.objects.create(nome='Obras'), descricao='Sigilo', endereco='Via reservada')
         self.detalhe = reverse('minha_denuncia', args=[self.d.pk])
         self.client.force_login(self.conta)
+
+    def test_retomada_apos_expiracao_sem_expor_o_relato(self):
+        with patch('django.core.signing.time.time', return_value=1000):
+            chave = self.client.get(self.detalhe).context['chave_retorno']
+        resposta = self.client.post(reverse('retorno'), {'chave': chave, 'acao': 'avaliar', 'nota': 5})
+        self.assertContains(resposta, reverse('denuncia_consulta'), status_code=400)
+        self.assertContains(resposta, reverse('minhas_denuncias'), status_code=400)
+        self.assertIn('no-store', resposta['Cache-Control'])
+        for valor in (chave, str(self.d.protocolo), self.d.descricao, self.d.endereco):
+            self.assertNotContains(resposta, valor, status_code=400)
+        self.assertFalse(self.d.avaliacoes.exists())
+
+    def test_retomada_apos_avaliacao_duplicada(self):
+        chave = self.client.get(self.detalhe).context['chave_retorno']
+        dados = {'chave': chave, 'acao': 'avaliar', 'nota': 4}
+        self.client.post(reverse('retorno'), dados)
+        resposta = self.client.post(reverse('retorno'), dados)
+        self.assertContains(resposta, self.detalhe, status_code=409)
+        self.assertEqual(self.d.avaliacoes.count(), 1)
+
+    def test_retomada_anonima_nao_revela_identificadores(self):
+        Denuncia.objects.filter(pk=self.d.pk).update(anonima=True, usuario=None)
+        consulta = reverse('denuncia_consulta')
+        chave = self.client.post(consulta, {'protocolo': self.d.protocolo}).context['chave_retorno']
+        Denuncia.objects.filter(pk=self.d.pk).update(status='Em análise')
+        resposta = self.client.post(reverse('retorno'), {'chave': chave, 'acao': 'avaliar', 'nota': 5})
+        self.assertContains(resposta, consulta, status_code=409)
+        for valor in (self.detalhe, str(self.d.protocolo), chave, self.d.descricao):
+            self.assertNotContains(resposta, valor, status_code=409)
 
     def test_nota_unica_e_reabertura(self):
         acao = reverse('retorno')

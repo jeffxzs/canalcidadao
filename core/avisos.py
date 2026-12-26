@@ -29,7 +29,7 @@ def enviar_aviso(evento, using):
         return
     url = f"https://{settings.ALLOWED_HOSTS[0]}{reverse('minhas_denuncias')}"
     try:
-        enviado = send_mail('Atualização no Canal Cidadão',
+        enviado = send_mail('Atualização no CidadaOn',
                             f'Você tem uma atualização. Entre no portal para consultar: {url}',
                             None, [email])
     except (OSError, SMTPException):

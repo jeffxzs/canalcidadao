@@ -1,8 +1,8 @@
 # Conferência de acessibilidade do piloto
 
-No Chromium automatizado, início, entrada, cadastro, registro anônimo, consulta, transparência e privacidade ocuparam 680 px de largura com janela de 680 × 400 nos temas claro e escuro, sem rolagem horizontal na raiz. Essa largura simula o espaço disponível em 1360 × 800 com ampliação de 200%. Não substitui o zoom real.
+No Chromium isolado, o zoom foi ajustado com chrome.tabs.setZoom e confirmado em 2,0 por chrome.tabs.getZoom. Em janela de 1360 px, a largura interna passou a 680 px, com devicePixelRatio 2. Nas sete páginas públicas (início, login, cadastro, registro anônimo, consulta, transparência e privacidade), nos temas claro e escuro, a largura do documento foi igual à da janela e Tab seguido de Enter transferiu o foco ao conteúdo. Conferência visual do início feita nas duas cores.
 
-O foco automático do login levava o primeiro Tab à senha. Após a correção, o primeiro Tab chegou ao atalho #conteudo nas sete páginas, em ambos os temas. A suíte também confirma que Enter transfere o foco ao conteúdo da entrada.
+O Playwright repete os testes de foco, largura e axe nas mesmas páginas em computador e celular simulados. O zoom nativo foi conferido separadamente. Esses testes não avaliam a experiência sonora de um leitor de tela.
 
 A tabela administrativa tem controles de rolagem, foco e acesso à última coluna em computador e celular. A transparência passou de margens de 144 e 576 px para 360 px de cada lado em uma janela de 1360 px.
 

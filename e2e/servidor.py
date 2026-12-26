@@ -34,7 +34,7 @@ def main():
         )
         settings.configure(**configuracao)
         django.setup()
-        from core.models import Bairro, Categoria, Denuncia, Secretaria
+        from core.models import AcessoMunicipal, Bairro, Categoria, Denuncia, Secretaria
         from core.apoio_testes import sessao_equipe, sessao_global
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Permission
@@ -78,6 +78,14 @@ def main():
         local = Client()
         sessao_equipe(local, leitor)
         (arquivos / 'obras').write_text(local.session.session_key)
+        agente = get_user_model().objects.create_user('atendente-natal', is_staff=True)
+        agente.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='core', codename__in=['view_denuncia', 'atualizar_status'],
+        ))
+        AcessoMunicipal.objects.create(conta=agente, municipio='Natal')
+        atendimento = Client()
+        sessao_equipe(atendimento, agente)
+        (arquivos / 'atendente').write_text(atendimento.session.session_key)
         for perfil in ['celular', 'desktop']:
             transferivel = Denuncia.objects.create(
                 bairro=bairro, categoria=categoria, descricao='Transferência de teste ' + perfil,

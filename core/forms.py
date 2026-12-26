@@ -100,7 +100,6 @@ class UsuarioForm(forms.ModelForm):
         fields = [
             'nome',
             'email',
-            'cpf',
             'tipo_usuario',
             'ativo'
         ]
@@ -152,6 +151,13 @@ class RegistroDenunciaForm(forms.ModelForm):
         return limpar_foto(self.cleaned_data['foto'], 'foto-da-ocorrencia')
 
 
+class _SaidaFoto(BytesIO):
+    def write(self, dados):
+        if self.tell() + len(dados) > RegistroDenunciaForm.LIMITE_FOTO_BYTES:
+            raise forms.ValidationError('Selecione uma foto menor para enviar.')
+        return super().write(dados)
+
+
 def limpar_foto(arquivo, nome):
     if arquivo is None:
         return None
@@ -166,11 +172,16 @@ def limpar_foto(arquivo, nome):
                 raise forms.ValidationError('Selecione uma foto estática.')
 
             formato = imagem.format
-            orientada = ImageOps.exif_transpose(imagem)
+            if formato == 'PNG':
+                imagem.verify()
+
+        # verify() consome o PNG. Reabrir o mesmo upload antes de decodificar.
+        arquivo.seek(0)
+        with Image.open(arquivo, formats=(formato,)) as imagem:
+            ImageOps.exif_transpose(imagem, in_place=True)
             modo = 'RGB' if formato == 'JPEG' else 'RGBA'
-            limpa = Image.new(modo, orientada.size)
-            limpa.paste(orientada.convert(modo))
-            with BytesIO() as saida:
+            with imagem.convert(modo) as limpa, _SaidaFoto() as saida:
+                limpa.info.clear()
                 limpa.save(saida, format=formato, optimize=True)
                 conteudo = saida.getvalue()
     except Image.DecompressionBombError as erro:

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -81,3 +83,32 @@ class EscopoTests(TestCase):
         sessao_equipe(self.client, get_user_model().objects.create_superuser('central'))
         self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 3)
         self.assertEqual(self.client.get(reverse('admin:core_acessomunicipal_add')).status_code, 200)
+
+    def test_troca_de_secretaria_durante_validacao_cancela_atualizacao(self):
+        from .forms import AtualizacaoStatusForm
+
+        self.s.servidores.add(self.user)
+        caso = self.casos[0]
+        destino = Secretaria.objects.create(municipio='Natal', nome='Outra', prazo_dias=2)
+        validar = AtualizacaoStatusForm.clean
+
+        def transferir(form):
+            dados = validar(form)
+            Denuncia.objects.filter(pk=caso.pk).update(secretaria=destino)
+            return dados
+
+        with patch.object(AtualizacaoStatusForm, 'clean', transferir):
+            self.client.post(reverse('admin:core_denuncia_status', args=[caso.pk]), {
+                'anterior': 'Recebida', 'status': 'Em análise', 'justificativa': 'Teste',
+            })
+        caso.refresh_from_db()
+        self.assertEqual(caso.secretaria, destino)
+        self.assertEqual(caso.status, 'Recebida')
+        self.assertFalse(caso.historicos.exists())
+
+    def test_setor_nao_concede_acesso_fora_do_municipio(self):
+        self.s.servidores.add(self.user)
+        # Simula um vínculo antigo inconsistente sem alterar dados do operador.
+        Denuncia.objects.filter(pk=self.casos[-1].pk).update(secretaria=self.s)
+        self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 1)
+        self.assertEqual(self.client.get(self.painel).context['dados']['resumo']['total'], 1)

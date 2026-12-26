@@ -1,6 +1,10 @@
-# Canal Cidadão
+# CidadaOn
 
-Projeto feito com Django para organizar informações relacionadas a denúncias da comunidade.
+Canal de atendimento e participação cidadã desenvolvido com Django no IFRN, Campus Canguaretama.
+
+**Piloto acadêmico.** Use apenas dados fictícios. Nenhum registro vai para a prefeitura. Para apresentação aberta, prefira a demonstração estática com dados de exemplo. O servidor Django grava os envios, inclusive texto e fotos. O aviso na interface não impede o envio de dados reais.
+
+A escolha da licença geral permanece com os autores e o IFRN. As licenças das fontes e bibliotecas de terceiros continuam nos seus diretórios.
 
 ## Documentação
 
@@ -8,11 +12,12 @@ Projeto feito com Django para organizar informações relacionadas a denúncias 
 - [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
 - [Operação e restauração](docs/operacao.md)
 - [Ensaio de hospedagem, e-mail e recuperação](docs/operacao.md#homologação-local-com-https-e-correio-de-teste)
+- [Piloto acadêmico local, testes e pacote para hospedagem](docs/piloto/estatico.md)
 - [Demonstração com dados fictícios](https://gleidsonxsz.github.io/cidadaon-demo/)
 
 ## Funcionalidades
 
-O Canal Cidadão atende Goianinha, Canguaretama e Natal, no Rio Grande do Norte. O piloto usa dados fictícios.
+O CidadaOn simula o atendimento em Goianinha, Canguaretama e Natal, no Rio Grande do Norte. O piloto usa dados fictícios.
 
 **Para quem mora na cidade.** Registre uma denúncia anônima sem login, escolha o bairro e a categoria e descreva o problema. A foto e a localização pelo mapa são opcionais. Guarde o protocolo em sigilo para consultar o andamento. Com uma conta confirmada, use “Minhas denúncias” para acompanhar os registros identificados.
 
@@ -80,12 +85,16 @@ os cookies e a entrega de e-mail no ambiente de homologação.
 
 O HSTS inicial dura 300 segundos e vale apenas para o domínio acessado.
 Os avisos W005 e W021 ficam pendentes até a validação dos subdomínios e da
-política de longo prazo para pré-carregamento. As notificações ao cidadão
-continuam dentro do site.
+política de longo prazo para pré-carregamento. As notificações ficam no portal.
+Em “Minhas denúncias”, o titular pode ativar ou desativar avisos por e-mail.
+O aviso opcional leva ao primeiro domínio de DJANGO_ALLOWED_HOSTS e não inclui o relato.
+Confira o endereço do portal antes de habilitar o correio.
 
 ## Privacidade e permissões das denúncias
 
-O relato aceita até 5.000 caracteres. Cada pedido de registro ou resolução aceita no máximo uma foto. O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta por protocolo mostra o status de denúncias anônimas e permite avaliar ou reabrir uma resolução. Mantenha o protocolo em sigilo.
+O relato aceita até 5.000 caracteres. Cada pedido de registro ou resolução aceita no máximo uma foto. O envio anônimo aceita uma foto opcional e não associa a conta conectada. O banco rejeita o vínculo de uma denúncia anônima com um usuário. O painel bloqueia a edição do vínculo e da modalidade após o cadastro. A consulta por protocolo mostra status, categoria, datas e respostas públicas da equipe. A justificativa interna não deve aparecer. O titular do protocolo pode avaliar ou pedir reabertura após a resolução. Guarde também o QR Code em sigilo. Ele contém o protocolo e é gerado localmente.
+
+Os formulários de gestão não coletam CPF. Os valores antigos permanecem no banco até decisão sobre sua [retirada](docs/retirada-cpf.md). Os atalhos da equipe usam o painel. As [rotas próprias](docs/gestao-cadastros.md) continuam disponíveis para avaliação acadêmica.
 
 Para contas de equipe com acesso ao admin, configure os grupos conforme a função.
 
@@ -107,8 +116,11 @@ Com o ambiente virtual ativo, instale as versões utilizadas com
 uma base temporária para ensaiar a configuração de implantação. O workflow
 em `.github/workflows/qualidade.yml` executa esse roteiro em push e pull request.
 
-Em produção, cada processo contabiliza POSTs por origem e rota a cada minuto
-em cache local. Os valores iniciais em `canalcidadao/common.py` são 15 por login,
+O [Ruff](docs/ruff.md) verifica regras mínimas na CI. Instale a versão indicada no guia e execute `ruff check .`.
+
+O perfil de produção limita POSTs por origem e rota em janelas de um minuto.
+No PostgreSQL os contadores são compartilhados entre processos. No SQLite são locais.
+Os dois logins compartilham ainda o limite de 10 envios por identificador por minuto. Os valores iniciais em `canalcidadao/common.py` são 15 por login,
 5 cadastros, 10 por tipo de envio e 30 consultas. O retorno 429 inclui Retry-After.
 No desenvolvimento os limites ficam desativados. O identificador do formulário
 vale duas horas. O protocolo de acompanhamento não usa esse prazo.
@@ -195,7 +207,7 @@ SMTP e HTTPS, valide a entrega em homologação e omita caminhos de redefiniçã
 dos logs HTTP, inclusive no proxy. O envio é síncrono e pode causar diferenças
 de tempo de resposta. A confirmação exibida não comprova entrega de e-mail.
 As cotas por minuto em produção são 5 pedidos de recuperação, 10 confirmações
-e 10 alterações por origem e processo.
+e 10 alterações por origem.
 
 ## Disponibilidade
 
@@ -217,7 +229,7 @@ de identificação, status, histórico e conteúdo binário de anexo.
 
 Cadastros novos recebem um código de oito dígitos. Confirme no navegador em
 que iniciou o pedido, em até dez minutos. Após cinco códigos incorretos ou
-expiração, refaça o cadastro. Um novo envio na mesma sessão substitui o anterior.
+expiração, refaça o cadastro. O reenvio admite duas tentativas por cadastro pendente com intervalo de 60 segundos. Um novo código enviado com sucesso substitui o anterior sem renovar a validade ou o número de tentativas. O mesmo fluxo de confirmação atende e-mails já cadastrados, mas o titular recebe um aviso, sem novo código.
 A conta só é criada após confirmar. Os cidadãos existentes permanecem como
 estavam, sem confirmação retroativa. O envio anônimo não exige conta.
 
@@ -396,7 +408,7 @@ A página pública `/transparencia/` apresenta totais municipais desde o início
 
 ## Operação e homologação
 
-O [guia operacional](docs/operacao.md) descreve a migração 0016, os avisos diários por escopo, a validação de SMTP sem envio, backups com restauração automática, o monitoramento do último snapshot e as unidades opcionais do systemd. O código não instala serviços nem habilita envios sozinho.
+O [guia operacional](docs/operacao.md) descreve as reservas diárias (0016), as mudanças 0017 a 0019, os avisos diários por escopo, a validação de SMTP sem envio, backups com restauração automática, o monitoramento do último snapshot e as unidades opcionais do systemd. O código não instala serviços nem habilita envios sozinho.
 
 Para medir localmente o painel, relatórios, gravações simultâneas e restauração em um banco descartável, execute `python -m scripts.ensaio_operacional` com o ambiente virtual ativo.
 
