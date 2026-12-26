@@ -460,3 +460,52 @@ test('retorno inválido oferece nova consulta sem carregar o protocolo', async (
   await voltar.click();
   await expect(page).toHaveURL(/\/denuncias\/consultar\/$/);
 });
+
+test('cidadão e equipe acompanham o mesmo atendimento com foto e resposta pública', async (
+  { page, browser, baseURL }, info
+) => {
+  const descricao = 'Coleta pendente ' + info.project.name;
+  const endereco = 'Rua reservada';
+  await page.goto('/denuncias/anonima/');
+  await page.getByLabel('Descrição da ocorrência').fill(descricao);
+  await page.getByLabel('Endereço da ocorrência').fill(endereco);
+  await page.getByLabel('Bairro').selectOption({ label: 'Tirol · Natal' });
+  await page.getByLabel('Categoria').selectOption({ label: 'Limpeza' });
+  const foto = await page.locator('h1').screenshot();
+  await page.getByLabel('Foto da ocorrência').setInputFiles({
+    name: 'privada.png', mimeType: 'image/png', buffer: foto,
+  });
+  await page.getByRole('button', { name: 'Enviar denúncia' }).click();
+  const protocolo = await page.locator('main code').innerText();
+  const agente = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  try {
+    await agente.route('**/*', route => new URL(route.request().url()).origin === baseURL
+      ? route.continue() : route.abort());
+    const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/atendente', 'utf8');
+    await agente.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+    const painel = await agente.newPage();
+    await painel.goto('/admin/core/denuncia/?q=' + encodeURIComponent(descricao));
+    const linha = painel.locator('#result_list tbody tr').filter({ hasText: descricao });
+    await linha.locator('th a').first().click();
+    await expect(painel.locator('main')).toContainText(endereco);
+    await expect(painel.locator('a[href*="/foto/"]')).toHaveCount(0);
+    const formulario = painel.locator('.transicao');
+    await formulario.getByLabel('Novo status').selectOption('Resolvida');
+    await formulario.getByLabel('Justificativa interna').fill('Nota restrita da equipe');
+    await formulario.getByLabel('Resposta ao cidadão').fill('Coleta concluída.');
+    await formulario.getByRole('button', { name: 'Registrar mudança' }).click();
+    await expect(painel.locator('.linha-tempo').filter({ hasText: 'Histórico de atendimento' })).toContainText('Nota restrita da equipe');
+  } finally {
+    await agente.close();
+  }
+  await page.getByRole('link', { name: 'Acompanhar pelo protocolo' }).click();
+  await page.getByLabel('Protocolo').fill(protocolo);
+  await page.getByRole('button', { name: 'Consultar andamento' }).click();
+  await expect(page.locator('.resultado')).toContainText('Resolvida');
+  await expect(page.locator('.resposta-equipe')).toContainText('Coleta concluída.');
+  expect(page.url()).not.toContain(protocolo);
+  for (const privado of [descricao, endereco, 'Nota restrita da equipe', 'foto-da-ocorrencia.png']) {
+    await expect(page.locator('main')).not.toContainText(privado);
+  }
+  await expect(page.locator('main a[href*="/foto/"]')).toHaveCount(0);
+});
