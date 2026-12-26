@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.db import transaction
 from django.db.models import Avg, Count, Q
-from django.http import FileResponse, HttpResponse, HttpResponseBadRequest
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -36,6 +36,16 @@ def contexto_retorno(denuncia):
     return {'chave_retorno': chave, 'pode_avaliar': denuncia.avaliacao is None, 'motivos': MOTIVOS}
 
 
+def erro_retorno(request, aviso, denuncia=None, status=400):
+    return render(request, 'erro_retorno.html', {
+        'codigo': status,
+        'titulo': 'Não foi possível registrar seu retorno',
+        'aviso': aviso,
+        'detalhe': denuncia.pk if denuncia and not denuncia.anonima else None,
+        'oferecer_conta': denuncia is None and hasattr(request.user, 'perfil_cidadao'),
+    }, status=status)
+
+
 @never_cache
 @require_POST
 @sensitive_post_parameters()
@@ -44,7 +54,7 @@ def retorno(request):
     try:
         pk, versao, anonima = signing.loads(request.POST.get('chave', ''), salt=SALT, max_age=900)
     except signing.BadSignature:
-        return HttpResponseBadRequest('Consulte a denúncia novamente para continuar.')
+        return erro_retorno(request, 'O link expirou ou é inválido. Consulte o atendimento novamente.')
     registros = Denuncia.objects.select_for_update().filter(anonima=anonima)
     if anonima:
         registros = registros.filter(usuario__isnull=True)
@@ -54,21 +64,21 @@ def retorno(request):
         registros = registros.none()
     denuncia = get_object_or_404(registros, pk=pk)
     if denuncia.status != Denuncia.Status.RESOLVIDA or versao != ciclo(denuncia):
-        return HttpResponse('O atendimento mudou. Consulte a denúncia novamente.', status=409)
+        return erro_retorno(request, 'O atendimento mudou. Confira a situação atual.', denuncia, status=409)
     acao = request.POST.get('acao')
     if acao == 'avaliar':
         nota = request.POST.get('nota')
         if nota not in ('1', '2', '3', '4', '5'):
-            return HttpResponseBadRequest('Selecione uma nota de 1 a 5.')
+            return erro_retorno(request, 'Selecione uma nota de 1 a 5.', denuncia)
         if denuncia.avaliacao is not None:
-            return HttpResponse('Esta resolução já foi avaliada.', status=409)
+            return erro_retorno(request, 'Esta resolução já foi avaliada.', denuncia, status=409)
         denuncia.avaliacoes.create(ciclo=versao, nota=int(nota))
         Denuncia.objects.filter(pk=pk).update(avaliacao=int(nota))
         mensagem = 'Avaliação registrada. Obrigado pelo retorno.'
     elif acao == 'reabrir':
         motivo = MOTIVOS.get(request.POST.get('motivo'))
         if not motivo:
-            return HttpResponseBadRequest('Selecione o motivo da reabertura.')
+            return erro_retorno(request, 'Selecione o motivo da reabertura.', denuncia)
         Denuncia.objects.filter(pk=pk).update(status=Denuncia.Status.ANALISE, avaliacao=None, data_atualizacao=timezone.now())
         denuncia.historicos.create(
             status_antigo=Denuncia.Status.RESOLVIDA, status_novo=Denuncia.Status.ANALISE, usuario_alteracao_id=denuncia.usuario_id,
@@ -76,7 +86,7 @@ def retorno(request):
         )
         mensagem = 'Denúncia reaberta e enviada para análise.'
     else:
-        return HttpResponseBadRequest('Ação inválida.')
+        return erro_retorno(request, 'Ação inválida.', denuncia)
     messages.success(request, mensagem)
     if anonima:
         return redirect('denuncia_consulta')

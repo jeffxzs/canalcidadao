@@ -1,0 +1,11 @@
+{% extends "erro.html" %}
+{% block acoes %}
+    {% if detalhe %}
+        <a class="botao botao--primario" href="{% url 'minha_denuncia' detalhe %}">Voltar à denúncia</a>
+    {% else %}
+        <a class="botao botao--primario" href="{% url 'denuncia_consulta' %}">Consultar pelo protocolo</a>
+        {% if oferecer_conta %}
+            <p><a href="{% url 'minhas_denuncias' %}">Minhas denúncias</a></p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

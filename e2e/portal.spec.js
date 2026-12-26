@@ -440,3 +440,23 @@ test('entrada preserva o atalho para conteúdo antes dos campos', async ({ page 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 });
+
+test('retorno inválido oferece nova consulta sem carregar o protocolo', async ({ page }) => {
+  await page.goto('/denuncias/consultar/');
+  const resposta = page.waitForResponse(r => r.url().endsWith('/denuncias/retorno/'));
+  await page.locator('main input[name="csrfmiddlewaretoken"]').first().evaluate(token => {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/denuncias/retorno/';
+    form.append(token.cloneNode());
+    document.body.append(form);
+    form.submit();
+  });
+  expect((await resposta).status()).toBe(400);
+  const voltar = page.getByRole('link', { name: 'Consultar pelo protocolo' });
+  await expect(voltar).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+  await verificar(page);
+  await voltar.click();
+  await expect(page).toHaveURL(/\/denuncias\/consultar\/$/);
+});

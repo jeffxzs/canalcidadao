@@ -19,7 +19,9 @@
             {% include 'litoral.html' %}
         </header>
         <p>{{ aviso }}</p>
+        {% block acoes %}
         <a class="botao botao--primario" href="{% url 'inicial' %}">Voltar ao início</a>
+        {% endblock %}
     </div>
 </main>
 </body>
