@@ -433,7 +433,7 @@ def usuario_cadastro(request):
 @somente_equipe('core.change_usuario')
 @transaction.atomic
 def usuario_editar(request, pk):
-    obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
+    obj = get_object_or_404(Usuario.objects.defer('cpf', 'senha_hash'), pk=pk, conta__isnull=True)
     form = UsuarioForm(request.POST or None, instance=obj)
     if form.is_valid():
         form.save()
@@ -445,7 +445,7 @@ def usuario_editar(request, pk):
 @somente_equipe('core.delete_usuario')
 @transaction.atomic
 def usuario_remover(request, pk):
-    obj = get_object_or_404(Usuario, pk=pk, conta__isnull=True)
+    obj = get_object_or_404(Usuario.objects.defer('cpf', 'senha_hash'), pk=pk, conta__isnull=True)
     if request.method == 'POST':
         try:
             obj.delete()

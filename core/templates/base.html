@@ -1,4 +1,4 @@
-{% load static %}
+{% load static atendimento %}
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="sistema">
 <head>
@@ -22,7 +22,8 @@
                     CidadaOn
                 </a>
                 {% if user.is_authenticated %}
-                    {% if user.perfil_cidadao %}
+                    {% possui_perfil user as tem_perfil %}
+                    {% if tem_perfil %}
                         <a class="topo__link" href="{% url 'minhas_denuncias' %}">Minhas denúncias</a>
                     {% endif %}
                     {% if not modo_anonimo %}<span class="topo__usuario">Olá, {{ user.get_full_name|default:user.username }}</span>{% endif %}
