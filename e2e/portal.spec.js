@@ -556,3 +556,17 @@ test('identidade da equipe também cobre os módulos de cadastro', async ({ cont
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
   }
 });
+
+test('menu da equipe respeita permissões e acompanha a página', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  for (const path of ['/admin/', '/admin/core/categoria/', '/admin/core/denuncia/territorio/', '/bairros/']) {
+    await page.goto(path);
+    const menu = page.getByRole('navigation', { name: 'Menu da equipe' });
+    await expect(menu).toBeVisible({ timeout: 1500 });
+    if (page.viewportSize().width < 1000) await menu.locator('summary').click();
+    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', path);
+    await expect(menu.locator('[href="/admin/auth/user/"]')).toHaveCount(0);
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  }
+});

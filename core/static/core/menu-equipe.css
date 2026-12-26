@@ -1,0 +1,46 @@
+.menu-equipe {
+    box-sizing: border-box;
+    background: #073f40;
+    color: white;
+    font: 500 .875rem/1.4 Inter, system-ui, sans-serif;
+    min-width: 0;
+}
+.menu-equipe details { padding: 0 12px; }
+.menu-equipe details[open] { padding-bottom: 22px; }
+.menu-equipe summary, .menu-equipe a {
+    box-sizing: border-box;
+    padding: 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+}
+.menu-equipe summary { font-weight: 650; min-height: 44px; }
+.menu-equipe strong {
+    display: block;
+    margin: 18px 12px 6px;
+    color: #a7d8cf;
+    font-size: .76rem;
+    font-weight: 550;
+}
+.menu-equipe a:any-link {
+    display: block;
+    color: white;
+    text-decoration: none;
+}
+@media (hover:hover) {
+    .menu-equipe :is(a:any-link, summary):hover { background: #115955; }
+}
+.menu-equipe a[aria-current]:any-link { background: #ffca65; color: #073f40; font-weight: 700; }
+.menu-equipe :is(a, summary):focus-visible { outline: 3px solid white; outline-offset: 2px; }
+@media (min-width: 1100px) {
+    .menu-equipe { flex: 0 0 222px; }
+    .menu-equipe details { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; box-sizing: border-box; }
+    .menu-equipe:not(:has([open])) { flex-basis: 180px; }
+    body:has(> .menu-equipe) { display: grid; grid-template-columns: 222px minmax(0,1fr); align-content: start; }
+    body > .menu-equipe ~ .conteudo { width: 100%; min-width: 0; }
+    body:has(> .menu-equipe) > :is(header, footer) { grid-column: 1/-1; }
+}
+@media (max-width: 1099px) {
+    #main:has(> .menu-equipe) { flex-direction: column; }
+    .menu-equipe :is(summary, a) { min-height: 44px; }
+}

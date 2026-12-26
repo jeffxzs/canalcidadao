@@ -112,3 +112,10 @@ class EscopoTests(TestCase):
         Denuncia.objects.filter(pk=self.casos[-1].pk).update(secretaria=self.s)
         self.assertEqual(self.client.get(self.lista).context['cl'].result_count, 1)
         self.assertEqual(self.client.get(self.painel).context['dados']['resumo']['total'], 1)
+
+    def test_menu_municipal_nao_oferece_administracao_global(self):
+        resposta = self.client.get(self.painel)
+        self.assertContains(resposta, 'Menu da equipe')
+        self.assertContains(resposta, 'aria-current="page"')
+        self.assertNotContains(resposta, reverse('admin:core_secretaria_changelist'))
+        self.assertNotContains(resposta, reverse('bairro_lista'))

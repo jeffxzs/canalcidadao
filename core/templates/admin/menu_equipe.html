@@ -1,0 +1,15 @@
+{% load static %}
+<nav class="menu-equipe" aria-label="Menu da equipe">
+    <details>
+        <summary>Menu da equipe</summary>
+        {% for titulo, links in grupos %}
+            {% if links %}
+                <strong>{{ titulo }}</strong>
+                {% for nome, url in links %}
+                    <a href="{{ url }}"{% if caminho == url %} aria-current="page"{% endif %}>{{ nome }}</a>
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    </details>
+</nav>
+<script src="{% static 'core/menu-equipe.js' %}" defer></script>

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titulo %}CidadaOn{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'core/style.css' %}">
+    {% block estilos_gestao %}{% endblock %}
     {# Applies the saved theme before the page draws; keep it blocking (no defer) #}
     <script src="{% static 'core/app.js' %}"></script>
 </head>
@@ -51,6 +52,7 @@
         </div>
     </header>
     <p class="aviso-piloto"><strong>Piloto acadêmico</strong> Use apenas dados fictícios. Nenhum registro é enviado à prefeitura.</p>
+    {% block menu_gestao %}{% endblock %}
     <main id="conteudo" class="conteudo" tabindex="-1">
         {% if messages %}
         {# Flash messages, colored by their level (success, warning, error) #}
