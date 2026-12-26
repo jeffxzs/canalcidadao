@@ -44,15 +44,16 @@ def menu_equipe(context):
         ])
     grupos = [('Atendimento', trabalho)]
     if geral:
-        grupos.append(('Cadastros', [
+        grupos.append(('Cadastros rápidos', [
             (nome, reverse(tipo + '_lista'))
             for tipo, nome in [('bairro', 'Bairros'), ('categoria', 'Categorias'), ('usuario', 'Perfis')]
             if conta.has_perm('core.view_' + tipo)
         ]))
+        rotulos = {'Usuario': 'Perfis de cidadãos', 'Notificacao': 'Notificações', 'User': 'Contas de acesso'}
         apps = context.get('available_apps')
         for app in apps if apps is not None else admin.site.get_app_list(request):
             grupos.append((app['name'], [
-                (modelo['name'], modelo['admin_url']) for modelo in app['models']
+                (rotulos.get(modelo['object_name'], modelo['name']), modelo['admin_url']) for modelo in app['models']
                 if modelo['admin_url'] and modelo['object_name'] != 'Denuncia'
             ]))
     return {'grupos': grupos, 'caminho': request.path}

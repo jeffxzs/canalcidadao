@@ -333,7 +333,7 @@ body.dashboard #content {
 
 /* Cadastros, permissões e auditoria usam a mesma escala do atendimento. */
 #main > .content { min-width: 0; }
-#content > h1 {
+#content .titles > h1 {
     font: 700 clamp(1.5rem, 2.4vw, 2rem)/1.16 var(--titulo);
     letter-spacing: -.035em;
     color: var(--tinta);
@@ -394,3 +394,16 @@ body.dashboard #content {
 .model-denuncia .transicao textarea { height: 6.5rem; min-height: 5rem; resize: vertical; }
 .model-denuncia .encaminhamento p:last-child { margin-bottom: 0; }
 .model-denuncia .form-row textarea { width: min(100%, 48rem); height: 8rem; resize: vertical; }
+
+.model-denuncia.change-list #content .object-tools {
+    float: none;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 12px;
+}
+.model-denuncia.change-list #content .object-tools:empty { display: none; }
+@media (min-width: 1100px) {
+    .resumo-denuncias dl { grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); }
+    .resumo-denuncias dl > div { padding-inline: 8px; }
+}
+.model-denuncia.change-list #content .titles-and-tools { display: block; }

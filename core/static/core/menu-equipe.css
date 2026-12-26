@@ -22,7 +22,7 @@
     font-size: .76rem;
     font-weight: 550;
 }
-.menu-equipe a:any-link {
+.menu-equipe details a:any-link {
     display: block;
     color: white;
     text-decoration: none;
@@ -38,7 +38,7 @@
     .menu-equipe:not(:has([open])) { flex-basis: 180px; }
     body:has(> .menu-equipe) { display: grid; grid-template-columns: 222px minmax(0,1fr); align-content: start; }
     body > .menu-equipe ~ .conteudo { width: 100%; min-width: 0; }
-    body:has(> .menu-equipe) > :is(header, footer) { grid-column: 1/-1; }
+    body:has(> .menu-equipe) > :is(header, .aviso-piloto, footer) { grid-column: 1/-1; }
 }
 @media (max-width: 1099px) {
     #main:has(> .menu-equipe) { flex-direction: column; }
