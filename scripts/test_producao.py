@@ -11,14 +11,25 @@ class ProducaoTests(unittest.TestCase):
     def test_perfil_publico(self):
         with TemporaryDirectory() as pasta:
             ca = Path(pasta, 'ca.pem')
-            ca.write_text('teste')
+            subprocess.run([
+                'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+                '-subj', '/CN=Teste', '-keyout', str(Path(pasta, 'teste.key')), '-out', str(ca),
+            ], check=True, capture_output=True)
+            invalida = Path(pasta, 'invalida.pem')
+            invalida.write_text('arquivo sem certificado')
             env = dict(DJANGO_SECRET_KEY='abcdef123456' * 6, DJANGO_ALLOWED_HOSTS='portal.municipio.gov.br',
                        CIDADAON_RESPONSAVEL='Equipe municipal', CIDADAON_CONTATO='ti@municipio.gov.br',
                        CIDADAON_RETENCAO='Prazo aprovado', SMTP_HOST='smtp.municipio.gov.br',
                        DEFAULT_FROM_EMAIL='avisos@municipio.gov.br', DJANGO_DB_ENGINE='postgresql',
                        PGHOST='db.municipio.gov.br', PGUSER='portal', PGDATABASE='portal',
                        PGPASSWORD='teste', PGSSLROOTCERT=str(ca), DJANGO_TRUST_PROXY='1')
-            for mudanca in [{}, {'DJANGO_TRUST_PROXY': '0'}, {'DJANGO_ALLOWED_HOSTS': 'teste.example'},
+            for mudanca in [{}, {'PGSSLROOTCERT': str(invalida)},
+                            {'DJANGO_ALLOWED_HOSTS': 'portal.example.org'},
+                            {'DEFAULT_FROM_EMAIL': 'equipe@teste.example.net'},
+                            {'SMTP_HOST': 'smtp.example.com'},
+                            {'SMTP_HOST': 'https://smtp.municipio.gov.br'},
+                            {'SMTP_HOST': '127.0.0.2'},
+                            {'DJANGO_TRUST_PROXY': '0'}, {'DJANGO_ALLOWED_HOSTS': 'teste.example'},
                             {'CIDADAON_CONTATO': 'teste@example.invalid'}, {'PGSSLROOTCERT': str(ca)+'x'},
                             {'DJANGO_DB_ENGINE': 'sqlite', 'DJANGO_DB_PATH': '/tmp/test.sqlite3'}]:
                 with self.subTest(mudanca=mudanca):

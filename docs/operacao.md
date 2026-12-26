@@ -194,6 +194,8 @@ O escopo atual é uma demonstração acadêmica. Para acesso aberto, prefira a d
 
 ### Antes da abertura
 
+O perfil público tenta carregar o certificado de confiança do PostgreSQL antes de iniciar. Também recusa subdomínios de example.org, example.com e example.net nos endereços do portal e do correio. Informe SMTP_HOST sem protocolo nem porta. A verificação local não substitui a conexão com o banco, a validação do domínio nem a confirmação de recebimento de uma mensagem no destino.
+
 1. Defina um responsável pelo atendimento, prazo de guarda, descarte inclusive das cópias, tratamento de fotos, canais de contato e resposta a incidentes. Registre o aceite do órgão e os acessos por município e secretaria. Use dados fictícios até o aceite.
 2. Prepare uma base nova, separada da homologação. Use contas distintas para aplicação, migração e leitura de backup. Instale as dependências de `deploy/requirements.txt` e `deploy/requirements-postgresql.txt` na mesma venv. Revise as versões e avisos de segurança antes de liberar.
 3. Configure as variáveis da [operação](#postgresql) e do README em arquivo privado do servidor. Use `DJANGO_SETTINGS_MODULE=canalcidadao.publico` nos comandos de implantação. Deixe essa variável fora de aplicacao.env para preservar a escolha das unidades systemd. Configure `DJANGO_TRUST_PROXY=1` somente com Gunicorn em loopback e o Caddy do projeto como único ingresso direto. Restrinja o acesso local à porta 8010. Não adicione CDN sem rever o tratamento do IP. O perfil rejeita SQLite, CA ausente e alguns endereços de exemplo. Confirme domínio, DNS, certificado, remetente e destinatários manualmente.
