@@ -38,3 +38,7 @@ HTTPS local respondeu 200 na página inicial, saúde, prontidão, CSS e fonte. O
 Na revisão de 5e21685, scripts/verificar.sh e scripts/ensaio_postgres.sh registraram 156 aprovações e uma exclusão por banco. A disputa de escrita roda só em PostgreSQL e a cópia física só em SQLite. A restauração em outro cluster local recuperou 49 bairros, 300 denúncias, 225 eventos e 30 fotos. Ruff passou nas regras mínimas. O npm test registrou 66 aprovações. O [ensaio de acessibilidade](acessibilidade-piloto.md) complementa a automação. Faltam avaliação humana com leitor de tela e aparelho físico.
 
 A equipe e os docentes ainda precisam decidir se as rotas acadêmicas redundantes devem permanecer. Os autores e a instituição devem confirmar a licença antes de conceder direitos de reutilização. A publicação da demonstração e a autorização para receber denúncias reais são decisões separadas.
+
+## Atualização do controle 07 na etapa 3
+
+O ensaio PostgreSQL de `core/test_concorrencia_envio.py` sincroniza duas conexões imediatamente antes da inserção. Os dois pedidos usam o mesmo formulário identificado com foto e uma regra de triagem ativa. Ambos retornaram a mesma página de acompanhamento. A base registrou uma denúncia, uma foto, um encaminhamento e uma notificação interna para o titular. O cenário complementa o teste de mudança de status simultânea. Ele não mede capacidade de carga nem entrega SMTP externa.
