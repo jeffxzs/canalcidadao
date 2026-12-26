@@ -25,6 +25,11 @@ for (const tema of ['claro', 'escuro']) {
       await expect(botao).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
       await expect(page.locator('h1')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('main')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
       await verificar(page);
     });
   }
