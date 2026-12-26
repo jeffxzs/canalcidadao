@@ -4,7 +4,6 @@
 {% block bodyclass %}{{ block.super }} app-core model-denuncia territorial{% endblock %}
 {% block responsive %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'core/painel.css' %}">
     <link rel="stylesheet" href="{% static 'core/territorio.css' %}">
     {% if calor %}
         <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">

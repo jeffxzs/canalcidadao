@@ -546,3 +546,13 @@ for (const tema of ['claro', 'escuro']) {
     await verificar(page);
   });
 }
+
+test('identidade da equipe também cobre os módulos de cadastro', async ({ context, page, baseURL }) => {
+  const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
+  await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
+  for (const path of ['/admin/core/categoria/', '/admin/core/bairro/']) {
+    expect((await page.goto(path)).status()).toBe(200);
+    await expect(page.locator('#header')).toHaveCSS('background-color', 'rgb(7, 63, 64)', { timeout: 1000 });
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
+  }
+});
