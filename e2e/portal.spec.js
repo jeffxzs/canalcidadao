@@ -210,6 +210,7 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
   const value = fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/equipe', 'utf8');
   await context.addCookies([{ name: 'sessionid', value, url: baseURL }]);
   await page.goto('/admin/core/denuncia/territorio/');
+  await expect(page.locator('.distribuicao-status')).toContainText('do total', { timeout: 1000 });
   await verificar(page);
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize().width);
   await page.emulateMedia({ colorScheme: 'dark' });
