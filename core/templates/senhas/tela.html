@@ -19,7 +19,7 @@
             </form>
         {% endif %}
     {% endif %}
-    {% if user.is_authenticated and user.perfil_cidadao %}
+    {% if user.is_authenticated and tem_perfil %}
         <a href="{% url 'minhas_denuncias' %}">Voltar às minhas denúncias</a>
     {% else %}
         <a href="{% url 'login' %}">Voltar para entrar</a>

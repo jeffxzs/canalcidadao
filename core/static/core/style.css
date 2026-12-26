@@ -487,9 +487,9 @@ code {
 .formulario input:focus-visible,
 .formulario select:focus-visible,
 .formulario textarea:focus-visible {
-    outline: 3px solid var(--brand-soft);
+    outline: 3px solid var(--brand);
     border-color: var(--brand);
-    outline-offset: 0;
+    outline-offset: 2px;
 }
 
 .formulario p:has(> input[type="checkbox"]) {

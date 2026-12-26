@@ -1,5 +1,7 @@
 # CidadaOn
 
+**Versão acadêmica 1.0.0** — [Notas da versão](CHANGELOG.md) e [resultados da homologação](docs/homologacao-1.0.md).
+
 Canal de atendimento e participação cidadã desenvolvido com Django no IFRN, Campus Canguaretama.
 
 **Piloto acadêmico.** Use apenas dados fictícios. Nenhum registro vai para a prefeitura. Para apresentação aberta, prefira a demonstração estática com dados de exemplo. O servidor Django grava os envios, inclusive texto e fotos. O aviso na interface não impede o envio de dados reais.
@@ -34,7 +36,7 @@ As capturas abaixo foram feitas no Django com uma base descartável. A demonstra
 ## Como executar
 
 1. Ative um ambiente virtual com Python 3.12 ou superior.
-2. Na pasta do projeto, rode `python -m pip install -r requirements.txt`.
+2. Na pasta do projeto, rode `python -m pip install -r requirements.lock -r requirements.txt`.
 3. Crie as tabelas do banco de dados:
 
    ```powershell

@@ -15,7 +15,7 @@
 
 {# Main citizen actions as large cards #}
 <ul class="acoes-inicio">
-    {% if user.perfil_cidadao %}
+    {% if tem_perfil %}
         <li>
             <a class="acao acao--principal" href="{% url 'denuncia_identificada' %}">
                 <span class="acao__icone" aria-hidden="true">
@@ -27,7 +27,7 @@
         </li>
     {% endif %}
     <li>
-        <a class="acao{% if not user.perfil_cidadao %} acao--principal{% endif %}" href="{% url 'denuncia_anonima' %}">
+        <a class="acao{% if not tem_perfil %} acao--principal{% endif %}" href="{% url 'denuncia_anonima' %}">
             <span class="acao__icone" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>
             </span>

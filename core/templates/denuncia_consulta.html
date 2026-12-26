@@ -35,7 +35,7 @@
             <button class="botao botao--primario" type="submit">Consultar andamento</button>
         </form>
         <p class="auth__rodape">Fez o registro com uma conta?
-            {% if user.perfil_cidadao %}<a href="{% url 'minhas_denuncias' %}">Ver minhas denúncias</a>
+            {% if tem_perfil %}<a href="{% url 'minhas_denuncias' %}">Ver minhas denúncias</a>
             {% else %}<a href="{% url 'login' %}">Entrar na conta</a>{% endif %}
         </p>
     </div>

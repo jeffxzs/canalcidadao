@@ -509,3 +509,40 @@ test('cidadão e equipe acompanham o mesmo atendimento com foto e resposta públ
   }
   await expect(page.locator('main a[href*="/foto/"]')).toHaveCount(0);
 });
+
+for (const tema of ['claro', 'escuro']) {
+  test('consulta por teclado com foco contrastante e erro associado em tema ' + tema, async ({ page }) => {
+    await page.goto('/denuncias/consultar/');
+    await page.getByRole('button', { name: 'Tema ' + tema }).click();
+    const protocolo = page.getByRole('textbox', { name: 'Protocolo' });
+    await protocolo.focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Consultar andamento' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(protocolo).toBeFocused();
+    const contraste = await protocolo.evaluate(campo => {
+      const luminancia = cor => {
+        const [r, g, b] = cor.match(/\d+/g).slice(0, 3).map(n => {
+          const v = Number(n) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const estilo = getComputedStyle(campo);
+      if (estilo.outlineStyle === 'none' || parseFloat(estilo.outlineWidth) < 2) return 0;
+      let fundo = campo.parentElement;
+      while (fundo.parentElement && getComputedStyle(fundo).backgroundColor === 'rgba(0, 0, 0, 0)') {
+        fundo = fundo.parentElement;
+      }
+      const a = luminancia(estilo.outlineColor);
+      const b = luminancia(getComputedStyle(fundo).backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    expect(contraste).toBeGreaterThanOrEqual(3);
+    await page.keyboard.type('codigo-invalido');
+    await page.keyboard.press('Enter');
+    await expect(protocolo).toHaveAttribute('aria-invalid', 'true');
+    await expect(protocolo).toHaveAccessibleDescription(/Informe um protocolo válido/);
+    await verificar(page);
+  });
+}

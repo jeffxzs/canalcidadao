@@ -63,6 +63,9 @@ class PerfilAdmin(admin.ModelAdmin):
     exclude = ('senha_hash', 'cpf')
     list_display = ('nome', 'email', 'tipo_usuario', 'ativo')
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer(*self.exclude)
+
     def has_change_permission(self, request, obj=None):
         return super().has_change_permission(request, obj) and not (obj and obj.conta_id)
 

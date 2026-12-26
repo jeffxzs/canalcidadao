@@ -12,3 +12,9 @@ A tabela administrativa tem controles de rolagem, foco e acesso à última colun
 - Em cada tema, usar Tab, Shift+Tab, Enter e Escape sem mouse. Percorrer registro, erros, comprovante, consulta, filtros e tabela até a data. Conferir foco visível e ausência de armadilhas.
 - Com Orca no Fedora, conferir título, regiões, rótulos, erros, status e alternativas ao mapa. Usar dados fictícios.
 - Repetir com zoom real de 200% e em celular. Conferir contraste de texto, foco, erros e botões em ambos os temas. Registrar navegador, leitor, rota, passos, resultado observado e esperado.
+
+## Revisão de 26/12/2026
+
+Na consulta por protocolo, o contraste do contorno de foco com o fundo era de aproximadamente 1,13 no tema claro e 1,24 no escuro. O contorno agora usa a cor principal do tema, com espessura de 3 px e afastamento de 2 px. Em computador e celular simulados, o Playwright exige contraste de pelo menos 3 para esse contorno, percorre campo e botão com Tab e Shift+Tab, envia um código inválido por Enter e verifica a associação do erro ao campo pela descrição acessível. O axe também examina esse estado.
+
+O ensaio do Chromium a 200% foi repetido nas sete rotas em ambos os temas. Em 14 de 14 combinações, a largura do documento ficou em 680 pixels CSS para uma janela de 1360 pixels e o atalho de teclado moveu o foco ao conteúdo. O teste de descrição acessível não ouviu a fala do Orca. O ensaio em aparelho físico e a avaliação humana continuam pendentes.
