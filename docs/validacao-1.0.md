@@ -1,5 +1,7 @@
 # CidadaOn 1.0 · decisão de liberação
 
+**26/12/2026** — [Resultado da homologação acadêmica](homologacao-1.0.md). A liberação se limita a dados fictícios.
+
 **Etapa 1 · 25/12/2026** — [Revisão do piloto acadêmico e 14 controles](revisao-piloto-academico.md). Os registros abaixo são históricos.
 
 **Manter a homologação com dados fictícios. Adiar a abertura para denúncias reais.** O ensaio local passou. Ainda faltam evidências no servidor de destino e decisões do órgão responsável.

@@ -8,7 +8,7 @@ O projeto reúne as disciplinas de Projeto de Desenvolvimento de Software e Prog
 
 ## Histórico de integração
 
-A tabela cobre os sete primeiros PRs. Consulte o histórico Git para alterações posteriores.
+A tabela cobre os PRs integrados até o fechamento acadêmico. As [notas da versão 1.0.0](../CHANGELOG.md) detalham os ajustes posteriores ao PR 13.
 
 | PR | Merge | Entrega |
 |---|---|---|
@@ -19,6 +19,12 @@ A tabela cobre os sete primeiros PRs. Consulte o histórico Git para alteraçõe
 | 5 | fd82604 | Operação, cópias, alertas e homologação |
 | 6 | 388ec7a | Início com cobertura municipal, ponte do RN, navegação móvel e teste |
 | 7 | ebffbe5 | Portal, fila de atendimento, indicadores territoriais e ensaio operacional |
+| 8 | be2bc67 | Estabilização da versão 1.0 |
+| 9 | f9d3d9f | Homologação em PostgreSQL |
+| 10 | 351d953 | Validação da versão 1.0 |
+| 11 | 036670c | Preparação para implantação |
+| 12 | ca0bb3b | Plano de melhorias e interfaces |
+| 13 | 3c761fc | Privacidade, escopo municipal e atendimento completo |
 
 Na preparação da versão 1.0, consulte o [manual de operação](operacao.md#privacidade-e-liberação). O serviço exige três configurações públicas de privacidade. Atualize o ambiente antes de reiniciar. As rotinas de cópia SQLite não cobrem PostgreSQL.
 
