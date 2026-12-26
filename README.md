@@ -12,6 +12,7 @@ A escolha da licença geral permanece com os autores e o IFRN. As licenças das 
 - [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
 - [Operação e restauração](docs/operacao.md)
 - [Ensaio de hospedagem, e-mail e recuperação](docs/operacao.md#homologação-local-com-https-e-correio-de-teste)
+- [Piloto acadêmico local, testes e pacote para hospedagem](docs/piloto/estatico.md)
 - [Demonstração com dados fictícios](https://gleidsonxsz.github.io/cidadaon-demo/)
 
 ## Funcionalidades
