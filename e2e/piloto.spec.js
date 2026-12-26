@@ -46,3 +46,16 @@ test('piloto isolado com exemplos, atendimento e reinício', async ({ page }) =>
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', /connect-src 'none'/);
   expect(inesperados).toEqual([]);
 });
+
+test('histórico legível em tela estreita nos dois temas', async ({ page }) => {
+  await page.setViewportSize({width: 320, height: 740});
+  await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname, '../piloto/index.html')).href + '#caso/RN-003');
+  for (const tema of ['claro', 'escuro']) {
+    await page.getByRole('button', { name: 'Tema ' + tema }).click();
+    expect(await page.locator('#reset').evaluate(el => el.offsetHeight)).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('ol [aria-current="step"]')).toHaveText('Resolvida');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+  await page.getByText('Reabrir denúncia').click();
+  await expect(page.locator('ol [aria-current="step"]')).toHaveText('Reaberta · Em análise');
+});

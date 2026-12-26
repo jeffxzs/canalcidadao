@@ -17,13 +17,17 @@ function card(c,staff){
  let action='';
  if(staff && c.step<2) action=button(c.step?'Marcar como resolvida':'Iniciar análise');
  if(!staff && c.step===2 && !c.rating) action='<label>Nota do atendimento<select name="nota">'+options([5,4,3,2,1])+'</select></label>'+button('Avaliar')+'<button class="botao" name="reabrir">Reabrir denúncia</button>';
- return '<form class="cartao" data-case="'+c.id+'"><strong>'+c.id+' · '+states[c.step]+'</strong><h2>'+c.category+' em '+c.city+'</h2><p>Secretaria de '+departments[c.category]+'</p>'+(staff?'<p>'+esc(c.location)+'</p><p>'+esc(c.description)+'</p>':'')+'<p>Histórico</p><ul>'+c.history.map(s=>'<li>'+s+'</li>').join('')+'</ul>'+(c.rating?'<p>Nota registrada · '+c.rating+'/5</p>':'')+action+'</form>';
+ const history = c.history.map((status, i) => {
+   const current = i === c.history.length - 1 ? ' aria-current="step"' : '';
+   return '<li' + current + '>' + status + '</li>';
+ }).join('');
+ return '<form class="cartao" data-case="'+c.id+'"><strong>'+c.id+' · '+states[c.step]+'</strong><h2>'+c.category+' em '+c.city+'</h2><p>Secretaria de '+departments[c.category]+'</p>'+(staff?'<p>'+esc(c.location)+'</p><p>'+esc(c.description)+'</p>':'')+'<h3>Histórico</h3><ol class="historico">'+history+'</ol>'+(c.rating?'<p>Nota registrada · '+c.rating+'/5</p>':'')+action+'</form>';
 }
 function render(){
  const [route,id]=location.hash.slice(1).split('/');
  const c=cases.find(v=>v.id===id);
  if(route==='registrar'){
- screen('Registrar denúncia anônima','<form class="cartao" id="nova"><p>Escolha o município e a categoria. A descrição e o endereço são fictícios.</p><label>Município<select name="city">'+options(cities)+'</select></label><label>Categoria<select name="category">'+options(Object.keys(departments))+'</select></label><label>Endereço fictício<select name="location">'+options(initial().map(c=>c.location))+'</select></label><p id="descricao"></p>'+button('Enviar denúncia de teste')+'</form>');
+ screen('Registrar denúncia anônima','<form class="cartao" id="nova"><p>Escolha o município e a categoria. A descrição e o endereço são fictícios.</p><label>Município<select name="city">'+options(cities)+'</select></label><label>Categoria<select name="category">'+options(Object.keys(departments))+'</select></label><label>Endereço fictício<select name="location">'+options(initial().map(c=>c.location))+'</select></label><p id="descricao" aria-live="polite"></p>'+button('Enviar denúncia de teste')+'</form>');
  updateDescription();
  }else if(route==='recibo'  && c){
  screen('Denúncia de teste registrada','<div class="cartao"><p>Protocolo de demonstração</p><code>'+c.id+'</code><p>Use este código nesta aba para acompanhar o atendimento. O caso só existe nesta simulação.</p>'+link('caso/'+c.id,'Acompanhar pelo protocolo')+link('equipe','Simular atendimento')+'</div>');
