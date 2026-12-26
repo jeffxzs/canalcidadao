@@ -154,7 +154,9 @@ def configurar():
 
     gerenciar('migrate', '--noinput')
     gerenciar('collectstatic', '--noinput', '--verbosity', '0')
-    if not (PASTA / 'populado').exists() and sql('SELECT count(*) FROM denuncia') == '0' and sql('SELECT count(*) FROM categoria') == '0':
+    if not (PASTA / 'populado').exists() and sql(
+        'SELECT NOT EXISTS (SELECT FROM denuncia) AND NOT EXISTS (SELECT FROM categoria)'
+    ) == 't':
         gerenciar('shell', '-c', 'from scripts.amostra_equipe import criar_amostra; criar_amostra()')
         (PASTA / 'populado').touch()
     sql("""CREATE SCHEMA IF NOT EXISTS acompanhamento;
