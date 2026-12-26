@@ -154,8 +154,8 @@ def configurar():
 
     gerenciar('migrate', '--noinput')
     gerenciar('collectstatic', '--noinput', '--verbosity', '0')
-    if sql('SELECT count(*) FROM denuncia') == '0' and not (PASTA / 'populado').exists():
-        gerenciar('shell', '-c', 'from django.db import transaction; from scripts.ensaio_operacional import popular; transaction.atomic(popular)(300)')
+    if not (PASTA / 'populado').exists() and sql('SELECT count(*) FROM denuncia') == '0' and sql('SELECT count(*) FROM categoria') == '0':
+        gerenciar('shell', '-c', 'from scripts.amostra_equipe import criar_amostra; criar_amostra()')
         (PASTA / 'populado').touch()
     sql("""CREATE SCHEMA IF NOT EXISTS acompanhamento;
         CREATE OR REPLACE VIEW acompanhamento.fila AS
