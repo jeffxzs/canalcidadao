@@ -31,6 +31,10 @@ https://github.com/cloudflare/security-audit-skill · revisão registrada b76cf1
 
 Strix (https://github.com/usestrix/strix) foi considerado para uma futura homologação. Não consta como instalado ou executado nesta entrega. A WWV Biblioteca foi pesquisada como opção visual. Não há integração MCP configurada no projeto. Não são dependências do sistema.
 
+### Cérebro Doug Demarco
+
+Pacote de skills de terceiros para texto, posicionamento, oferta e divulgação, recebido fora do repositório e instalado no perfil do Codex de quem desenvolve. As regras, os arquivos canônicos do CidadaOn e o passo a passo estão em [docs/cerebro/README.md](cerebro/README.md). É opcional, não é dependência do Django e nenhuma entrega de divulgação serve como prova de uso real.
+
 ### Ferramentas e comunicação
 
 - Fedora, VS Code, Git Graph e exploradores SQLite foram referências do ambiente de trabalho. Extensões, login e configurações globais não fazem parte da aplicação. Não presumir que estejam ativos em outra máquina.
