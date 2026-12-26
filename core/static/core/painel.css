@@ -370,3 +370,27 @@ body.dashboard #content {
     #content .object-tools a { min-height: 44px; box-sizing: border-box; padding-block: 11px; }
     .change-form .form-row { padding: 12px; }
 }
+
+.relato-equipe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 24px;
+    background: var(--papel);
+    padding: 16px 20px;
+    border-left: 4px solid #dca134;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+.relato-equipe div { flex: 1 1 26rem; min-width: 0; }
+.relato-equipe p { margin: 6px 0 0; line-height: 1.55; max-width: 75ch; }
+.relato-equipe span strong { color: var(--destaque); }
+.detalhe-rn nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.detalhe-rn nav { margin-top: 6px; }
+.model-denuncia :is(#destino, #historico-atendimento, #atualizar, #denuncia_form) { scroll-margin-top: 18px; }
+.model-denuncia :target { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.model-denuncia .atendimento { align-items: start; }
+.model-denuncia .atendimento > * { padding: clamp(14px, 1.45vw, 20px); overflow-wrap: anywhere; }
+.model-denuncia .transicao textarea { height: 6.5rem; min-height: 5rem; resize: vertical; }
+.model-denuncia .encaminhamento p:last-child { margin-bottom: 0; }
+.model-denuncia .form-row textarea { width: min(100%, 48rem); height: 8rem; resize: vertical; }

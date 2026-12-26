@@ -233,7 +233,12 @@ test('inteligência territorial filtra, exibe calor e exporta', async ({ context
 test('encaminha e transfere a denúncia mantendo o histórico', async ({ context, page, baseURL }, info) => {
   const ler = nome => fs.readFileSync(process.env.CIDADAON_TEST_MAIL + '/' + nome, 'utf8');
   await context.addCookies([{ name: 'sessionid', value: ler('equipe'), url: baseURL }]);
+  // A ficha abre no contexto do relato antes de qualquer ação.
   await page.goto('/admin/core/denuncia/' + ler(info.project.name) + '/change/');
+  const secoes = page.getByRole("navigation", { name: "Seções da denúncia" });
+  await expect(secoes).toBeVisible({ timeout: 1000 });
+  await secoes.getByText("Histórico").click();
+  await expect(page.locator("#historico-atendimento")).toBeInViewport();
   const painel = page.locator('.encaminhamento');
   for (const secretaria of ['Obras', 'Serviços urbanos']) {
     await painel.getByLabel('Secretaria de destino').selectOption({ label: secretaria + ' · Natal' });
