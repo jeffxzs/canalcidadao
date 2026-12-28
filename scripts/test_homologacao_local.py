@@ -30,3 +30,15 @@ class PainelTests(unittest.TestCase):
             self.assertIn('pendente', texto)
             acompanhar_copia(ultima, proxima)
             self.assertEqual(backup.call_count, 1)
+
+
+class AmbienteTests(unittest.TestCase):
+    def test_ambiente_da_equipe_fixa_banco_local(self):
+        from scripts.homologacao_local import ambiente_local
+        with patch('pathlib.Path.read_text', return_value='teste'), patch.dict(
+            'os.environ', PGHOST='externo', PGDATABASE='outro', PGPORT='5432', PGSERVICE='externo'
+        ):
+            env = ambiente_local()
+        self.assertEqual((env['PGHOST'], env['PGPORT'], env['PGDATABASE']),
+                         ('127.0.0.1', '25489', 'cidadaon_teste'))
+        self.assertNotIn('PGSERVICE', env)
