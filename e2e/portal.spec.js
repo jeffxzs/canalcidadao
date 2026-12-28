@@ -325,6 +325,7 @@ test('transferência revoga a consulta da secretaria com sessão aberta', async 
 
 test('início apresenta cobertura e mantém os dois caminhos em telas estreitas', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Registro e consulta de denúncias' })).toBeVisible({ timeout: 1200 });
   const principal = page.getByRole('main');
   for (const cidade of ['Natal', 'Goianinha', 'Canguaretama']) {
     await expect(principal).toContainText(cidade, { timeout: 2000 });

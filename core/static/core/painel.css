@@ -72,7 +72,7 @@ body.login #container { width: min(94%, 28rem); min-width: 0; margin-top: 5vh; b
 .faixa-rn {
     background: #073f40;
     color: #e1f2ec;
-    padding: clamp(20px, 2.4vw, 36px);
+    padding: 18px 22px;
     margin-bottom: 21px;
     border-radius: 4px;
     display: flex;
@@ -89,9 +89,9 @@ body.login #container { width: min(94%, 28rem); min-width: 0; margin-top: 5vh; b
     margin: 0;
     color: white;
     letter-spacing: -.05em;
-    font: 700 clamp(1.85rem, 3.6vw, 3.15rem)/1.08 var(--titulo);
+    font: 700 clamp(1.65rem, 2.5vw, 2.25rem)/1.08 var(--titulo);
 }
-.faixa-rn h1 em { font: italic 1.06em/1 Georgia, serif; color: #ffca65; letter-spacing: -.035em; }
+.faixa-rn h1 em { font: inherit; color: inherit; letter-spacing: -.035em; }
 #content .faixa-rn p { margin: 0 0 11px; font-size: .88rem; color: #bce4db; }
 .faixa-rn svg {
     position: absolute;
@@ -102,7 +102,7 @@ body.login #container { width: min(94%, 28rem); min-width: 0; margin-top: 5vh; b
     z-index: -1;
 }
 .faixa-rn .litoral { width: min(31%, 300px); }
-.faixa-rn nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; }
+.faixa-rn nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
 .faixa-rn a:link, .faixa-rn a:visited { color: #fff; font-weight: 600; text-underline-offset: 4px; }
 .faixa-rn a:hover { text-decoration: underline; }
 .faixa-rn .atalhos-rn { gap: 10px; }

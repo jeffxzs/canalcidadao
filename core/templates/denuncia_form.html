@@ -7,7 +7,6 @@
             <p class="localidade">{{ municipios|join:' · ' }} / RN</p>
             <h1>Registrar denúncia <em>{% if perfil %}com minha conta{% else %}anônima{% endif %}</em></h1>
         </div>
-        {% include 'paisagem_rn.html' %}
     </header>
     {% if perfil %}
     <p>Esta denúncia ficará vinculada à sua conta. Se preferir, <a href="{% url 'denuncia_anonima' %}">envie de forma anônima</a>.</p>
