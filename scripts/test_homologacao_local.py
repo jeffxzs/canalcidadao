@@ -42,3 +42,13 @@ class AmbienteTests(unittest.TestCase):
         self.assertEqual((env['PGHOST'], env['PGPORT'], env['PGDATABASE']),
                          ('127.0.0.1', '25489', 'cidadaon_teste'))
         self.assertNotIn('PGSERVICE', env)
+
+
+class ServidorTests(unittest.TestCase):
+    def test_diagnostico_exige_escuta_local_em_todas_as_portas(self):
+        from scripts.verificar_servidor import conferir_portas
+        linhas = [f'LISTEN 0 100 127.0.0.1:{porta} 0.0.0.0:*' for porta in (25489, 18443, 18010, 15889)]
+        conferir_portas(linhas)
+        for caso in (linhas[1:], linhas + ['LISTEN 0 100 [::]:25489 [::]:*']):
+            with self.assertRaises(RuntimeError):
+                conferir_portas(caso)
