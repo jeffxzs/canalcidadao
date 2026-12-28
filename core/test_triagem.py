@@ -109,3 +109,30 @@ class TriagemTests(TestCase):
         Denuncia.objects.filter(pk=d.pk).update(status='Arquivada')
         self.assertEqual(self.client.post(url, dict(dados, responsavel=self.conta.pk)).status_code, 400)
         self.assertFalse(d.atribuicoes.exists())
+
+    def test_fila_critica_so_mostra_pendencias_vencidas_sem_responsavel(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        d = self.enviar()
+        sessao_global(self.client, self.conta)
+        lista = reverse('admin:core_denuncia_changelist')
+
+        def total():
+            return self.client.get(lista, {'atribuicao': 'criticas'}).context['cl'].result_count
+
+        self.assertEqual(total(), 0)
+        casos = Denuncia.objects.filter(pk=d.pk)
+        casos.update(prazo=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(total(), 1)
+        casos.update(responsavel=self.conta)
+        self.assertEqual(total(), 0)
+        casos.update(responsavel=None, status='Resolvida')
+        self.assertEqual(total(), 0)
+
+    def test_lista_nao_carrega_dados_reservados_da_ficha(self):
+        self.enviar()
+        sessao_global(self.client, self.conta)
+        resposta = self.client.get(reverse('admin:core_denuncia_changelist'))
+        registro = resposta.context['cl'].result_list[0]
+        self.assertTrue({'usuario_id', 'endereco', 'latitude', 'longitude'} <= registro.get_deferred_fields())

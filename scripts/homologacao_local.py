@@ -130,15 +130,10 @@ https://localhost:18443 {
 ''')
 
 
-def configurar():
+def ambiente_local():
     senha = (PASTA / 'senha').read_text()
-    if not sql("SELECT 1 FROM pg_roles WHERE rolname='portal'", 'postgres'):
-        sql(f"CREATE ROLE portal LOGIN PASSWORD '{senha}'", 'postgres')
-    if not sql("SELECT 1 FROM pg_roles WHERE rolname='painel'", 'postgres'):
-        sql('CREATE ROLE painel LOGIN', 'postgres')
-    if not sql("SELECT 1 FROM pg_database WHERE datname='cidadaon_teste'", 'postgres'):
-        executar('createdb', '-O', 'portal', BANCO)
-    env = dict(os.environ, DJANGO_SETTINGS_MODULE='scripts.config_local_rn', DJANGO_DB_ENGINE='postgresql',
+    base = {k: v for k, v in os.environ.items() if not k.startswith('PG')}
+    env = dict(base, PGPORT='25489', DJANGO_SETTINGS_MODULE='scripts.config_local_rn', DJANGO_DB_ENGINE='postgresql',
                DJANGO_SECRET_KEY=(PASTA / 'django').read_text(), DJANGO_ALLOWED_HOSTS='local.example.org',
                DJANGO_TRUST_PROXY='1', CIDADAON_STATIC_TESTE=str(PASTA / 'static'),
                PGHOST='127.0.0.1', PGDATABASE=BANCO, PGUSER='portal', PGPASSWORD=senha,
@@ -148,6 +143,19 @@ def configurar():
                DEFAULT_FROM_EMAIL='portal@example.invalid', CIDADAON_EMAIL_TESTE='destino@example.invalid')
     for var in ('SMTP_USER', 'SMTP_PASSWORD', 'CIDADAON_ALERTAS', 'GUNICORN_CMD_ARGS'):
         env.pop(var, None)
+
+    return env
+
+
+def configurar():
+    senha = (PASTA / 'senha').read_text()
+    if not sql("SELECT 1 FROM pg_roles WHERE rolname='portal'", 'postgres'):
+        sql(f"CREATE ROLE portal LOGIN PASSWORD '{senha}'", 'postgres')
+    if not sql("SELECT 1 FROM pg_roles WHERE rolname='painel'", 'postgres'):
+        sql('CREATE ROLE painel LOGIN', 'postgres')
+    if not sql("SELECT 1 FROM pg_database WHERE datname='cidadaon_teste'", 'postgres'):
+        executar('createdb', '-O', 'portal', BANCO)
+    env = ambiente_local()
 
     def gerenciar(*args):
         executar(sys.executable, 'manage.py', *args, env=env)

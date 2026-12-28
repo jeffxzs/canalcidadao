@@ -106,6 +106,7 @@ class FiltroResponsavel(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         return [
             ('minhas', 'Minhas em aberto'), ('livres', 'Encaminhadas sem responsável'),
+            ('criticas', 'Vencidas sem responsável'),
             ('revisar', 'Revisar vínculo da equipe'),
         ]
 
@@ -119,6 +120,8 @@ class FiltroResponsavel(admin.SimpleListFilter):
                 Q(responsavel__is_active=False) | Q(responsavel__is_staff=False) |
                 Q(secretaria__ativa=False) | ~Exists(vinculo)
             )
+        if self.value() == 'criticas':
+            return abertas.filter(responsavel__isnull=True, prazo__lte=timezone.now())
         if self.value() == 'livres':
             return abertas.filter(secretaria__isnull=False, responsavel__isnull=True)
         return queryset
@@ -127,7 +130,11 @@ class FiltroResponsavel(admin.SimpleListFilter):
 @admin.register(Denuncia)
 class DenunciaAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
-        return denuncias_visiveis(super().get_queryset(request), request.user)
+        registros = denuncias_visiveis(super().get_queryset(request), request.user)
+        if request.resolver_match and request.resolver_match.url_name == 'core_denuncia_changelist':
+            # O mapa autorizado consulta os pontos separadamente.
+            registros = registros.defer('usuario', 'endereco', 'latitude', 'longitude', 'avaliacao')
+        return registros
 
     def has_view_permission(self, request, obj=None):
         return request.user.has_perm('core.view_denuncia') or request.user.has_perm('core.change_denuncia')

@@ -20,8 +20,8 @@
     --info-bg: #E6EEFB; --info-ink: #1D4A9E;
     --ok-bg: #E3F4EA;   --ok-ink: #1A5E37;
     --err-bg: #FDECEA;  --err-ink: #A3261B;
-    --radius: 14px;
-    --radius-sm: 10px;
+    --radius: 5px;
+    --radius-sm: 4px;
     --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-display: "Space Grotesk", var(--font);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -969,40 +969,23 @@ code {
 
 /* A ponte e o cais compartilham a linha de base do título. */
 .inicio {
-    background: #073f40;
-    color: #e1f2ec;
     display: grid;
-    grid-template-columns: 1.13fr 1fr;
-    align-items: end;
-    gap: 12px;
-    padding: clamp(24px, 4vw, 58px) 0 clamp(30px, 4vw, 58px) clamp(24px, 4vw, 58px);
-    border-radius: 4px;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 24px;
+    padding: 24px 0 32px;
+    border-bottom: 3px solid var(--brand);
 }
-.inicio__cidades {
-    font-size: .875rem;
-    color: #c1ebde;
-    font-weight: 600;
-}
+.inicio__cidades { font-size: .9rem; color: var(--brand-ink); font-weight: 600; }
 .inicio h1 {
-    font: 700 clamp(2.25rem, 4.6vw, 3.85rem)/1.02 var(--font-display);
-    letter-spacing: -.055em;
-    color: white;
-    margin: 25px 0 20px;
+    font: 700 clamp(2rem, 4vw, 3.2rem)/1.09 var(--font-display);
+    letter-spacing: -.035em;
+    color: var(--ink);
+    margin: 14px 0;
     text-wrap: balance;
 }
-.inicio h1 em {
-    color: #ffca65;
-    font: italic 1.06em/1.04 Georgia, serif;
-    display: block;
-    letter-spacing: -.035em;
-}
-.inicio p:last-child { max-width: 43ch; line-height: 1.55; }
-.inicio__paisagem {
-    width: 110%;
-    color: #8ddbcc;
-    margin-bottom: 2%;
-}
+.inicio p:last-child { max-width: 54ch; line-height: 1.55; color: var(--muted-2); }
+.inicio__paisagem { width: 100%; color: var(--brand); }
 .acoes-inicio {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
@@ -1035,6 +1018,7 @@ code {
     border-radius: 50%;
     background: var(--brand-soft);
 }
+.acoes-inicio li + li { border-inline-start: 1px solid var(--line); }
 .acao--principal .acao__icone { background: var(--brand); color: var(--on-brand); }
 .acao__titulo { font: 700 1.22rem/1.22 var(--font-display); letter-spacing: -.025em; }
 .acao__texto { color: var(--muted-2); font-size: .9rem; grid-column: 2; }
@@ -1066,12 +1050,12 @@ code {
 .protocolo .botao { margin: 4px 0; }
 .protocolo [hidden] { display: none; }
 @media (max-width: 740px) {
-    .inicio { grid-template-columns: 1fr; padding: 24px 20px 10px; }
-    .inicio__paisagem { width: min(85%, 300px); justify-self: end; }
+    .inicio { grid-template-columns: 1fr; padding: 16px 0 8px; }
+    .inicio__paisagem { width: min(60%, 200px); justify-self: end; }
     .inicio h1 { margin: 16px 0; }
     .inicio__cidades { font-size: .8rem; }
     .acoes-inicio { grid-template-columns: 1fr; }
-    .acoes-inicio li + li { border-top: 1px solid var(--line); }
+    .acoes-inicio li + li { border-inline-start: 0; border-top: 1px solid var(--line); }
     .acao { padding: 19px 0; gap: 4px 10px; }
     .acao__icone { width: 38px; height: 38px; }
     .acao__titulo { font-size: 1.075rem; }
@@ -1084,7 +1068,6 @@ code {
     .protocolo { border: 1px dashed; break-inside: avoid; }
 }
 
-/* O painel azul-petróleo reúne a paisagem e a orientação de cada serviço. */
 .auth, .cais {
     --margem: clamp(24px, 4vw, 48px);
     border-radius: 4px;
@@ -1098,33 +1081,33 @@ code {
     border: 1px solid var(--line);
 }
 .auth__painel, .cais {
-    background: #073f40;
-    color: #e1f2ec;
+    background: var(--brand-soft);
+    color: var(--ink);
     overflow: hidden;
 }
 .auth__painel {
     display: flex;
     flex-direction: column;
-    padding-top: var(--margem);
+    padding-block: var(--margem);
     gap: 20px;
 }
 .auth__painel > :not(svg) { margin-inline: var(--margem); }
-.localidade { font-size: .875rem; color: #b7e3d6; font-weight: 600; }
+.localidade { font-size: .875rem; color: var(--brand-ink); font-weight: 600; }
 .auth h1, .cais h1 {
-    color: white;
+    color: var(--ink);
     font-size: clamp(2rem, 4vw, 3.3rem);
     letter-spacing: -.05em;
     line-height: 1.06;
     overflow-wrap: anywhere;
 }
 .auth h1 em, .cais h1 em {
-    color: #ffca65;
-    font: italic 1.07em/1 Georgia, serif;
+    color: var(--brand-ink);
+    font: inherit;
     letter-spacing: -.035em;
 }
 .auth h1 em { display: block; }
 .auth__descricao { max-width: 37ch; font-size: 1rem; line-height: 1.6; }
-.auth__painel svg { margin-top: auto; width: 100%; color: #8ddbcc; }
+.auth__painel svg { margin-top: auto; width: 100%; color: var(--brand); }
 .auth__painel .inicio__paisagem { margin-bottom: 28px; }
 .auth__form {
     padding: var(--margem);
@@ -1181,10 +1164,11 @@ code {
     gap: 16px;
     padding: 30px 0 30px var(--margem);
 }
+.cais:has(> div:only-child) { grid-template-columns: minmax(0, 1fr); padding-right: var(--margem); }
 .cais h1 { margin-top: 12px; font-size: clamp(2rem, 3.5vw, 2.95rem); }
 .cais .inicio__paisagem { width: 106%; margin: 0; }
-.cais a { color: #c6efe3; display: inline-block; margin-top: 16px; }
-.cais a:focus-visible { outline-color: #ffca65; }
+.cais a { color: var(--brand-ink); display: inline-block; margin-top: 16px; }
+.cais a:focus-visible { outline-color: var(--brand); }
 .cais--detalhe { display: flex; flex-direction: column; align-items: start; padding: 28px; gap: 10px; }
 .cais--detalhe h1 { margin: 0; font-size: 2rem; }
 .cais + p { margin: 20px 0; }
@@ -1211,7 +1195,7 @@ code {
     border-bottom: 1px solid var(--line-2);
     margin-bottom: 16px;
 }
-.relato legend span { font: italic 1.5rem Georgia, serif; margin-right: 8px; color: var(--brand); }
+.relato legend span { font: 600 1.1rem var(--font); margin-right: 8px; color: var(--brand); }
 .relato textarea { height: 8rem; }
 .relato input, .relato select { min-width: 0; max-width: 100%; }
 .relato .ajuda { display: block; }

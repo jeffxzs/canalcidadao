@@ -1,5 +1,7 @@
 # Operação do CidadaOn
 
+Para o ambiente acadêmico no Fedora, consulte o [servidor local](servidor-local.md).
+
 As rotinas são opcionais. Use dados sintéticos e caixas institucionais de teste na homologação. Os horários e caminhos abaixo são sugestões para Linux com systemd. Nenhum serviço é instalado pelo Django.
 
 ## Cópia e restauração

@@ -11,7 +11,7 @@ A escolha da licença geral permanece com os autores e o IFRN. As licenças das 
 ## Documentação
 
 - [Arquitetura, testes e continuidade](docs/continuidade.md)
-- [Métodos de desenvolvimento e skills](docs/metodos-e-skills.md)
+- [Métodos de desenvolvimento](docs/metodos.md)
 - [Operação e restauração](docs/operacao.md)
 - [Ensaio de hospedagem, e-mail e recuperação](docs/operacao.md#homologação-local-com-https-e-correio-de-teste)
 - [Piloto acadêmico local, testes e pacote para hospedagem](docs/piloto/estatico.md)

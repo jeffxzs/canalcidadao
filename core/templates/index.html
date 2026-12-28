@@ -7,13 +7,13 @@
 <section class="inicio" aria-labelledby="titulo-inicio">
     <div>
         <p class="inicio__cidades">{{ municipios|join:" · " }} / RN</p>
-        <h1 id="titulo-inicio">O que precisa de atenção <em>no seu bairro?</em></h1>
-        <p>Simule o registro de um problema no bairro e acompanhe a resposta da equipe.</p>
+        <h1 id="titulo-inicio">Registro e consulta de denúncias</h1>
+        <p>Para registrar sem conta, escolha a opção anônima. Se já enviou uma denúncia, tenha o protocolo em mãos.</p>
     </div>
     {% include 'paisagem_rn.html' %}
 </section>
 
-{# Main citizen actions as large cards #}
+
 <ul class="acoes-inicio">
     {% if tem_perfil %}
         <li>
