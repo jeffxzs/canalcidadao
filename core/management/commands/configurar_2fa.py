@@ -31,6 +31,12 @@ class Command(BaseCommand):
         self.stdout.write(chave)
         codigo = getpass('Código atual do aplicativo: ').strip()
         with transaction.atomic():
+            # A equipe pode perder o acesso enquanto cadastra a chave no celular.
+            autorizada = get_user_model().objects.select_for_update().filter(
+                pk=conta.pk, username=usuario, is_active=True, is_staff=True,
+            ).exists()
+            if not autorizada:
+                raise CommandError('Conta de equipe ativa não encontrada.')
             if atuais.exists() and not substituir:
                 raise CommandError('Outro autenticador já foi cadastrado.')
             if len(codigo) != 6 or not codigo.isdecimal() or not novo.verify_token(codigo):

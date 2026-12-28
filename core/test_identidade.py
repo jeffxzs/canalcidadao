@@ -146,3 +146,19 @@ class EquipeTests(TestCase):
         with patch(comando, side_effect=codigo):
             call_command('configurar_2fa', 'operador', substituir=True, stdout=saida)
         self.assertNotEqual(TOTPDevice.objects.get().pk, anterior)
+
+    def test_permissao_revogada_durante_vinculo(self):
+        from io import StringIO
+        from unittest.mock import patch
+        from django.core.management import CommandError, call_command
+
+        saida = StringIO()
+        saida.isatty = lambda: True
+
+        def revogar(_):
+            get_user_model().objects.filter(pk=self.conta.pk).update(is_staff=False)
+            return '000000'
+
+        with patch('core.management.commands.configurar_2fa.getpass', side_effect=revogar):
+            with self.assertRaisesMessage(CommandError, 'Conta de equipe ativa não encontrada'):
+                call_command('configurar_2fa', 'operador', stdout=saida)

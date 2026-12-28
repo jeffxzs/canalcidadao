@@ -129,3 +129,10 @@ class TriagemTests(TestCase):
         self.assertEqual(total(), 0)
         casos.update(responsavel=None, status='Resolvida')
         self.assertEqual(total(), 0)
+
+    def test_lista_nao_carrega_dados_reservados_da_ficha(self):
+        self.enviar()
+        sessao_global(self.client, self.conta)
+        resposta = self.client.get(reverse('admin:core_denuncia_changelist'))
+        registro = resposta.context['cl'].result_list[0]
+        self.assertTrue({'usuario_id', 'endereco', 'latitude', 'longitude'} <= registro.get_deferred_fields())

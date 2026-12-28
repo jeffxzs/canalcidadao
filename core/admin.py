@@ -130,7 +130,11 @@ class FiltroResponsavel(admin.SimpleListFilter):
 @admin.register(Denuncia)
 class DenunciaAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
-        return denuncias_visiveis(super().get_queryset(request), request.user)
+        registros = denuncias_visiveis(super().get_queryset(request), request.user)
+        if request.resolver_match and request.resolver_match.url_name == 'core_denuncia_changelist':
+            # O mapa autorizado consulta os pontos separadamente.
+            registros = registros.defer('usuario', 'endereco', 'latitude', 'longitude', 'avaliacao')
+        return registros
 
     def has_view_permission(self, request, obj=None):
         return request.user.has_perm('core.view_denuncia') or request.user.has_perm('core.change_denuncia')
