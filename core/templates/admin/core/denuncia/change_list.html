@@ -10,6 +10,7 @@
         <nav class="atalhos-rn" aria-label="Filas de atendimento">
             <a href="{% querystring atribuicao='minhas' p=None %}">Minhas em aberto</a>
             <a href="{% querystring atribuicao='livres' p=None %}">Sem responsável</a>
+            <a href="{% querystring atribuicao='criticas' sla=None p=None %}">Vencidas sem responsável</a>
             <a href="{% url 'admin:core_denuncia_territorio' %}">Inteligência territorial</a>
         </nav>
     </div>

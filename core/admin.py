@@ -106,6 +106,7 @@ class FiltroResponsavel(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         return [
             ('minhas', 'Minhas em aberto'), ('livres', 'Encaminhadas sem responsável'),
+            ('criticas', 'Vencidas sem responsável'),
             ('revisar', 'Revisar vínculo da equipe'),
         ]
 
@@ -119,6 +120,8 @@ class FiltroResponsavel(admin.SimpleListFilter):
                 Q(responsavel__is_active=False) | Q(responsavel__is_staff=False) |
                 Q(secretaria__ativa=False) | ~Exists(vinculo)
             )
+        if self.value() == 'criticas':
+            return abertas.filter(responsavel__isnull=True, prazo__lte=timezone.now())
         if self.value() == 'livres':
             return abertas.filter(secretaria__isnull=False, responsavel__isnull=True)
         return queryset
